@@ -129,8 +129,13 @@ Följd: tabellen över riskklasser ("Läsa: automatiskt") stämmer bara med `mod
 - Åtgärdat: `ai-mcp-systemd` skriver nu raderna direkt till journalen via `/dev/log` (och fortfarande till stderr). De hamnar under enheten: `journalctl -u ai-goose -t ai-mcp-systemd`.
 - gooses egna loggar hamnar inte heller i journalen utan i `/var/lib/ai/.local/state/goose/logs/` (där ligger också `llm_request.*.jsonl` med hela modellanropen).
 
+### Nätverksanrop utöver modellen
+
+- **Modellkatalogen:** goose hämtar `https://models.dev/api.json` vid start. Det kommer från featuren `online-model-meta` (`goose::model_catalog::initialize()` i `crates/goose-cli/src/main.rs`). Receptet bygger med `portable-default`, som inte har den featuren, så anropet finns inte i vår binär.
+- **Självuppdatering** (`goose update`, featuren `update`) finns inte heller i `portable-default`. Det är lpkg som äger `/usr/bin/goose`.
+- **Telemetri** (PostHog) är opt-in. `ai-goose-start` sätter dessutom `GOOSE_TELEMETRY_OFF=1`, så att den är avstängd oavsett vad som står i gooses konfiguration.
+
 ### Kvar att kontrollera på LFS-systemet
 
 - Att goose startar inne i sandlådan i `ai-goose.service` (systemanropsfiltret, `ProtectSystem=strict`) och att `/dev/log` går att nå därifrån.
-- Att goose går att bygga från källkod med BLFS-versionen av rustc (kräver 1.95 eller nyare).
-- goose hämtar en modellkatalog från nätet vid start. Kontrollera om det ska stängas av.
+- Att goose går att bygga med `lpkg` på LFS-systemet. Receptets cargo-kommando är provbyggt med rustc 1.97.0 (BLFS har 1.97.1), men inte på LFS.

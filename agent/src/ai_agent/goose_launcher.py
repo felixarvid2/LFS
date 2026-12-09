@@ -75,6 +75,8 @@ def build_env(cfg: AgentConfig, base: dict[str, str]) -> dict[str, str]:
     env |= {
         "GOOSE_MODE": cfg.goose.mode,
         "GOOSE_DISABLE_KEYRING": "1",
+        # Telemetry is opt-in in goose; make "off" independent of its config.
+        "GOOSE_TELEMETRY_OFF": "1",
         "GOOSE_SERVER__SECRET_KEY": read_credential(GOOSE_SECRET_CREDENTIAL),
     }
     return env

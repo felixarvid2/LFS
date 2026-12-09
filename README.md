@@ -38,7 +38,7 @@ LFS 13.1 + BLFS · Linux 6.18 LTS + NVIDIA open modules · AMD iGPU för skärme
 | Kernelfragmentet | Validerat mot Linux 6.18.67 (`merge_config.sh` + `olddefconfig`, alla 101 symboler stämmer) |
 | Receptet för `libglvnd` | Byggt och installerat med `lpkg` (rökprov) |
 | Recepten för `linux`, `linux-firmware`, `nvidia-*` och `switcheroo-control` | Kontrollsummor verifierade. **Inte byggda på målhårdvaran än** |
-| Receptet för `goose` | Version 1.62.0, kontrollsumman verifierad. **Inte byggt än** |
+| Receptet för `goose` | Version 1.62.0, kontrollsumman verifierad. Byggt med receptets cargo-kommando (rustc 1.97), men inte via `lpkg` eller på målet |
 | goose-konfigurationen | Provkörd mot goose 1.62.0 (tillägg, godkännandelägen, loggning), se [`docs/agent.md`](docs/agent.md). Sandlådan är inte provad än |
 
 ## Kom igång (utveckling)

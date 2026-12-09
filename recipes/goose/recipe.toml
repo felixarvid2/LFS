@@ -8,10 +8,23 @@
 # the leading "v"), empty sha256, run `lpkg fetch goose` and put the printed
 # checksum back after checking it.
 #
-# Build notes for 1.62.0 (from its Cargo.toml and BUILDING_LINUX.md, not yet
-# built here): needs rustc >= 1.95, and upstream also installs clang, cmake
-# and protobuf-compiler (protoc) for the default features (local inference).
+# Build notes for 1.62.0: needs rustc >= 1.95 (rust-toolchain.toml pins 1.99,
+# but that file only matters with rustup; BLFS 13.1 Rustc 1.97.1 is enough).
 # The source archive is about 320 MB.
+#
+# Built 2026-12-09 off the target with this exact cargo command and rustc
+# 1.97.0 (no rustup pin): 12m43s on 4 cores, 168 MB unstripped binary.
+# No protoc was installed, and aws-lc-sys used its cc builder, not cmake.
+# Upstream's clang/cmake/protoc/Vulkan deps are for the default features.
+#
+# Features: portable-default = upstream's set without
+#   update             `goose update` self-update (lpkg owns /usr/bin/goose)
+#   online-model-meta  fetches https://models.dev/api.json at every start
+#   local-inference    candle/llama in-process (we run llama-server instead)
+#   system-keyring     secrets come from systemd-creds
+#   code-mode
+# Telemetry is compiled in but opt-in; ai-goose-start sets
+# GOOSE_TELEMETRY_OFF=1 as well.
 
 [package]
 name = "goose"
@@ -29,6 +42,7 @@ build = ["rustc"]
 
 [build]
 script = '''
-cargo build --release --locked --bin goose
+cargo build --release --locked -p goose-cli --bin goose \
+    --no-default-features --features portable-default
 install -Dm755 target/release/goose "$PKG/usr/bin/goose"
 '''

@@ -45,6 +45,7 @@ def test_anthropic_env(creds):
     assert env["ANTHROPIC_API_KEY"] == "sk-ant-test"
     assert env["GOOSE_SERVER__SECRET_KEY"] == "s3cret"
     assert env["GOOSE_DISABLE_KEYRING"] == "1"
+    assert env["GOOSE_TELEMETRY_OFF"] == "1"
     assert env["GOOSE_MODE"] == "approve"
     assert env["PATH"] == "/usr/bin"
 
