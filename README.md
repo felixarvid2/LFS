@@ -35,11 +35,11 @@ LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 |---|---|
 | `lpkg` (bygga, installera, uppgradera, ta bort, beroenden, kernel-ombyggnad) | Fungerar, 10 automatiska tester |
 | `ai-agent`: MCP-servern för systemd, maskering av känslig data, konfiguration, startskript för goose | Fungerar, 30 automatiska tester. MCP-servern är provkörd över stdio |
-| Kernel 7.3.8 | `ai-native.config` och `hardware.config` (från laptopens `lsmod.txt`) validerade genom receptets egna steg, alla 101 + 62 symboler stämmer. Kerneln och `nvidia-open` är provkompilerade med receptets kommandon, men inte startade på målet |
+| Kernel 7.3.8 | `ai-native.config` och `hardware.config` (från laptopens `lsmod.txt`) validerade genom receptets egna steg, alla 101 + 66 symboler stämmer. Kerneln och `nvidia-open` är provkompilerade med receptets kommandon, men inte startade på målet. Byggd med `lpkg` på laptopen: drivrutiner för wifi och ljud finns med, se [`docs/provbygge.md`](docs/provbygge.md) |
 | Receptet för `libglvnd` | Byggt och installerat med `lpkg` (rökprov) |
 | Recepten för `linux`, `linux-firmware`, `nvidia-*` och `switcheroo-control` | Kontrollsummor verifierade. **Inte byggda på målhårdvaran än** |
-| Receptet för `goose` | Version 1.62.0, kontrollsumman verifierad. Byggt med receptets cargo-kommando (rustc 1.97), men inte via `lpkg` eller på målet |
-| goose-konfigurationen | Provkörd mot goose 1.62.0 (tillägg, godkännandelägen, loggning), se [`docs/agent.md`](docs/agent.md). Sandlådan är inte provad än |
+| Receptet för `goose` | Version 1.62.0. Byggt och installerat med `lpkg` på laptopen under Pop!_OS, se [`docs/provbygge.md`](docs/provbygge.md). Inte byggt på LFS |
+| goose-konfigurationen | Provkörd mot goose 1.62.0 (tillägg, godkännandelägen, loggning), se [`docs/agent.md`](docs/agent.md). Sandlådan provad som användarenhet, inte som systemenhet |
 
 ## Kom igång (utveckling)
 

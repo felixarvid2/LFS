@@ -135,7 +135,11 @@ Följd: tabellen över riskklasser ("Läsa: automatiskt") stämmer bara med `mod
 - **Självuppdatering** (`goose update`, featuren `update`) finns inte heller i `portable-default`. Det är lpkg som äger `/usr/bin/goose`.
 - **Telemetri** (PostHog) är opt-in. `ai-goose-start` sätter dessutom `GOOSE_TELEMETRY_OFF=1`, så att den är avstängd oavsett vad som står i gooses konfiguration.
 
+### Sandlådan och bygget
+
+Provat 2026-12-09 på laptopen under Pop!_OS, se [`provbygge.md`](provbygge.md): goose bygger och installeras via `lpkg`, startar med sandlådeinställningarna från `ai-goose.service` och når `/dev/log` därifrån.
+
 ### Kvar att kontrollera på LFS-systemet
 
-- Att goose startar inne i sandlådan i `ai-goose.service` (systemanropsfiltret, `ProtectSystem=strict`) och att `/dev/log` går att nå därifrån.
-- Att goose går att bygga med `lpkg` på LFS-systemet. Receptets cargo-kommando är provbyggt med rustc 1.97.0 (BLFS har 1.97.1), men inte på LFS.
+- Den riktiga systemenheten: användaren `ai`, `LoadCredentialEncrypted` och läsrätt till journalen via gruppen `systemd-journal`.
+- Att goose går att bygga med BLFS-versionen av rustc (1.97.1). Provbyggena är gjorda med 1.97.0 och 1.99.0.
