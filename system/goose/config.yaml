@@ -1,0 +1,27 @@
+# goose configuration for the system agent.
+# Installed as /var/lib/ai/.config/goose/config.yaml (HOME of user "ai").
+# Provider, model and mode are set by ai-goose-start through environment
+# variables (which take precedence over this file), from /etc/ai/agent.toml.
+
+extensions:
+  # Unrestricted shell/file editing: off for the system agent.
+  # NB: `goose serve` loads "developer" by default; whether it honours
+  # enabled: false here must be verified on the running system.
+  developer:
+    bundled: true
+    enabled: false
+    name: developer
+    timeout: 300
+    type: builtin
+
+  # Read-only systemd/journal tools (agent/src/ai_agent/mcp_systemd.py)
+  systemd:
+    type: stdio
+    name: systemd
+    enabled: true
+    cmd: /opt/ai/venv/bin/ai-mcp-systemd
+    args: []
+    env_keys: []
+    envs:
+      AI_AGENT_CONFIG: /etc/ai/agent.toml
+    timeout: 300

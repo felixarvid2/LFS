@@ -1,0 +1,27 @@
+#!/usr/bin/bash
+# ai-set-key: store the API key for the system agent as an encrypted systemd
+# credential. The key is read from the terminal without echo and is never
+# written to disk in clear text.
+#   sudo ai-set-key            # credential "api-key" (see /etc/ai/agent.toml)
+#   sudo ai-set-key other-key  # a differently named credential
+set -euo pipefail
+name="${1:-api-key}"
+case "$name" in
+    *[!A-Za-z0-9_.-]*|"") echo "ai-set-key: invalid credential name" >&2; exit 2 ;;
+esac
+if [ "$(id -u)" -ne 0 ]; then
+    echo "ai-set-key: must be run as root" >&2
+    exit 1
+fi
+dir=/etc/ai/credentials
+install -d -m 0700 "$dir"
+read -rsp "API key for '$name': " key
+echo
+if [ -z "$key" ]; then
+    echo "ai-set-key: empty key, nothing stored" >&2
+    exit 1
+fi
+printf '%s' "$key" | systemd-creds encrypt --name="$name" - "$dir/$name.cred"
+unset key
+chmod 0600 "$dir/$name.cred"
+echo "Stored $dir/$name.cred. Restart the agent: systemctl restart ai-goose"

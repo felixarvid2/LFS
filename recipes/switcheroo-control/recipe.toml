@@ -1,0 +1,35 @@
+# switcheroo-control: tells the desktop (KDE Plasma / GNOME) which GPU is
+# discrete, which enables "Run on discrete graphics card" in menus and
+# honours PrefersNonDefaultGPU in .desktop files. Not in BLFS.
+
+[package]
+name = "switcheroo-control"
+version = "3.0"
+description = "D-Bus service to check the availability of dual-GPU"
+
+[[source]]
+url = "https://gitlab.freedesktop.org/-/project/4339/uploads/14da8baf1bd4ab2b767a56f3921470f1/switcheroo-control-{version}.tar.xz"
+sha256 = "dddcb43c58acb334b529387da8f3abfee57346099dce8f438a167f5ebc34a9da"
+
+[depends]
+build = ["meson", "ninja", "glib", "libgudev", "libdrm"]
+run = ["glib", "libgudev"]
+
+[build]
+script = '''
+meson setup build --prefix=/usr --buildtype=release \
+    -D systemdsystemunitdir=/usr/lib/systemd/system \
+    -D hwdbdir=/usr/lib/udev/hwdb.d \
+    -D rulesdir=/usr/lib/udev/rules.d
+ninja -C build
+DESTDIR="$PKG" ninja -C build install
+'''
+
+[hooks]
+post_install = '''
+systemd-hwdb --root="$LPKG_ROOT" update || true
+systemctl --root="$LPKG_ROOT" enable switcheroo-control.service || true
+'''
+pre_remove = '''
+systemctl --root="$LPKG_ROOT" disable switcheroo-control.service || true
+'''

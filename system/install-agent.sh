@@ -1,0 +1,62 @@
+#!/usr/bin/bash
+# Install the system AI agent on the finished LFS system (run as root).
+# Requires: Python 3 (LFS), make-ca (TLS certificates), systemd, and goose
+# installed with `lpkg install goose`.
+#
+#   sudo ./system/install-agent.sh
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+sys="$repo/system"
+venv=/opt/ai/venv
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "install-agent.sh: must be run as root" >&2
+    exit 1
+fi
+
+echo "==> system user 'ai'"
+install -Dm644 "$sys/sysusers.d/ai.conf" /usr/lib/sysusers.d/ai.conf
+systemd-sysusers ai.conf
+
+echo "==> Python environment in $venv"
+python3 -m venv "$venv"
+"$venv/bin/pip" install --upgrade "$repo/agent"
+
+echo "==> configuration"
+install -d -m 0755 /etc/ai
+install -d -m 0700 /etc/ai/credentials
+if [ ! -e /etc/ai/agent.toml ]; then
+    install -m 0644 "$sys/ai/agent.toml" /etc/ai/agent.toml
+else
+    install -m 0644 "$sys/ai/agent.toml" /etc/ai/agent.toml.new
+    echo "    /etc/ai/agent.toml exists; new version in /etc/ai/agent.toml.new"
+fi
+install -d -m 0700 -o ai -g ai /var/lib/ai /var/lib/ai/.config /var/lib/ai/.config/goose
+if [ ! -e /var/lib/ai/.config/goose/config.yaml ]; then
+    install -m 0600 -o ai -g ai "$sys/goose/config.yaml" /var/lib/ai/.config/goose/config.yaml
+fi
+install -m 0755 "$sys/bin/ai-set-key" /usr/bin/ai-set-key
+
+echo "==> goose ACP server secret"
+if [ ! -e /etc/ai/credentials/goose-secret.cred ]; then
+    openssl rand -hex 32 | systemd-creds encrypt --name=goose-secret - /etc/ai/credentials/goose-secret.cred
+    chmod 0600 /etc/ai/credentials/goose-secret.cred
+fi
+
+echo "==> systemd unit"
+install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
+systemctl daemon-reload
+
+command -v goose >/dev/null || echo "WARNING: goose is not installed yet (lpkg install goose)"
+
+cat <<EOF
+
+Done. Next steps:
+  1. Choose provider and model in /etc/ai/agent.toml
+  2. Store the API key:            ai-set-key
+     (provider type "local" needs no key: see docs/agent.md for the
+      unit drop-in that drops the api-key credential)
+  3. Start the agent:              systemctl enable --now ai-goose
+  4. Follow the log:               journalctl -u ai-goose -f
+EOF

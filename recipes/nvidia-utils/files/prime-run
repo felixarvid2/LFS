@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# prime-run: run a program on the NVIDIA GPU (PRIME render offload).
+# The desktop runs on the AMD iGPU; this wakes the NVIDIA GPU for one program.
+#   prime-run glxinfo -B
+#   prime-run vulkaninfo --summary
+set -e
+if [ $# -eq 0 ]; then
+    echo "usage: prime-run <program> [args...]" >&2
+    exit 2
+fi
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export __VK_LAYER_NV_optimus=NVIDIA_only
+exec "$@"

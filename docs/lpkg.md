@@ -1,0 +1,87 @@
+# lpkg – pakethanteraren
+
+LFS saknar pakethanterare, och en AI-agent som ska kunna "hantera program" behöver en. `lpkg` är en liten pakethanterare för källkod. Den är skriven i Python med bara standardbiblioteket, så den fungerar direkt efter LFS kapitel 8.
+
+- **Bygga:** källkoden laddas ner och kontrolleras med sha256. Receptets skript körs, och allt installeras med `DESTDIR=$PKG` till en staging-katalog som packas till `<namn>-<version>.tar.xz`.
+- **Installera:** arkivet packas upp i `/`, och varje fil registreras med sha256 i SQLite (`/var/lib/lpkg/db.sqlite`).
+- **Uppgradera:** filer som inte längre finns i den nya versionen tas bort. **Konfigurationsfiler i `/etc` som du har ändrat behålls**, och den nya versionen sparas som `*.lpkg-new`.
+- **Säkerhet:**
+  - Arkiv med `..`-sökvägar avvisas, liksom arkiv som skriver genom en symlänk.
+  - Filer som ägs av ett annat paket skrivs inte över, om du inte anger `--force`.
+  - Utan sha256 i receptet vägrar `lpkg` bygga.
+
+## Kommandon
+
+```bash
+lpkg fetch <recept>            # ladda ner och kontrollera källkoden
+lpkg build <recept>            # bygg arkivet (kan köras som vanlig användare)
+lpkg install <recept|arkiv>    # bygg om det behövs och installera (som root)
+lpkg remove <namn>             # vägrar om ett annat paket beror på det
+lpkg adopt <namn> <version>    # registrera något du byggt för hand enligt LFS/BLFS
+lpkg list | info <namn> | files <namn> | owner <sökväg>
+lpkg needs-rebuild             # t.ex. nvidia-open efter en ny kernel
+lpkg --json list               # maskinläsbart, för agentens framtida MCP-server "packages"
+```
+
+Miljövariabler:
+
+| Variabel | Standardvärde |
+|---|---|
+| `LPKG_RECIPES` | `/usr/src/lpkg/recipes` |
+| `LPKG_CACHE` | `/var/cache/lpkg` |
+| `LPKG_ROOT` | `/` |
+| `LPKG_DB` | `$LPKG_ROOT/var/lib/lpkg/db.sqlite` |
+
+`MAKEFLAGS` respekteras. Annars används `-j<antal kärnor>`.
+
+## Receptformat (`recipes/<namn>/recipe.toml`)
+
+```toml
+[package]
+name = "exempel"
+version = "1.2.3"
+description = "Kort beskrivning"
+
+[[source]]                       # en eller flera
+url = "https://example.org/exempel-{version}.tar.xz"
+sha256 = "…"                     # krävs
+# filename = "…"                 # om URL:en inte slutar med filnamnet
+# extract = false                # t.ex. patchar och .run-filer
+
+[depends]
+build = ["meson", "ninja"]       # varnar om de saknas
+run = ["glib"]                   # krävs vid installation
+rebuild_with = ["linux"]         # "needs-rebuild" när linux byter version
+
+[build]
+script = '''
+meson setup build --prefix=/usr --buildtype=release
+ninja -C build
+DESTDIR="$PKG" ninja -C build install
+'''
+
+[hooks]                          # körs som root vid install/remove
+post_install = '''systemctl --root="$LPKG_ROOT" enable exempel.service'''
+pre_remove = '''systemctl --root="$LPKG_ROOT" disable exempel.service'''
+```
+
+Skriptet körs med `bash -euo pipefail` i källkodens toppkatalog, och har tillgång till följande variabler:
+
+| Variabel | Innehåll |
+|---|---|
+| `$PKG` | Staging-katalogen som allt installeras till |
+| `$SRC` | Katalogen med uppackad källkod och de filer som inte packas upp, t.ex. patchar |
+| `$SOURCES` | Nedladdningscachen |
+| `$RECIPE_DIR` | Receptets katalog, för egna filer |
+| `$NAME`, `$VERSION` | Paketets namn och version |
+| `$MAKEFLAGS` | Parallellitet för bygget |
+
+Installera alltid under `/usr`, aldrig via symlänkarna `/lib` eller `/bin`.
+
+## Arbetsflöde för BLFS-paket
+
+1. Läs BLFS-sidan.
+2. Skriv ett recept: kopiera kommandona från boken och lägg till `DESTDIR="$PKG"` på installationsraden.
+3. Kör `lpkg install <namn>`.
+
+Paket som du hellre bygger direkt efter boken registrerar du med `lpkg adopt`.

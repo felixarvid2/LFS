@@ -1,0 +1,20 @@
+# Firmware for the AMD Radeon iGPU (amdgpu), Wi-Fi, Bluetooth and more.
+# (The NVIDIA GSP firmware comes with nvidia-utils.)
+# Installs everything (~1-2 GB). To save space, delete the directories of
+# hardware you do not have from $PKG/usr/lib/firmware in a local copy of
+# this recipe, but keep amdgpu/ and your Wi-Fi/Bluetooth vendor.
+
+[package]
+name = "linux-firmware"
+version = "20261124"
+description = "Firmware files for the Linux kernel"
+
+[[source]]
+url = "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-{version}.tar.xz"
+sha256 = "2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54"
+
+[build]
+script = '''
+install -d "$PKG/usr/lib/firmware"
+./copy-firmware.sh "$PKG/usr/lib/firmware"
+'''

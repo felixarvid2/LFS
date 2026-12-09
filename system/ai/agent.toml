@@ -1,0 +1,36 @@
+# /etc/ai/agent.toml – configuration of the system AI agent.
+# Read by ai-goose-start (provider, model, goose) and the MCP servers (privacy).
+
+[provider]
+# "anthropic" | "openai-compatible" | "local"
+type = "anthropic"
+model = "claude-opus-5-5"
+# openai-compatible: scheme+host(+port) and optionally the endpoint path, e.g.
+# base_url = "https://api.example.com"
+# base_path = "v1/chat/completions"
+# local (llama-server on the RTX 5060): base_url defaults to http://127.0.0.1:8080
+# Name of the systemd credential holding the API key (never the key itself).
+credential = "api-key"
+
+[goose]
+# auto | approve | smart_approve | chat. "approve" asks before tool calls.
+# NB: the real security boundary is polkit + the MCP servers, not this setting.
+mode = "approve"
+host = "127.0.0.1"
+port = 3284
+# Built-in goose extensions passed to `goose serve --with-builtin`.
+# Empty = goose's default (which, according to its docs, is "developer").
+builtins = []
+
+[privacy]
+# Extra key names whose values are replaced by [REDACTED] (key=value, key: value).
+redact_keys = []
+# Extra regular expressions, e.g. Swedish personal identity numbers:
+redact_patterns = ['\b(19|20)?\d{6}[-+]\d{4}\b']
+# Paths that tools must never read (used by the file/config servers).
+never_read = [
+    "/etc/shadow", "/etc/gshadow",
+    "/etc/NetworkManager/system-connections",
+    "/etc/ai/credentials", "/root",
+    "/home/*/.ssh", "/home/*/.gnupg",
+]

@@ -1,0 +1,41 @@
+# NVIDIA open GPU kernel modules. RTX 50 (Blackwell) is only supported by the
+# open modules. Rebuilt for every new kernel: `lpkg needs-rebuild`.
+# Keep the version equal to nvidia-utils.
+#
+# Builds against the newest kernel in /usr/lib/modules unless KVER is set.
+# Untested on hardware: verify on the laptop (see docs/nvidia-hybrid.md).
+
+[package]
+name = "nvidia-open"
+version = "620.73.04"
+description = "NVIDIA open kernel modules (nvidia, nvidia-modeset, nvidia-drm, nvidia-uvm)"
+
+[[source]]
+url = "https://download.nvidia.com/XFree86/Linux-x86_64/{version}/NVIDIA-Linux-x86_64-{version}.run"
+sha256 = "b5f2e2d5da8435b32539304015b89bf7eb22fe0aec8cd6905b7a6e8a9f9b8f1b"
+extract = false
+
+[depends]
+build = ["linux"]
+rebuild_with = ["linux"]
+
+[build]
+script = '''
+KVER=${KVER:-$(ls -1 /usr/lib/modules | sort -V | tail -n1)}
+KSRC=/usr/lib/modules/$KVER/build
+[ -f "$KSRC/Module.symvers" ] || { echo "no kernel build tree in $KSRC" >&2; exit 1; }
+
+sh "NVIDIA-Linux-x86_64-$VERSION.run" --extract-only --target nvidia
+cd nvidia/kernel-open
+make SYSSRC="$KSRC" SYSOUT="$KSRC" modules
+
+install -d "$PKG/usr/lib/modules/$KVER/extra/nvidia"
+install -m644 ./*.ko "$PKG/usr/lib/modules/$KVER/extra/nvidia/"
+'''
+
+[hooks]
+post_install = '''
+for dir in "$LPKG_ROOT"/usr/lib/modules/*/extra/nvidia; do
+    depmod -b "$LPKG_ROOT" "$(basename "$(dirname "$(dirname "$dir")")")"
+done
+'''

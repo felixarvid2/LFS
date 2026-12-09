@@ -1,0 +1,31 @@
+# libglvnd: vendor-neutral OpenGL/EGL dispatch, so Mesa (AMD iGPU) and the
+# NVIDIA driver can be installed side by side. Not in BLFS; instructions from
+# GLFS (https://www.linuxfromscratch.org/glfs/view/dev/core/libglvnd.html).
+# Build it BEFORE Mesa, and build Mesa (BLFS) with  -D glvnd=enabled
+# (see docs/bygglista.md).
+
+[package]
+name = "libglvnd"
+version = "1.7.0"
+description = "The GL Vendor-Neutral Dispatch library"
+
+[[source]]
+url = "https://gitlab.freedesktop.org/glvnd/libglvnd/-/archive/v{version}/libglvnd-v{version}.tar.gz"
+sha256 = "2b6e15b06aafb4c0b6e2348124808cbd9b291c647299eaaba2e3202f51ff2f3d"
+
+# GLFS patch: advertise all EGL device extensions if one is present.
+[[source]]
+url = "https://www.linuxfromscratch.org/glfs/view/dev/download/libglvnd/libglvnd-v{version}-ext_device-1.patch"
+sha256 = "5a3ea3b96fc5b5d633fcdbf78bd6f5aab93864d2a9f172659cd6816815403e39"
+extract = false
+
+[depends]
+build = ["meson", "ninja", "xorgproto", "xorg-libs"]
+
+[build]
+script = '''
+patch -Np1 -i "$SRC/libglvnd-v$VERSION-ext_device-1.patch"
+meson setup build --prefix=/usr --buildtype=release -D hgl=false
+ninja -C build
+DESTDIR="$PKG" ninja -C build install
+'''

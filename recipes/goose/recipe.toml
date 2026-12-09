@@ -1,0 +1,27 @@
+# goose: open source AI agent harness (Agentic AI Foundation / Linux
+# Foundation, Apache-2.0). Runs as `goose serve` for the system agent.
+#
+# TO DO before the first build: set `version` to the latest release tag from
+# https://github.com/aaif-goose/goose/releases (without the leading "v"),
+# run `lpkg fetch goose`, verify the tarball and put its checksum in sha256.
+# lpkg refuses to build while sha256 is empty.
+
+[package]
+name = "goose"
+version = "0.0.0"
+description = "goose AI agent (CLI and ACP server)"
+
+[[source]]
+url = "https://github.com/aaif-goose/goose/archive/refs/tags/v{version}.tar.gz"
+filename = "goose-{version}.tar.gz"
+sha256 = ""
+
+[depends]
+# Rustc from BLFS. Cargo downloads crates from crates.io during the build.
+build = ["rustc"]
+
+[build]
+script = '''
+cargo build --release --locked --bin goose
+install -Dm755 target/release/goose "$PKG/usr/bin/goose"
+'''

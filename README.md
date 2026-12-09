@@ -1,0 +1,53 @@
+# AI-native Linux From Scratch
+
+Ett eget Linux-system byggt från källkod enligt **LFS 13.1-systemd** och **BLFS 13.1**, där en **lokal AI-agent** är en central del av systemet. Agenten kan felsöka, konfigurera nätverk, hantera program och administrera datorn.
+
+Målhårdvara: laptop med AMD Ryzen 7 och Radeon iGPU, NVIDIA RTX 5060 Laptop (8 GB), 16 GB RAM och UEFI.
+
+```
+KDE Plasma (Wayland): KRunner, widget, polkit-dialoger
+        │ ACP
+goose serve  ──►  provider: Anthropic / OpenAI-kompatibel / lokal llama.cpp (RTX 5060)
+        │ MCP
+egna MCP-servrar: systemd · (network · packages · hardware · snapshot – kommande)
+        │ polkit + riskklasser + btrfs-snapshots
+LFS 13.1 + BLFS · Linux 6.18 LTS + NVIDIA open modules · AMD iGPU för skärmen
+```
+
+## Innehåll
+
+| Katalog | Innehåll |
+|---|---|
+| [`docs/bygglista.md`](docs/bygglista.md) | **Börja här.** Hela bygget i rätt ordning, med länkar till LFS, BLFS och GLFS |
+| [`docs/arkitektur.md`](docs/arkitektur.md) | Hur agenten, säkerhetsmodellen och provider-lagret hänger ihop |
+| [`docs/kernel.md`](docs/kernel.md) | Kernelval, konfiguration för laptopen, firmware och GRUB med btrfs |
+| [`docs/nvidia-hybrid.md`](docs/nvidia-hybrid.md) | AMD och NVIDIA: PRIME offload, strömsparläge, verifiering och felsökning |
+| [`docs/lpkg.md`](docs/lpkg.md) | Pakethanteraren `lpkg` och receptformatet |
+| [`docs/agent.md`](docs/agent.md) | Installera och konfigurera AI-agenten |
+| `lpkg/` | Pakethanteraren `lpkg` (Python, bara standardbiblioteket) och tester |
+| `recipes/` | Recept: `linux`, `linux-firmware`, `libglvnd`, `nvidia-open`, `nvidia-utils`, `switcheroo-control`, `goose` |
+| `agent/` | Python-paketet `ai-agent`: MCP-servern för systemd, maskering av känslig data och startskriptet för goose |
+| `system/` | Systemd-enhet, goose-konfiguration, `agent.toml`, `ai-set-key` och `install-agent.sh` |
+
+## Status
+
+| Del | Status |
+|---|---|
+| `lpkg` (bygga, installera, uppgradera, ta bort, beroenden, kernel-ombyggnad) | Fungerar, 10 automatiska tester |
+| `ai-agent`: MCP-servern för systemd, maskering av känslig data, konfiguration, startskript för goose | Fungerar, 28 automatiska tester. MCP-servern är provkörd över stdio |
+| Kernelfragmentet | Validerat mot Linux 6.18.67 (`merge_config.sh` + `olddefconfig`, alla 101 symboler stämmer) |
+| Receptet för `libglvnd` | Byggt och installerat med `lpkg` (rökprov) |
+| Recepten för `linux`, `linux-firmware`, `nvidia-*` och `switcheroo-control` | Kontrollsummor verifierade. **Inte byggda på målhårdvaran än** |
+| Receptet för `goose` | Version och sha256 måste fyllas i, se receptet |
+| goose-konfigurationen | Bygger på goose-dokumentationen. Hur `goose serve` hanterar `developer` och tilläggen måste verifieras på systemet |
+
+## Kom igång (utveckling)
+
+```bash
+# Tester för lpkg
+python3 -m pytest lpkg/tests
+
+# Tester för agentpaketet
+python3 -m venv .venv && .venv/bin/pip install -e 'agent[test]'
+.venv/bin/python -m pytest agent/tests
+```

@@ -1,0 +1,60 @@
+# Linux kernel, longterm (LTS) series.
+# LTS instead of the LFS book's 7.1.x: the NVIDIA modules are built out of
+# tree and lag behind new kernels, and 7.1 is already end of life.
+#
+# Optional inputs (environment variables when running `lpkg build linux`):
+#   KCONFIG_BASE  base config instead of `make defconfig`, e.g. a copy of a
+#                 live distro's /proc/config.gz (zcat it first)
+#   recipes/linux/lsmod.txt  if present, `make localmodconfig` keeps only the
+#                 modules listed in it (from `lsmod` on a live system)
+
+[package]
+name = "linux"
+version = "6.18.67"
+description = "Linux kernel (LTS) with the AI-native laptop configuration"
+
+[[source]]
+url = "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-{version}.tar.xz"
+sha256 = "5101aecb9198c8153f6915b5f5186333b8e5f01b7f19ae465f39c14dc3a0a54c"
+
+[depends]
+build = ["bc", "flex", "bison", "elfutils", "openssl", "kmod"]
+
+[build]
+script = '''
+if [ -n "${KCONFIG_BASE:-}" ]; then
+    cp "$KCONFIG_BASE" .config
+    make olddefconfig
+else
+    make defconfig
+fi
+if [ -f "$RECIPE_DIR/lsmod.txt" ]; then
+    make LSMOD="$RECIPE_DIR/lsmod.txt" localmodconfig </dev/null
+fi
+scripts/kconfig/merge_config.sh -m .config "$RECIPE_DIR/ai-native.config"
+make olddefconfig
+make
+
+KVER=$(make -s kernelrelease)
+make INSTALL_MOD_PATH="$PKG/usr" INSTALL_MOD_STRIP=1 DEPMOD=/bin/true modules_install
+install -Dm644 arch/x86/boot/bzImage "$PKG/boot/vmlinuz-$KVER"
+install -Dm644 System.map            "$PKG/boot/System.map-$KVER"
+install -Dm644 .config               "$PKG/boot/config-$KVER"
+
+# Keep a build tree for out-of-tree modules (nvidia-open). `make clean`
+# keeps .config, Module.symvers and what external modules need.
+make clean
+rm -f "$PKG/usr/lib/modules/$KVER/build"
+install -d "$PKG/usr/src"
+cp -a . "$PKG/usr/src/linux-$KVER"
+ln -s "../../../src/linux-$KVER" "$PKG/usr/lib/modules/$KVER/build"
+'''
+
+[hooks]
+post_install = '''
+for dir in "$LPKG_ROOT"/usr/lib/modules/"$VERSION"*; do
+    depmod -b "$LPKG_ROOT" "$(basename "$dir")"
+done
+echo "linux $VERSION installed in /boot. Update /boot/grub/grub.cfg (LFS 10.4)"
+echo "and rebuild kernel modules: lpkg needs-rebuild"
+'''

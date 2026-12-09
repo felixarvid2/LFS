@@ -1,0 +1,90 @@
+# NVIDIA user-space driver: OpenGL/EGL (through libglvnd), Vulkan, CUDA,
+# NVENC/NVDEC, nvidia-smi, suspend helpers and firmware, plus this project's
+# hybrid-graphics configuration (files/).
+#
+# The libglvnd libraries bundled in the .run (libGL, libEGL, libGLX,
+# libGLdispatch, libOpenGL, libGLES*) are NOT installed: they come from the
+# libglvnd package and are shared with Mesa (AMD iGPU).
+# Keep the version equal to nvidia-open.
+# Untested on hardware: verify on the laptop (see docs/nvidia-hybrid.md).
+
+[package]
+name = "nvidia-utils"
+version = "620.73.04"
+description = "NVIDIA user-space driver and PRIME render offload setup"
+
+[[source]]
+url = "https://download.nvidia.com/XFree86/Linux-x86_64/{version}/NVIDIA-Linux-x86_64-{version}.run"
+sha256 = "b5f2e2d5da8435b32539304015b89bf7eb22fe0aec8cd6905b7a6e8a9f9b8f1b"
+extract = false
+
+[depends]
+build = ["glibc"]
+run = ["libglvnd", "nvidia-open"]
+
+[build]
+script = '''
+sh "NVIDIA-Linux-x86_64-$VERSION.run" --extract-only --target nvidia
+cd nvidia
+lib="$PKG/usr/lib"
+install -d "$lib" "$lib/gbm"
+
+# NVIDIA's libraries: everything versioned with the driver version, plus the
+# EGL platform libraries (egl-wayland, egl-gbm, egl-xcb, egl-xlib).
+for f in ./*.so."$VERSION" ./libnvidia-egl-*.so.1*; do
+    [ -e "$f" ] && install -m755 "$f" "$lib/"
+done
+ldconfig -n "$lib"                       # soname links, e.g. libcuda.so.1
+for so in libcuda libnvidia-ml libnvcuvid libnvidia-encode; do
+    [ -e "$lib/$so.so.1" ] && ln -sf "$so.so.1" "$lib/$so.so"
+done
+ln -sf ../libnvidia-allocator.so.1 "$lib/gbm/nvidia-drm_gbm.so"
+
+# Vulkan ICD and layers, EGL vendor and platform files
+icd=$(ls nvidia_icd.json* | head -n1)
+sed 's/__NV_VK_ICD__/libGLX_nvidia.so.0/' "$icd" |
+    install -Dm644 /dev/stdin "$PKG/usr/share/vulkan/icd.d/nvidia_icd.json"
+[ -f nvidia_layers.json ] &&
+    install -Dm644 nvidia_layers.json "$PKG/usr/share/vulkan/implicit_layer.d/nvidia_layers.json"
+install -Dm644 10_nvidia.json "$PKG/usr/share/glvnd/egl_vendor.d/10_nvidia.json"
+for f in ./*_nvidia_wayland*.json ./*_nvidia_gbm*.json ./*_nvidia_xcb*.json ./*_nvidia_xlib*.json; do
+    [ -e "$f" ] && install -Dm644 "$f" "$PKG/usr/share/egl/egl_external_platform.d/$(basename "$f")"
+done
+[ -f nvidia.icd ] && install -Dm644 nvidia.icd "$PKG/etc/OpenCL/vendors/nvidia.icd"
+
+# Programs
+for b in nvidia-smi nvidia-debugdump nvidia-persistenced nvidia-cuda-mps-control \
+         nvidia-cuda-mps-server nvidia-powerd; do
+    [ -f "$b" ] && install -Dm755 "$b" "$PKG/usr/bin/$b"
+done
+install -Dm4755 nvidia-modprobe "$PKG/usr/bin/nvidia-modprobe"
+
+# Suspend/resume/hibernate support (needs NVreg_PreserveVideoMemoryAllocations=1)
+install -Dm755 systemd/nvidia-sleep.sh "$PKG/usr/bin/nvidia-sleep.sh"
+install -Dm755 systemd/system-sleep/nvidia "$PKG/usr/lib/systemd/system-sleep/nvidia"
+for unit in systemd/system/*.service; do
+    install -Dm644 "$unit" "$PKG/usr/lib/systemd/system/$(basename "$unit")"
+done
+[ -f nvidia-dbus.conf ] && install -Dm644 nvidia-dbus.conf "$PKG/usr/share/dbus-1/system.d/nvidia-dbus.conf"
+
+# GSP firmware (required by the open modules)
+install -d "$PKG/usr/lib/firmware/nvidia/$VERSION"
+install -m644 firmware/*.bin "$PKG/usr/lib/firmware/nvidia/$VERSION/"
+
+# This project's hybrid-graphics setup
+install -Dm644 "$RECIPE_DIR/files/nvidia.conf"         "$PKG/usr/lib/modprobe.d/nvidia.conf"
+install -Dm644 "$RECIPE_DIR/files/60-nvidia.rules"     "$PKG/usr/lib/udev/rules.d/60-nvidia.rules"
+install -Dm644 "$RECIPE_DIR/files/80-nvidia-pm.rules"  "$PKG/usr/lib/udev/rules.d/80-nvidia-pm.rules"
+install -Dm755 "$RECIPE_DIR/files/prime-run"           "$PKG/usr/bin/prime-run"
+'''
+
+[hooks]
+post_install = '''
+ldconfig -r "$LPKG_ROOT" 2>/dev/null || ldconfig
+systemctl --root="$LPKG_ROOT" enable nvidia-suspend.service nvidia-resume.service \
+    nvidia-hibernate.service 2>/dev/null || true
+'''
+pre_remove = '''
+systemctl --root="$LPKG_ROOT" disable nvidia-suspend.service nvidia-resume.service \
+    nvidia-hibernate.service 2>/dev/null || true
+'''

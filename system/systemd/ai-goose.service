@@ -1,0 +1,56 @@
+[Unit]
+Description=System AI agent (goose serve)
+Documentation=file:///usr/share/doc/ai-native-lfs/arkitektur.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=ai
+Group=ai
+# Read access to the whole journal for the systemd MCP server.
+SupplementaryGroups=systemd-journal
+StateDirectory=ai
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/ai
+Environment=HOME=/var/lib/ai
+Environment=AI_AGENT_CONFIG=/etc/ai/agent.toml
+# Secrets, decrypted by systemd into a private tmpfs ($CREDENTIALS_DIRECTORY).
+# Create them with:  systemd-creds encrypt --name=api-key - /etc/ai/credentials/api-key.cred
+LoadCredentialEncrypted=api-key:/etc/ai/credentials/api-key.cred
+LoadCredentialEncrypted=goose-secret:/etc/ai/credentials/goose-secret.cred
+ExecStart=/opt/ai/venv/bin/ai-goose-start
+Restart=on-failure
+RestartSec=5s
+
+# --- Sandbox -------------------------------------------------------------
+# The harness is treated as untrusted: even if it is manipulated (prompt
+# injection), it runs as an unprivileged user that can only write to
+# /var/lib/ai. Privileged actions must go through polkit-guarded MCP servers.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
