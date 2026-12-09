@@ -72,7 +72,53 @@ Tillagt i `hardware.config` efter bygget: `TCG_TPM`, `TCG_CRB`, och dessutom `US
 
 Samma sak kan gälla andra drivrutiner som är inbyggda i Pop!_OS. I jämförelsen av enheter var TPM den enda som saknades.
 
+## Omgång 2, 2026-12-10: med root
+
+### goose med rustc 1.97.1
+
+BLFS 13.1 har Rustc 1.97.1. Här användes uppströms färdiga 1.97.1 (via rustup), inte en egenbyggd BLFS-rustc. Det är samma kompilatorversion.
+
+| | |
+|---|---|
+| Kommando | `lpkg build goose` med rustc 1.97.1, sedan `lpkg install` |
+| Resultat | Lyckades på första försöket |
+| Tid | 10 min 44 s med 8 cargo-jobb (kerneln byggdes samtidigt), högst 4,7 GB minne |
+| Binär | 168 MB. Kompilatorns commit-id `8bab26f4f` (1.97.1) finns inbäddat i den |
+
+### `ai-goose.service` som riktig systemenhet
+
+Kört med root på laptopen under Pop!_OS (systemd 255): `system/install-agent.sh` och `ai-set-key` precis som i [agent.md](agent.md), med goose-binären ovan och en låtsasmodell som leverantör (`openai-compatible`). Efteråt togs allt bort igen.
+
+| Kontroll | Resultat |
+|---|---|
+| Enheten startar, inga omstarter | Ja |
+| Huvudprocessen kör som `ai`, grupper `ai` och `systemd-journal` | Ja |
+| Inga capabilities, `NoNewPrivs`, seccomp-filter aktivt | Ja |
+| `api-key.cred` och `goose-secret.cred` skapas krypterade, 0600 root, nyckeln står inte i klartext | Ja |
+| `LoadCredentialEncrypted`: API-nyckeln når modellanropet (`Authorization: Bearer …` stämde) | Ja |
+| ACP utan hemlighet nekas (401), med `goose-secret` fungerar det | Ja |
+| Verktyget `journal` läser systemjournalen (läsrätt via `systemd-journal`) | Ja, raderna för `ai-goose.service` kom tillbaka |
+| Granskningsraden (`ai-mcp-systemd: tool=journal args=…`) hamnar i `journalctl -u ai-goose` | Ja |
+| Modellen erbjuds bara systemd-verktygen och `load_skill` | Ja |
+| Allt agenten skapar under `/var/lib/ai` ägs av `ai` med 0700/0600 | Ja |
+
+Två saker att känna till:
+
+- Hemligheterna krypterades bara med värdnyckeln (`/var/lib/systemd/credential.secret`), som låg på en okrypterad disk. Pop!_OS systemd saknar TPM2-biblioteken (`systemd-creds has-tpm2` gav `-libraries`). På LFS gäller samma sak tills systemd byggs med tpm2-tss.
+- `/health` svarar utan hemlighet. Det är avsiktligt i goose och lämnar inte ut något.
+
+### Kerneln ombyggd, och en lucka till
+
+Kerneln byggdes om via `lpkg` med TPM, UAS och exFAT från `hardware.config`: 15 min 17 s, 202 moduler, alla fragmentrader stämmer.
+
+Ny lucka: **`CRYPTO_XTS` saknades.** Fragmentet har `DM_CRYPT`, men utan aes-xts går det inte att öppna en LUKS-volym med standardchiffer. Tillagt i `ai-native.config` och validerat genom receptets konfigurationssteg. Den byggda kerneln har det inte.
+
+Att känna till om `defconfig`-basen: AppArmor, `TUN` och `BRIDGE` är avstängda. LFS använder inte AppArmor, men VPN och virtuella maskiner med bryggat nät behöver de två andra.
+
+### Start på hårdvaran
+
+7.3.8-ai är installerad bredvid Pop!_OS som en engångs-startpost i systemd-boot (utan initrd, `root=PARTUUID=…`). En tjänst som bara körs under den kerneln skriver wifi- och ljudstatus till en fil. Resultatet förs in här efter omstarten.
+
 ### Kvar
 
 - Starta kerneln på laptopen och prova wifi (`iw dev`, anslut) och ljud (`aplay -l`, högtalare, mikrofon, HDMI).
-- Prova `ai-goose.service` som riktig systemenhet med root.
