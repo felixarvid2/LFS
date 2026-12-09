@@ -62,6 +62,8 @@ LoadCredentialEncrypted=goose-secret:/etc/ai/credentials/goose-secret.cred
 
 **API-nyckel för Claude.** Skapa en nyckel i Claude Console och lagra den med `ai-set-key`. Nyckeln skrivs aldrig i klartext till disk, utan läses från `$CREDENTIALS_DIRECTORY` när tjänsten startar.
 
+**TPM.** `systemd-creds encrypt` binder hemligheten till både värdnyckeln och TPM:en, men bara om TPM2 är tillgängligt när den körs (`systemd-creds has-tpm2`). Det kräver TPM-drivrutinen i kerneln och systemd byggt med tpm2-tss, se bygglistan fas 3. Hemligheter som skapades innan dess är bara bundna till värdnyckeln. Kör då `ai-set-key` igen. För `goose-secret`: ta bort `/etc/ai/credentials/goose-secret.cred` och kör `install-agent.sh` igen.
+
 ## Säkerhetsmodell
 
 Harnessen räknas som **obetrodd**. En loggrad eller webbsida kan innehålla instruktioner (prompt injection), så säkerheten får inte bero på att modellen beter sig väl.

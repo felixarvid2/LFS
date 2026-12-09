@@ -66,6 +66,8 @@ Av ljudmodulerna som är laddade i dag saknas bara de för andra AMD-generatione
 
 Drivrutinen för laptopens TPM (`tpm_crb`) fanns inte med. Den är inbyggd i Pop!_OS-kerneln och syns därför inte i `lsmod.txt`, och `defconfig` har den inte. Utan den binder `systemd-creds` agentens hemligheter bara till värdnyckeln på disken.
 
+Drivrutinen räcker dock inte ensam. systemd i LFS kapitel 8 byggs utan TPM2-stöd, och BLFS nämner tpm2-tss bara som valfritt beroende (extern länk, ingen egen BLFS-sida). Därför står tpm2-tss nu i [bygglistan](bygglista.md) före ombyggnaden av systemd i fas 3. Kontrollera med `systemd-creds has-tpm2` att alla rader är `yes` innan agentens hemligheter skapas.
+
 Tillagt i `hardware.config` efter bygget: `TCG_TPM`, `TCG_CRB`, och dessutom `USB_UAS` och `EXFAT_FS`. Raderna är validerade genom receptets konfigurationssteg (alla 66 symboler hamnar som det står, och inget annat ändras), men **kerneln ovan är byggd utan dem**.
 
 Samma sak kan gälla andra drivrutiner som är inbyggda i Pop!_OS. I jämförelsen av enheter var TPM den enda som saknades.
