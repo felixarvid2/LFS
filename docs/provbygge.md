@@ -111,14 +111,42 @@ Två saker att känna till:
 
 Kerneln byggdes om via `lpkg` med TPM, UAS och exFAT från `hardware.config`: 15 min 17 s, 202 moduler, alla fragmentrader stämmer.
 
-Ny lucka: **`CRYPTO_XTS` saknades.** Fragmentet har `DM_CRYPT`, men utan aes-xts går det inte att öppna en LUKS-volym med standardchiffer. Tillagt i `ai-native.config` och validerat genom receptets konfigurationssteg. Den byggda kerneln har det inte.
-
 Att känna till om `defconfig`-basen: AppArmor, `TUN` och `BRIDGE` är avstängda. LFS använder inte AppArmor, men VPN och virtuella maskiner med bryggat nät behöver de två andra.
 
-### Start på hårdvaran
+### Start på hårdvaran: 7.3.8-ai på laptopen
 
-7.3.8-ai är installerad bredvid Pop!_OS som en engångs-startpost i systemd-boot (utan initrd, `root=PARTUUID=…`). En tjänst som bara körs under den kerneln skriver wifi- och ljudstatus till en fil. Resultatet förs in här efter omstarten.
+7.3.8-ai installerades bredvid Pop!_OS som en engångs-startpost i systemd-boot, utan initrd (`root=PARTUUID=…`), och startades 2026-12-10 med Pop!_OS som användarland. En tjänst mätte läget 50 sekunder efter start. Efteråt togs kerneln bort igen.
+
+| Kontroll | Resultat |
+|---|---|
+| Kerneln startar utan initrd, roten (ext4 på NVMe) monteras | Ja |
+| Skrivbordet (COSMIC på amdgpu) kommer upp | Ja |
+| Wifi: `rtw89_8852be`, firmware `rtw8852b_fw-2.bin` laddad | Ja |
+| Wifi ansluter till det sparade nätet, 74 nät synliga, signal 77 | Ja |
+| Ping till gateway och internet, 0 % förlust | Ja |
+| Ljudkort: HDA med codec ALC257 (`snd_hda_codec_alc269`), HDMI via AMD och NVIDIA | Ja, samma tre kort som under Pop!_OS |
+| Uppspelning till högtalarna och inspelning från mikrofonen öppnas via ALSA utan fel | Ja |
+| Bluetooth-adaptern (`hci0`) finns, inte blockerad | Ja |
+| TPM: `tpm0` finns | Ja |
+| Lenovo WMI, `yogafan`, `ideapad_laptop` laddade, `platform_profile` läsbar | Ja |
+| Misslyckade systemd-enheter vid mättillfället | Inga |
+| Laddade moduler | 116 (195 under Pop!_OS) |
+
+Det interna ljudet på den här laptopen går alltså via vanlig HDA (ALC257), inte via AMD ACP/SOF. ACP-drivrutinen laddas men ger inget eget ljudkort, varken här eller under Pop!_OS.
+
+Att uppspelningen öppnades utan fel visar att drivrutinen tar emot ljudet. Om det faktiskt hördes i högtalarna kan bara den som satt vid datorn svara på.
+
+**Ett fel hittades: USB-C.** `ucsi_acpi` gav `failed to get usb role switch` och `PPM init failed`. Kerneln saknade `USB_ROLE_SWITCH`, som är inbyggd i Pop!_OS-kerneln och därför inte syns i `lsmod.txt`. Utan den fungerar inte USB-C-portens hantering av roller och laddstatus. Tillagt i `hardware.config` och validerat genom receptets konfigurationssteg, men inte provat i en start.
+
+Övrigt från starten:
+
+- Pop!_OS krypterade växlingsutrymme (dm-crypt, aes-xts) gick att öppna. Kernelns AES-NI-drivrutin tillhandahåller aes-xts själv, så `CRYPTO_XTS` behövs inte för LUKS med standardchiffer.
+- NVIDIA-kortet hade ingen drivrutin, som väntat: `nvidia-open` byggdes inte för det här provet.
+- ACPI-felen i loggen (`\_SB.PCI0.PB2`, `WLAN._DSM`) är fel i laptopens BIOS och finns likadana under Pop!_OS.
 
 ### Kvar
 
-- Starta kerneln på laptopen och prova wifi (`iw dev`, anslut) och ljud (`aplay -l`, högtalare, mikrofon, HDMI).
+- Lyssna att ljudet verkligen hörs, och prova hörlurar, mikrofon och HDMI.
+- Prova USB-C med `USB_ROLE_SWITCH` i kerneln.
+- Bygg och prova `nvidia-open` mot 7.3.8-ai på laptopen.
+- Göra om alltsammans på LFS när systemet finns.
