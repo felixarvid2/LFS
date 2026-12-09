@@ -71,10 +71,10 @@ Harnessen räknas som **obetrodd**. En loggrad eller webbsida kan innehålla ins
    - `ProtectSystem=strict` och `ProtectHome=yes`
    - agenten får bara skriva till `/var/lib/ai`
    - systemanrop filtreras
-2. **Läsande verktyg** (som `ai-mcp-systemd`) är markerade `readOnlyHint` och får köras utan att fråga.
+2. **Läsande verktyg** (som `ai-mcp-systemd`) är markerade `readOnlyHint`. I läget `smart_approve` körs de utan att fråga, i `approve` frågar goose ändå (se nedan).
 3. **Skrivande verktyg** (kommande) går via polkit. Du godkänner i Plasmas egen dialog, och en btrfs-snapshot tas först.
 4. **Maskering av känslig data** sker i varje MCP-server innan utdata lämnar datorn.
-5. **Spårbarhet:** MCP-servrarna loggar varje verktygsanrop med namn och argument (`ai-mcp-systemd: tool=… args=…`) till stderr. Kontrollera att goose skickar det vidare till journalen (`journalctl -u ai-goose`).
+5. **Spårbarhet:** MCP-servrarna loggar varje verktygsanrop med namn och argument (`ai-mcp-systemd: tool=… args=…`) direkt till journalen. Läs dem med `journalctl -u ai-goose -t ai-mcp-systemd`.
 
 Riskklasser:
 
@@ -98,9 +98,39 @@ Riskklasser:
 
 Den kan testas fristående, till exempel med `npx @modelcontextprotocol/inspector /opt/ai/venv/bin/ai-mcp-systemd`.
 
-## Öppna punkter att verifiera på systemet
+## Verifierat mot goose 1.62.0
 
-- **Tillägget `developer`:** `goose serve` laddar det som standard (`--with-builtin`). Kontrollera om `enabled: false` i `config.yaml` respekteras. Om inte, välj ett ofarligt inbyggt tillägg via `[goose] builtins`. Sandlådan begränsar oavsett vad ett skal kan göra.
-- **Vilka tillägg servern använder:** kontrollera att sessioner som skapas via ACP laddar tilläggen från `config.yaml`.
-- **Godkännandelägen:** exakt vad goose olika lägen (`auto`, `approve`, `smart_approve` och `chat`) gör.
-- **Loggning:** kontrollera att stderr från MCP-servrarna (granskningsraderna) hamnar i journalen.
+Provkört 2026-12-09 på laptopen (Pop!_OS): den officiella binären startades som en systemd-enhet genom `ai-goose-start`, med en låtsasmodell (OpenAI-kompatibel) som begär verktyget `system_state` och en ACP-klient över WebSocket. Sandlådan i `ai-goose.service` ingick inte i provet, se sist.
+
+### Tillägget `developer`
+
+- `enabled: false` i `config.yaml` **respekteras**. Utan `--with-builtin` är `developer` bara ett förval som konfigurationen kan stänga av. Modellen erbjöds inga skal- eller filverktyg.
+- Ett namn i `[goose] builtins` (alltså `--with-builtin`) laddas **alltid**, även om `config.yaml` stänger av det. Lämna listan tom.
+- goose slår också på andra inbyggda tillägg som förval: `analyze` (läser filer), `apps`, `Extension Manager` (låter modellen slå på tillägg, till exempel `developer`), `summon` (underagenter), `scheduler` och `tom`. De är nu avstängda i `system/goose/config.yaml`. Kvar blir systemd-verktygen och gooses eget `load_skill`.
+- Sessioner som skapas via ACP laddar tilläggen från `config.yaml` (systemd-servern startade och svarade).
+- **ACP-klienten är betrodd.** Enligt källkoden kan en klient skicka en egen tilläggslista i `session/new`, som då ersätter den i `config.yaml`, och byta läge för sessionen. Den som har `goose-secret` kan alltså slå på `developer`. Skyddet mot det är sandlådan och att hemligheten bara ges till Plasma-klienten.
+
+### Godkännandelägen
+
+| Läge | Vad som händer vid ett verktygsanrop |
+|---|---|
+| `auto` | Körs direkt, ingen fråga |
+| `approve` | Klienten får `session/request_permission` för **varje** anrop, även verktyg märkta `readOnlyHint`. Nekas anropet får modellen veta det och anropet körs inte |
+| `smart_approve` | Verktyg märkta `readOnlyHint` körs utan fråga. Övriga: modellen själv bedömer om anropet bara läser, annars frågas användaren (enligt källkoden, inte provkört) |
+| `chat` | Utgånget. Tolkas som `approve`, verktygen finns kvar |
+
+Regler i gooses `permission.yaml` (alltid tillåt, fråga, neka per verktyg) går före läget i `approve` och `smart_approve`.
+
+Följd: tabellen över riskklasser ("Läsa: automatiskt") stämmer bara med `mode = "smart_approve"`. Med standardvärdet `approve` frågar goose även inför varje läsning. Att `smart_approve` låter modellen klassa omärkta verktyg spelar ingen roll så länge alla egna verktyg är märkta och skrivande verktyg ändå går via polkit.
+
+### Loggning
+
+- goose skickar **inte** vidare stderr från MCP-servrarna. Den läser in det i minnet och visar det bara om servern dör. Granskningsraderna syntes därför inte i journalen.
+- Åtgärdat: `ai-mcp-systemd` skriver nu raderna direkt till journalen via `/dev/log` (och fortfarande till stderr). De hamnar under enheten: `journalctl -u ai-goose -t ai-mcp-systemd`.
+- gooses egna loggar hamnar inte heller i journalen utan i `/var/lib/ai/.local/state/goose/logs/` (där ligger också `llm_request.*.jsonl` med hela modellanropen).
+
+### Kvar att kontrollera på LFS-systemet
+
+- Att goose startar inne i sandlådan i `ai-goose.service` (systemanropsfiltret, `ProtectSystem=strict`) och att `/dev/log` går att nå därifrån.
+- Att goose går att bygga från källkod med BLFS-versionen av rustc (kräver 1.95 eller nyare).
+- goose hämtar en modellkatalog från nätet vid start. Kontrollera om det ska stängas av.

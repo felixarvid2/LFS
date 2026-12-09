@@ -1,20 +1,27 @@
 # goose: open source AI agent harness (Agentic AI Foundation / Linux
 # Foundation, Apache-2.0). Runs as `goose serve` for the system agent.
 #
-# TO DO before the first build: set `version` to the latest release tag from
-# https://github.com/aaif-goose/goose/releases (without the leading "v"),
-# run `lpkg fetch goose`, verify the tarball and put its checksum in sha256.
-# lpkg refuses to build while sha256 is empty.
+# Version and checksum: release v1.62.0 (2026-12-04), commit 12226d47d496.
+# The GitHub tag archive was fetched twice (github.com and codeload) with the
+# same sha256, and its embedded commit id matches the tag. To upgrade: take
+# the latest tag from https://github.com/aaif-goose/goose/releases (without
+# the leading "v"), empty sha256, run `lpkg fetch goose` and put the printed
+# checksum back after checking it.
+#
+# Build notes for 1.62.0 (from its Cargo.toml and BUILDING_LINUX.md, not yet
+# built here): needs rustc >= 1.95, and upstream also installs clang, cmake
+# and protobuf-compiler (protoc) for the default features (local inference).
+# The source archive is about 320 MB.
 
 [package]
 name = "goose"
-version = "0.0.0"
+version = "1.62.0"
 description = "goose AI agent (CLI and ACP server)"
 
 [[source]]
 url = "https://github.com/aaif-goose/goose/archive/refs/tags/v{version}.tar.gz"
 filename = "goose-{version}.tar.gz"
-sha256 = ""
+sha256 = "02ad9e8109be5b1c68ee065d4ac8f1440554d0e0ce61d6a42bea2449b6610932"
 
 [depends]
 # Rustc from BLFS. Cargo downloads crates from crates.io during the build.

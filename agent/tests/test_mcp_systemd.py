@@ -98,3 +98,39 @@ def test_boot_performance(fake_run):
     assert result["slowest_units"] == [
         {"time": "2.345s", "unit": "NetworkManager-wait-online.service"},
         {"time": "1min 2.1s", "unit": "slow.service"}]
+
+
+def test_audit_lines_go_to_the_journal_socket(tmp_path):
+    """goose swallows MCP stderr, so the audit trail must reach the syslog
+    socket (journald) on its own."""
+    import logging
+    import socket
+
+    path = str(tmp_path / "log")
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    sock.bind(path)
+    sock.settimeout(2)
+    root = logging.getLogger()
+    saved = root.handlers[:], root.level
+    try:
+        ms._setup_logging(path)
+        ms._audit("unit_status", unit="sshd.service", lines=None)
+        data = sock.recv(4096).decode()
+    finally:
+        for handler in root.handlers:
+            handler.close()
+        root.handlers[:], root.level = saved[0], saved[1]
+        sock.close()
+    assert 'ai-mcp-systemd: tool=unit_status args={"unit": "sshd.service"}' in data
+
+
+def test_logging_falls_back_to_stderr_without_a_socket(tmp_path):
+    import logging
+
+    root = logging.getLogger()
+    saved = root.handlers[:], root.level
+    try:
+        ms._setup_logging(str(tmp_path / "missing"))
+        assert [type(h) for h in root.handlers] == [logging.StreamHandler]
+    finally:
+        root.handlers[:], root.level = saved[0], saved[1]

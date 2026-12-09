@@ -34,12 +34,12 @@ LFS 13.1 + BLFS · Linux 6.18 LTS + NVIDIA open modules · AMD iGPU för skärme
 | Del | Status |
 |---|---|
 | `lpkg` (bygga, installera, uppgradera, ta bort, beroenden, kernel-ombyggnad) | Fungerar, 10 automatiska tester |
-| `ai-agent`: MCP-servern för systemd, maskering av känslig data, konfiguration, startskript för goose | Fungerar, 28 automatiska tester. MCP-servern är provkörd över stdio |
+| `ai-agent`: MCP-servern för systemd, maskering av känslig data, konfiguration, startskript för goose | Fungerar, 30 automatiska tester. MCP-servern är provkörd över stdio |
 | Kernelfragmentet | Validerat mot Linux 6.18.67 (`merge_config.sh` + `olddefconfig`, alla 101 symboler stämmer) |
 | Receptet för `libglvnd` | Byggt och installerat med `lpkg` (rökprov) |
 | Recepten för `linux`, `linux-firmware`, `nvidia-*` och `switcheroo-control` | Kontrollsummor verifierade. **Inte byggda på målhårdvaran än** |
-| Receptet för `goose` | Version och sha256 måste fyllas i, se receptet |
-| goose-konfigurationen | Bygger på goose-dokumentationen. Hur `goose serve` hanterar `developer` och tilläggen måste verifieras på systemet |
+| Receptet för `goose` | Version 1.62.0, kontrollsumman verifierad. **Inte byggt än** |
+| goose-konfigurationen | Provkörd mot goose 1.62.0 (tillägg, godkännandelägen, loggning), se [`docs/agent.md`](docs/agent.md). Sandlådan är inte provad än |
 
 ## Kom igång (utveckling)
 

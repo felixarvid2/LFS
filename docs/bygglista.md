@@ -101,7 +101,6 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
 
 1. **[Rustc](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/rust.html)** (behövs för goose och senare Firefox)
 2. **goose:**
-   - Fyll i version och sha256 i [`recipes/goose/recipe.toml`](../recipes/goose/recipe.toml).
    - Kör `lpkg install goose`.
 3. **Installera agenten:**
    - Kör `system/install-agent.sh`.

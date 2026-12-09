@@ -13,13 +13,18 @@ model = "claude-opus-5-5"
 credential = "api-key"
 
 [goose]
-# auto | approve | smart_approve | chat. "approve" asks before tool calls.
+# auto | approve | smart_approve (verified with goose 1.62.0, see docs/agent.md):
+#   approve        asks before EVERY tool call, read-only ones included
+#   smart_approve  runs tools marked readOnlyHint without asking, asks for the rest
+#   auto           never asks
+# "chat" is retired in goose and now means the same as "approve".
 # NB: the real security boundary is polkit + the MCP servers, not this setting.
 mode = "approve"
 host = "127.0.0.1"
 port = 3284
 # Built-in goose extensions passed to `goose serve --with-builtin`.
-# Empty = goose's default (which, according to its docs, is "developer").
+# Empty = goose's default, "developer", which system/goose/config.yaml turns
+# off. NB: a name listed here is loaded even if config.yaml disables it.
 builtins = []
 
 [privacy]
