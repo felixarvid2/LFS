@@ -7,6 +7,8 @@
 #                 live distro's /proc/config.gz (zcat it first)
 #   recipes/linux/lsmod.txt  if present, `make localmodconfig` keeps only the
 #                 modules listed in it (from `lsmod` on a live system)
+#   recipes/linux/hardware.config  drivers for the target laptop, merged after
+#                 ai-native.config (needed with the defconfig base)
 
 [package]
 name = "linux"
@@ -31,7 +33,11 @@ fi
 if [ -f "$RECIPE_DIR/lsmod.txt" ]; then
     make LSMOD="$RECIPE_DIR/lsmod.txt" localmodconfig </dev/null
 fi
-scripts/kconfig/merge_config.sh -m .config "$RECIPE_DIR/ai-native.config"
+# hardware.config: drivers for the target laptop that defconfig lacks
+# (localmodconfig can only remove modules, never add them).
+frags="$RECIPE_DIR/ai-native.config"
+[ -f "$RECIPE_DIR/hardware.config" ] && frags="$frags $RECIPE_DIR/hardware.config"
+scripts/kconfig/merge_config.sh -m .config $frags
 make olddefconfig
 make
 

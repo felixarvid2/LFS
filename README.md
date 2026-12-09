@@ -35,7 +35,7 @@ LFS 13.1 + BLFS · Linux 6.18 LTS + NVIDIA open modules · AMD iGPU för skärme
 |---|---|
 | `lpkg` (bygga, installera, uppgradera, ta bort, beroenden, kernel-ombyggnad) | Fungerar, 10 automatiska tester |
 | `ai-agent`: MCP-servern för systemd, maskering av känslig data, konfiguration, startskript för goose | Fungerar, 30 automatiska tester. MCP-servern är provkörd över stdio |
-| Kernelfragmentet | Validerat mot Linux 6.18.67 (`merge_config.sh` + `olddefconfig`, alla 101 symboler stämmer) |
+| Kernelfragmenten | `ai-native.config` och `hardware.config` (från laptopens `lsmod.txt`) validerade mot Linux 6.18.67 genom receptets egna steg, alla 101 + 58 symboler stämmer. Kerneln är inte kompilerad än |
 | Receptet för `libglvnd` | Byggt och installerat med `lpkg` (rökprov) |
 | Recepten för `linux`, `linux-firmware`, `nvidia-*` och `switcheroo-control` | Kontrollsummor verifierade. **Inte byggda på målhårdvaran än** |
 | Receptet för `goose` | Version 1.62.0, kontrollsumman verifierad. Byggt med receptets cargo-kommando (rustc 1.97), men inte via `lpkg` eller på målet |

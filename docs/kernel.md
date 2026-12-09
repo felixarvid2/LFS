@@ -17,10 +17,10 @@ Uppdatera kernel så här:
 
 ## Konfiguration
 
-Receptet bygger konfigurationen i fyra steg:
+Receptet bygger konfigurationen i fem steg:
 
 1. **Bas:** `make defconfig`. Om `KCONFIG_BASE=/sökväg/till/config` är satt används den filen i stället, till exempel distrons `/proc/config.gz` uppackad.
-2. **Om `recipes/linux/lsmod.txt` finns:** `make localmodconfig` behåller bara de moduler som live-systemet faktiskt laddade. Det ger rätt drivrutiner för **just ditt** wifi-chip, ljudchip och din touchpad.
+2. **Om `recipes/linux/lsmod.txt` finns:** `make localmodconfig` stänger av alla moduler som live-systemet inte laddade. Den kan bara ta bort, aldrig lägga till. Med `defconfig` som bas saknas därför drivrutiner som inte finns i `defconfig`, och det gäller wifi och ljud på den här laptopen (se steg 4).
 3. **Fragmentet [`ai-native.config`](../recipes/linux/ai-native.config)** slås ihop med `merge_config.sh`. Det innehåller:
    - LFS och systemd: cgroups, devtmpfs, inotify, fanotify, seccomp, BPF och PSI
    - sandlådor: namespaces och Landlock
@@ -30,9 +30,10 @@ Receptet bygger konfigurationen i fyra steg:
    - amdgpu med DC, fbdev-emulering och backlight
    - **nouveau som modul** (svartlistad). Precis som i GLFS byggs den bara för att NVIDIA-modulerna ska hitta de DRM-hjälpfunktioner de behöver.
    - wifi- och Bluetooth-ramverk, UVC-webbkamera, HDA-ljud, USB-C/UCSI och nftables
-4. **`make olddefconfig`**
+4. **Fragmentet [`hardware.config`](../recipes/linux/hardware.config)** (om det finns) slås ihop efter `ai-native.config`. Det är framtaget ur `lsmod.txt` och slår på det `defconfig` saknar: Realtek RTL8852BE-wifi (rtw89), MediaTek-Bluetooth, AMD ACP/SOF-ljud med SoundWire, KVM, PSP/TEE och `amd_pmf`, `ideapad_laptop`, NPU:n (`amdxdna`), AES-NI och `ntsync` för Wine/Proton.
+5. **`make olddefconfig`**
 
-Fragmentet är validerat mot 6.18.67. Alla 101 symboler hamnar som det står.
+Båda fragmenten är validerade mot 6.18.67 genom receptets egna steg: alla 101 + 58 symboler hamnar som det står. Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
 
 Lägg till en sak senare:
 - Lägg till raden i `ai-native.config` och bygg om med `lpkg install linux`.
@@ -40,7 +41,9 @@ Lägg till en sak senare:
 
 ### Ljud och wifi
 
-Vilket wifi-chip (MediaTek, Realtek eller Intel) och vilket ljudchip (HDA eller AMD ACP/SOF) laptopen har går inte att veta i förväg. Därför ingår de inte i fragmentet. Använd `lsmod.txt`-metoden, eller lägg till rätt `CONFIG_` utifrån `lspci -nnk` från live-systemet.
+Laptopen har Realtek RTL8852BE (wifi), MediaTek-Bluetooth och AMD ACP/SOF-ljud, enligt `lsmod.txt`. Drivrutinerna finns i `hardware.config`. Byter du dator: ta en ny `lsmod.txt` och skriv ett nytt `hardware.config`. Alternativet är att använda distrons konfiguration som bas (`KCONFIG_BASE`), för då har `localmodconfig` allt att välja bland.
+
+Lenovos WMI-moduler (`lenovo_wmi_gamezone` m.fl.) och `yogafan` finns inte i 6.18, de kom senare. Prestandaprofilerna sköts i stället av `ideapad_laptop` och `amd_pmf` (`powerprofilesctl`).
 
 ## Firmware
 
