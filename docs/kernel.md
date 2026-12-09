@@ -1,15 +1,18 @@
 # Kernel
 
-## Val av version: 6.18 LTS
+## Val av version: 7.3 (stabil)
 
-LFS 13.1 använder Linux 7.1.8. Här används i stället **6.18.x LTS** ([`recipes/linux`](../recipes/linux/recipe.toml)), av tre skäl:
+LFS 13.1 använder Linux 7.1.8. Här används i stället **7.3.x** ([`recipes/linux`](../recipes/linux/recipe.toml)):
 
-- NVIDIA-modulerna byggs utanför kernelträdet och halkar efter nya kernelversioner. GLFS rekommenderar Linux 6.17.x–7.3.x för NVIDIA 620.73.04, och 6.18 ligger inom det spannet.
 - 7.1-serien är redan EOL.
-- LTS-serien får säkerhetsrättningar i flera år.
+- NVIDIA-modulerna byggs utanför kernelträdet och halkar efter nya kernelversioner. GLFS rekommenderar Linux 6.17.x–7.3.x för NVIDIA 620.73.04, och 7.3 är den nyaste i det spannet.
+- 7.3 har Lenovos WMI-drivrutiner (`lenovo-wmi-gamezone`, `lenovo-wmi-other`, `yogafan`) som laptopen använder för prestandalägen och fläktstyrning. De finns inte i 6.18 LTS.
+- Nyare kernel ger bättre stöd för amdgpu, NPU:n (`amdxdna`) och wifi (rtw89).
+
+7.3 är **inte** LTS och får rättningar ungefär till februari–mars 2027. Planen är att byta till nästa LTS-kernel (troligen 7.4) när NVIDIA stödjer den. Vill du hellre ha en kernel med flera års stöd fungerar 6.18 LTS också. Fragmenten är validerade mot den med, men Lenovo-raderna i `hardware.config` blir då verkningslösa.
 
 Uppdatera kernel så här:
-1. Ändra `version` och `sha256` i receptet. Kontrollsummorna finns i `https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc`.
+1. Ändra `version` och `sha256` i receptet. Kontrollsummorna finns i `https://cdn.kernel.org/pub/linux/kernel/v7.x/sha256sums.asc`. Byter du huvudversion (till exempel 7.3 → 7.4): ändra även `v7.x` i `url` vid behov, och validera fragmenten igen (se nedan).
 2. Kör `lpkg install linux`.
 3. Kör `lpkg needs-rebuild`. Den visar att `nvidia-open` behöver byggas om.
 4. Kör `lpkg install nvidia-open`.
@@ -33,7 +36,12 @@ Receptet bygger konfigurationen i fem steg:
 4. **Fragmentet [`hardware.config`](../recipes/linux/hardware.config)** (om det finns) slås ihop efter `ai-native.config`. Det är framtaget ur `lsmod.txt` och slår på det `defconfig` saknar: Realtek RTL8852BE-wifi (rtw89), MediaTek-Bluetooth, AMD ACP/SOF-ljud med SoundWire, KVM, PSP/TEE och `amd_pmf`, `ideapad_laptop`, NPU:n (`amdxdna`), AES-NI och `ntsync` för Wine/Proton.
 5. **`make olddefconfig`**
 
-Båda fragmenten är validerade mot 6.18.67 genom receptets egna steg: alla 101 + 58 symboler hamnar som det står. Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
+Båda fragmenten är validerade mot 7.3.8 genom receptets egna steg: alla 101 + 62 symboler hamnar som det står. Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
+
+Provbyggt 2026-12-09 med exakt den här konfigurationen (på en annan maskin, inte målet):
+- `make -j4` på 4 vCPU (Xeon 2,1 GHz): 14 min, utan varningar. Det blev 200 moduler (58 MB), och `bzImage` blev 16 MB. På laptopens Ryzen 7 med `-j16` blir det troligen 4–6 min.
+- `nvidia-open` 620.73.04 mot samma träd: 61 s, inga fel, vermagic `7.3.8-ai`. NVIDIA-bygget ger tusentals objtool-varningar (`'naked' return found in MITIGATION_RETHUNK build`). De kommer från NVIDIA:s förkompilerade `nv-kernel.o_binary` och är väntade.
+- Objtool behöver libelf-headers (`gelf.h`). På LFS kommer de från elfutils i kapitel 8, som receptet redan kräver.
 
 Lägg till en sak senare:
 - Lägg till raden i `ai-native.config` och bygg om med `lpkg install linux`.
@@ -43,7 +51,7 @@ Lägg till en sak senare:
 
 Laptopen har Realtek RTL8852BE (wifi), MediaTek-Bluetooth och AMD ACP/SOF-ljud, enligt `lsmod.txt`. Drivrutinerna finns i `hardware.config`. Byter du dator: ta en ny `lsmod.txt` och skriv ett nytt `hardware.config`. Alternativet är att använda distrons konfiguration som bas (`KCONFIG_BASE`), för då har `localmodconfig` allt att välja bland.
 
-Lenovos WMI-moduler (`lenovo_wmi_gamezone` m.fl.) och `yogafan` finns inte i 6.18, de kom senare. Prestandaprofilerna sköts i stället av `ideapad_laptop` och `amd_pmf` (`powerprofilesctl`).
+Lenovos WMI-moduler (`lenovo-wmi-gamezone`, `lenovo-wmi-other`, `lenovo-wmi-hotkey-utilities`) och fläktsensorn `yogafan` finns i `hardware.config`. De kräver 7.x och finns inte i 6.18.
 
 ## Firmware
 
@@ -56,11 +64,11 @@ Lenovos WMI-moduler (`lenovo_wmi_gamezone` m.fl.) och `yogafan` finns inte i 6.1
 Roten ligger i subvolymen `@`. GRUB ser btrfs-volymens toppnivå, så sökvägarna får prefixet `/@`:
 
 ```
-menuentry "AI-native LFS (6.18.67-ai)" {
+menuentry "AI-native LFS (7.3.8-ai)" {
     insmod part_gpt
     insmod btrfs
     search --no-floppy --fs-uuid --set=root <rot-UUID>
-    linux  /@/boot/vmlinuz-6.18.67-ai root=UUID=<rot-UUID> rootflags=subvol=@ ro
+    linux  /@/boot/vmlinuz-7.3.8-ai root=UUID=<rot-UUID> rootflags=subvol=@ ro
 }
 ```
 

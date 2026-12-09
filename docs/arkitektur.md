@@ -20,7 +20,7 @@ Agenten ska kunna felsöka, konfigurera och administrera datorn, men **aldrig sj
 │ System-API   systemd/D-Bus · NetworkManager · journald ·     │
 │              lpkg (SQLite)                                   │
 ├──────────────────────────────────────────────────────────────┤
-│ Bas          LFS 13.1-systemd · BLFS · Linux 6.18 LTS ·      │
+│ Bas          LFS 13.1-systemd · BLFS · Linux 7.3 ·           │
 │              AMD iGPU + NVIDIA (PRIME offload)               │
 └──────────────────────────────────────────────────────────────┘
 ```

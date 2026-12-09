@@ -1,6 +1,10 @@
-# Linux kernel, longterm (LTS) series.
-# LTS instead of the LFS book's 7.1.x: the NVIDIA modules are built out of
-# tree and lag behind new kernels, and 7.1 is already end of life.
+# Linux kernel, stable series.
+# 7.3 instead of the LFS book's 7.1.x (end of life): newest stable kernel that
+# NVIDIA 620.73.04 supports (GLFS: 6.17.x-7.3.x), and it has the Lenovo WMI
+# drivers (gamezone, fan control) this laptop uses. 7.3 is not LTS: move to
+# the next LTS (expected 7.4) once NVIDIA supports it. Changing major version:
+# update version/url/sha256, re-validate ai-native.config + hardware.config
+# (docs/kernel.md), then `lpkg install linux` rebuilds nvidia-open too.
 #
 # Optional inputs (environment variables when running `lpkg build linux`):
 #   KCONFIG_BASE  base config instead of `make defconfig`, e.g. a copy of a
@@ -12,12 +16,12 @@
 
 [package]
 name = "linux"
-version = "6.18.67"
-description = "Linux kernel (LTS) with the AI-native laptop configuration"
+version = "7.3.8"
+description = "Linux kernel with the AI-native laptop configuration"
 
 [[source]]
-url = "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-{version}.tar.xz"
-sha256 = "5101aecb9198c8153f6915b5f5186333b8e5f01b7f19ae465f39c14dc3a0a54c"
+url = "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-{version}.tar.xz"
+sha256 = "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec"
 
 [depends]
 build = ["bc", "flex", "bison", "elfutils", "openssl", "kmod"]

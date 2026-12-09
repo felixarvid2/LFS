@@ -65,8 +65,8 @@ I kapitel 9 räcker systemd-networkd tills vidare, via kabel eller USB-delning f
 | LFS | Gör så här i stället / dessutom |
 |---|---|
 | 10.2 fstab | `UUID=<rot>  /  btrfs  subvol=@,compress=zstd  0 0`, `UUID=<rot> /home btrfs subvol=@home,compress=zstd 0 0` och `UUID=<esp> /boot/efi vfat umask=0077 0 2` |
-| 10.3 Linux | **`lpkg install linux-firmware` och `lpkg install linux`** (6.18 LTS med [`recipes/linux/ai-native.config`](../recipes/linux/ai-native.config)), se [kernel.md](kernel.md) |
-| 10.4 GRUB | Följ UEFI-delen i [10.4](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter10/grub.html). Kernelsökvägen blir `/@/boot/vmlinuz-6.18.67-ai` och raden `root=UUID=<rot> rootflags=subvol=@ ro`, se [kernel.md](kernel.md#grub-med-btrfs) |
+| 10.3 Linux | **`lpkg install linux-firmware` och `lpkg install linux`** (7.3 med [`recipes/linux/ai-native.config`](../recipes/linux/ai-native.config)), se [kernel.md](kernel.md) |
+| 10.4 GRUB | Följ UEFI-delen i [10.4](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter10/grub.html). Kernelsökvägen blir `/@/boot/vmlinuz-7.3.8-ai` och raden `root=UUID=<rot> rootflags=subvol=@ ro`, se [kernel.md](kernel.md#grub-med-btrfs) |
 
 Starta om. Nu bootar systemet med AMD-grafiken. NVIDIA-kortet används inte än.
 
