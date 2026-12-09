@@ -113,6 +113,8 @@ Kerneln byggdes om via `lpkg` med TPM, UAS och exFAT från `hardware.config`: 15
 
 Att känna till om `defconfig`-basen: AppArmor, `TUN` och `BRIDGE` är avstängda. LFS använder inte AppArmor, men VPN och virtuella maskiner med bryggat nät behöver de två andra.
 
+*Åtgärdat efteråt:* en genomgång av vad resten av systemet behöver hittade fler sådana luckor, eftersom en distrokernel har allt detta inbyggt och de därför inte syns i `lsmod.txt`. Det gäller Bluetooth-möss och Bluetooth-tangentbord (`UHID`, `BT_HIDP`), internet via USB från mobilen, VPN, nät för KVM och containrar, spelkontroller, NTFS och USB-seriell. Det står nu i en egen sektion i `ai-native.config` (validerad, och kompilerad på annan maskin). Det är inte provat i en start.
+
 ### Start på hårdvaran: 7.3.8-ai på laptopen
 
 7.3.8-ai installerades bredvid Pop!_OS som en engångs-startpost i systemd-boot, utan initrd (`root=PARTUUID=…`), och startades 2026-12-10 med Pop!_OS som användarland. En tjänst mätte läget 50 sekunder efter start. Efteråt togs kerneln bort igen. Skripten och deras utdata finns i [`tools/provning`](../tools/provning/).

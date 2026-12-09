@@ -33,10 +33,16 @@ Receptet bygger konfigurationen i fem steg:
    - amdgpu med DC, fbdev-emulering och backlight
    - **nouveau som modul** (svartlistad). Precis som i GLFS byggs den bara för att NVIDIA-modulerna ska hitta de DRM-hjälpfunktioner de behöver.
    - wifi- och Bluetooth-ramverk, UVC-webbkamera, HDA-ljud, USB-C/UCSI och nftables
+   - vardagsbruk som `defconfig` saknar:
+     - Bluetooth-möss och Bluetooth-tangentbord (`UHID`, `BT_HIDP`)
+     - internet via USB från mobilen (RNDIS, CDC NCM, iPhone)
+     - VPN (`TUN`, WireGuard), bryggat nät och vhost för KVM, veth och overlayfs för containrar
+     - spelkontroller (Xbox, DualSense, Switch, Steam) och Logitechs mottagare
+     - NTFS, SquashFS och USB-seriell
 4. **Fragmentet [`hardware.config`](../recipes/linux/hardware.config)** (om det finns) slås ihop efter `ai-native.config`. Det är framtaget ur `lsmod.txt` och slår på det `defconfig` saknar: Realtek RTL8852BE-wifi (rtw89), MediaTek-Bluetooth, AMD ACP/SOF-ljud med SoundWire, KVM, PSP/TEE och `amd_pmf`, `ideapad_laptop`, NPU:n (`amdxdna`), AES-NI och `ntsync` för Wine/Proton.
 5. **`make olddefconfig`**
 
-Båda fragmenten är validerade mot 7.3.8 genom receptets egna steg: alla 101 + 67 symboler hamnar som det står. Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
+Båda fragmenten är validerade mot 7.3.8 genom receptets egna steg: alla 140 + 67 symboler hamnar som det står. Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
 
 Provbyggt 2026-12-09 med exakt den här konfigurationen (på en annan maskin, inte målet):
 - `make -j4` på 4 vCPU (Xeon 2,1 GHz): 14 min, utan varningar. Det blev 200 moduler (58 MB), och `bzImage` blev 16 MB. På laptopens Ryzen 7 med `-j16` blir det troligen 4–6 min.
