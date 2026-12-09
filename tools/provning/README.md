@@ -1,0 +1,14 @@
+# Provskript för laptopen
+
+Skripten som användes för proven i [`docs/provbygge.md`](../../docs/provbygge.md), och deras utdata. De är skrivna för att köras från `/home/felix/lfs-provning` på laptopen under Pop!_OS, med kernel- och goose-paketen från `lpkg` i samma mapp. Sökvägarna står överst i varje skript.
+
+| Fil | Vad den gör |
+|---|---|
+| `prova-agent.sh` | Installerar agenten med `system/install-agent.sh`, provar `ai-goose.service` som systemenhet och tar bort allt igen |
+| `fake_llm.py`, `acp_client.py` | Låtsasmodell (OpenAI-kompatibel) och ACP-klient som provet använder |
+| `installera-kernel.sh` | Lägger in den byggda kerneln som engångs-startpost i systemd-boot, med en tjänst som kör `kerneltest.sh` |
+| `kerneltest.sh` | Skriver wifi-, ljud-, TPM- och drivrutinsstatus till en fil |
+| `ta-bort-kernel.sh` | Tar bort provkerneln igen |
+| `resultat-agent.txt` | Utdata från systemenhetsprovet 2026-12-10 |
+| `resultat-kernel.txt` | Utdata från starten av 7.3.8-ai 2026-12-10 |
+| `jamforelse-pop-7.1.5.txt` | Samma mätning under Pop!_OS egen kernel |

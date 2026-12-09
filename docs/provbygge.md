@@ -115,7 +115,7 @@ Att känna till om `defconfig`-basen: AppArmor, `TUN` och `BRIDGE` är avstängd
 
 ### Start på hårdvaran: 7.3.8-ai på laptopen
 
-7.3.8-ai installerades bredvid Pop!_OS som en engångs-startpost i systemd-boot, utan initrd (`root=PARTUUID=…`), och startades 2026-12-10 med Pop!_OS som användarland. En tjänst mätte läget 50 sekunder efter start. Efteråt togs kerneln bort igen.
+7.3.8-ai installerades bredvid Pop!_OS som en engångs-startpost i systemd-boot, utan initrd (`root=PARTUUID=…`), och startades 2026-12-10 med Pop!_OS som användarland. En tjänst mätte läget 50 sekunder efter start. Efteråt togs kerneln bort igen. Skripten och deras utdata finns i [`tools/provning`](../tools/provning/).
 
 | Kontroll | Resultat |
 |---|---|
@@ -134,7 +134,7 @@ Att känna till om `defconfig`-basen: AppArmor, `TUN` och `BRIDGE` är avstängd
 
 Det interna ljudet på den här laptopen går alltså via vanlig HDA (ALC257), inte via AMD ACP/SOF. ACP-drivrutinen laddas men ger inget eget ljudkort, varken här eller under Pop!_OS.
 
-Att uppspelningen öppnades utan fel visar att drivrutinen tar emot ljudet. Om det faktiskt hördes i högtalarna kan bara den som satt vid datorn svara på.
+Provljudet (en röst som säger "Front Center") hördes i laptopens högtalare.
 
 **Ett fel hittades: USB-C.** `ucsi_acpi` gav `failed to get usb role switch` och `PPM init failed`. Kerneln saknade `USB_ROLE_SWITCH`, som är inbyggd i Pop!_OS-kerneln och därför inte syns i `lsmod.txt`. Utan den fungerar inte USB-C-portens hantering av roller och laddstatus. Tillagt i `hardware.config` och validerat genom receptets konfigurationssteg, men inte provat i en start.
 
@@ -146,7 +146,7 @@ Att uppspelningen öppnades utan fel visar att drivrutinen tar emot ljudet. Om d
 
 ### Kvar
 
-- Lyssna att ljudet verkligen hörs, och prova hörlurar, mikrofon och HDMI.
+- Prova hörlurar, mikrofon och HDMI-ljud.
 - Prova USB-C med `USB_ROLE_SWITCH` i kerneln.
 - Bygg och prova `nvidia-open` mot 7.3.8-ai på laptopen.
 - Göra om alltsammans på LFS när systemet finns.

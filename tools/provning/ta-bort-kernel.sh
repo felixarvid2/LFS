@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# Remove everything installera-kernel.sh added.
+#   sudo bash /home/felix/lfs-provning/ta-bort-kernel.sh
+set -uo pipefail
+KV=7.3.8-ai
+[ "$(id -u)" -eq 0 ] || { echo "kör med sudo"; exit 1; }
+[ "$(uname -r)" = "$KV" ] && { echo "du kör $KV just nu, starta om till Pop!_OS-kerneln först"; exit 1; }
+systemctl disable lfs-kerneltest.service >/dev/null 2>&1
+rm -f /etc/systemd/system/lfs-kerneltest.service
+systemctl daemon-reload
+rm -rf "/lib/modules/$KV" /boot/efi/EFI/lfs-test
+rm -f /boot/efi/loader/entries/lfs-test.conf
+bootctl set-oneshot "" >/dev/null 2>&1
+echo "borttaget"

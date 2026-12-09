@@ -1,0 +1,59 @@
+# ai-goose.service som systemenhet, 2026-12-10T00:14:02+01:00, 7.1.5-76070105-generic, systemd 255
+== installerar
+Creating group 'ai' with GID 985.
+Creating user 'ai' (System AI agent) with UID 985 and GID 985.
+Credential secret file '/var/lib/systemd/credential.secret' is not located on encrypted media, using anyway.
+==> system user 'ai'
+==> Python environment in /opt/ai/venv
+==> configuration
+==> goose ACP server secret
+==> systemd unit
+Credential secret file '/var/lib/systemd/credential.secret' is not located on encrypted media, using anyway.
+api-key lagrad med ai-set-key
+credential-filer:
+total 8
+-rw------- 1 root root 163 Dec 10 00:14 api-key.cred
+-rw------- 1 root root 219 Dec 10 00:14 goose-secret.cred
+api-key.cred innehåller nyckeln i klartext: 0
+== startar
+Result=success NRestarts=0 User=ai ActiveState=active SubState=running 
+huvudprocess: ai       ai       ai,systemd-journal                       goose
+CapEff:	0000000000000000 CapBnd:	0000000000000000 NoNewPrivs:	1 Seccomp:	2 
+health utan hemlighet: 200
+ACP utan hemlighet (ska vara 401): 401
+== ett verktygsanrop (journal) genom ACP
+RESPONSE initialize {"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": 1, "agentCapabilities": {"loadSession": true, "promptCapabilities": {"image": true, "audio": false, "embeddedContext": true}, "mcpCapabilities": {"http": true, "sse": false}, "sessionCapabilities": {"list": {}, "delete": {}, "close": {}}, "au
+RESPONSE session/new {"jsonrpc": "2.0", "id": 2, "result": {"sessionId": "20261209_1", "modes": {"currentModeId": "smart_approve", "availableModes": [{"id": "auto", "name": "auto", "description": "Automatically approve tool calls"}, {"id": "approve", "name": "approve", "description": "Ask before every tool call"}, {"id"
+TOOL tool_call  "systemd: journal"
+TOOL tool_call_update completed [{"type": "content", "content": {"type": "text", "text": "{\n  \"time\": \"2026-12-09T23:13:46+00:00\",\n  \"priority\": 6,\n  \"unit\": \"init.scope\",\n  \"identifier\": \"systemd\",\n  \"pid\": \"1\",\n  \"message\": \"Stopped ai-goose.service - System AI agent (goose serve).\"\n}"}}, {"type": "content", "content": {"type": "text", "text": "{\n  \"time\": \"2026-12-09T23:14:11+00:00\",\n  \"priority\": 6,\n  \"unit\": \"init.scope\",\n  \"identifier\": \"systemd\",\n  \"pid\": \"1\",\n  \"message\": \"Starting ai-goose.service - System AI agent (goose serve)...\"\n}"}}, {"type": "content", "content": {"type": "text", "text": "{\n  \"time\": \"2026-12-09T23:14:11+00:00\",\n  \"priority\": 6,\n  \"unit\": \"init.scope\",\n  \"identifier\": \"systemd\",\n  \"pid\": \"1\",\n  \"message\": \"Started ai-goose.service - System AI agent (goose serve).\"\n}"}}, 
+RESPONSE session/prompt {"jsonrpc": "2.0", "id": 3, "result": {"stopReason": "end_turn", "usage": {"totalTokens": 2, "inputTokens": 1, "outputTokens": 1}}}
+== vad modellen fick
+verktyg: load_skill, systemd__boot_performance, systemd__failed_units, systemd__journal, systemd__list_units, systemd__system_state, systemd__unit_status
+API-nyckeln från den krypterade filen nådde modellanropet: True
+== journalen för enheten
+Dec 10 00:13:43 pop-os systemd[1]: Starting ai-goose.service - System AI agent (goose serve)...
+Dec 10 00:13:43 pop-os systemd[1]: Started ai-goose.service - System AI agent (goose serve).
+Dec 10 00:13:43 pop-os ai-goose-start[1363057]: ai-goose-start: provider=openai-compatible model=fake-model mode=smart_approve listen=127.0.0.1:3284
+Dec 10 00:13:44 pop-os ai-mcp-systemd[1363096]: tool=system_state args={}
+Dec 10 00:13:44 pop-os ai-mcp-systemd[1363096]: tool=failed_units args={}
+Dec 10 00:13:46 pop-os systemd[1]: Stopping ai-goose.service - System AI agent (goose serve)...
+Dec 10 00:13:46 pop-os systemd[1]: ai-goose.service: Deactivated successfully.
+Dec 10 00:13:46 pop-os systemd[1]: Stopped ai-goose.service - System AI agent (goose serve).
+Dec 10 00:14:11 pop-os systemd[1]: Starting ai-goose.service - System AI agent (goose serve)...
+Dec 10 00:14:11 pop-os systemd[1]: Started ai-goose.service - System AI agent (goose serve).
+Dec 10 00:14:11 pop-os ai-goose-start[1363683]: ai-goose-start: provider=openai-compatible model=fake-model mode=smart_approve listen=127.0.0.1:3284
+Dec 10 00:14:12 pop-os ai-mcp-systemd[1363733]: tool=journal args={"unit": "ai-goose.service", "priority": "info", "since": "-10min", "lines": 5}
+== filer som agenten skapade
+ai 700 /var/lib/ai
+ai 700 /var/lib/ai/.local
+ai 700 /var/lib/ai/.local/state
+ai 700 /var/lib/ai/.local/state/goose
+ai 700 /var/lib/ai/.local/state/goose/logs
+ai 700 /var/lib/ai/.local/share
+ai 700 /var/lib/ai/.local/share/goose
+ai 700 /var/lib/ai/.local/share/goose/sessions
+ai 700 /var/lib/ai/.config
+ai 700 /var/lib/ai/.config/goose
+ai 600 /var/lib/ai/.config/goose/config.yaml
+== städar
+klart, resultat i /home/felix/lfs-provning/resultat-agent.txt
