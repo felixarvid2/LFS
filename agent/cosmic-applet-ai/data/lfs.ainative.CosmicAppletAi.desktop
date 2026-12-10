@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=AI agent
+Comment=Ask the system agent and approve what it does
+Type=Application
+Exec=cosmic-applet-ai
+Terminal=false
+Categories=COSMIC;
+Keywords=COSMIC;Applet;AI;Agent;Chat;
+Icon=chat-symbolic
+StartupNotify=true
+NoDisplay=true
+X-CosmicApplet=true
+X-HostWaylandDisplay=true
+X-CosmicHoverPopup=Auto

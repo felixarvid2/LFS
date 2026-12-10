@@ -1,0 +1,34 @@
+# The AI agent in the COSMIC panel: chat with goose serve over ACP and answer
+# its approval questions with buttons. The source is in this repository
+# (agent/cosmic-applet-ai), so there is no [[source]]: lpkg builds the copy
+# next to the recipe, the checkout it runs from. Keep the version equal to
+# agent/cosmic-applet-ai/Cargo.toml (the build checks it).
+#
+# cosmic-panel's recipe puts the applet in the default panel. The user must be
+# in the group ai-users (the ACP secret); see docs/agent.md.
+
+[package]
+name = "cosmic-applet-ai"
+version = "0.1.0"
+description = "COSMIC panel applet: chat with the AI agent and approve its actions"
+
+[depends]
+# libxkbcommon: the only BLFS library it links to (readelf NEEDED).
+# Wayland, EGL and Vulkan are opened at run time (phase 4).
+build = ["rustc", "libxkbcommon"]
+run = ["cosmic-panel"]
+
+[build]
+script = '''
+tar -C "$RECIPE_DIR/../../agent/cosmic-applet-ai" --exclude=./target -cf - . | tar -xf -
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/cosmic-applet-ai "$PKG/usr/bin/cosmic-applet-ai"
+install -Dm644 data/lfs.ainative.CosmicAppletAi.desktop \
+    "$PKG/usr/share/applications/lfs.ainative.CosmicAppletAi.desktop"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+'''

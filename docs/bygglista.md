@@ -144,8 +144,8 @@ Klart:
 - MCP-servern `actions`: agenten kan starta om tjänster och ansluta eller koppla från sparade nätverk. polkit-regeln säger ja till just det och nej till allt annat, se [agent.md](agent.md#mcp-servern-actions).
 - Godkännanden: `ai` frågar både i terminalen och i en notis med knappar. Ett svar med `a` eller *Always allow* ger ett stående godkännande, och listan sköter du med `ai-approvals`, se [agent.md](agent.md#stående-godkännanden).
 - lpkg tar en snapshot före varje `install` och `remove`, se [lpkg.md](lpkg.md#snapshot-före-ändringar).
+- Appleten i COSMIC-panelen (`cosmic-applet-ai`): samtal med agenten, läget som ikon och knappar för godkännanden. Den installeras av `install-all.sh` och finns i standardpanelen, se [agent.md](agent.md#appleten-i-cosmic-panelen).
 
 Kommande:
 
 - Skrivande verktyg som ändrar filer (installera paket, ändra konfiguration), med en snapshot först
-- Applet i COSMIC-panelen med chatt och status, som pratar med `goose serve` via ACP

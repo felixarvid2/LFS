@@ -83,6 +83,14 @@ DESTDIR="$PKG" ninja -C build install
 make all ARGS="--release --locked"
 make install DESTDIR="$PKG" prefix=/usr
 """,
+    # The AI agent's applet (recipes/cosmic-applet-ai) goes into the default
+    # panel, before the notifications. The panel leaves out applets that are
+    # not installed. Users who already changed their panel add it in Settings.
+    "cosmic-panel": JUST_RUST + """\
+wings="$PKG/usr/share/cosmic/com.system76.CosmicPanel.Panel/v1/plugins_wings"
+sed -i 's/"com.system76.CosmicAppletNotifications"/"lfs.ainative.CosmicAppletAi", &/' "$wings"
+grep -q '"lfs.ainative.CosmicAppletAi", "com.system76.CosmicAppletNotifications"' "$wings"
+""",
     "pop-launcher": """\
 just build-release --locked
 just rootdir="$PKG" install

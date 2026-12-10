@@ -122,6 +122,31 @@ Alla recept utom `cosmic-wallpapers` är provbyggda i en container (se [`cosmic.
 - [x] Minst `cosmic-comp` och `cosmic-greeter` byggs med lpkg på laptopen (tid och minne noteras)
   - 2026-12-10, rustc 1.97.1, 16 trådar, Pop!_OS med 27 `-dev`-paket från apt i stället för BLFS-biblioteken. Alla tre byggde på första försöket och installerades med lpkg i en tom rot: `just` 52 s (0,8 GB), `cosmic-comp` 5 min 8 s (3,1 GB), `cosmic-greeter` 2 min 52 s (1,8 GB). Binärerna är inte startade.
 
+### A8. Panel-appleten i Pop!_OS COSMIC
+
+Kräver A5: agenten igång och du i `ai-users`. Appleten är provbyggd och provad mot `goose serve` i en container, och popupen är bara sedd i weston (se [agent.md](agent.md#appleten-i-cosmic-panelen)).
+
+```bash
+sudo apt install libxkbcommon-dev
+bash tools/provning/prova-applet.sh    # bygger, provar --check, installerar i /usr/local
+```
+
+- [ ] Skriptet går igenom: bygget, enhetstesterna, `--check` och en fråga med svar (läs `resultat-applet.txt` innan du pushar den)
+- [ ] *Inställningar → Skrivbord → Panel → Applets → Lägg till*: "AI agent" finns och hamnar i panelen
+- [ ] Ikonen är en pratbubbla när agenten är redo
+- [ ] En fråga i popupen: svaret visas medan det skrivs, och verktygsanropen syns som egna rader
+- [ ] **Godkännande** med en fråga som kräver ett skrivande verktyg (till exempel "starta om cups"):
+  - [ ] kortet visar verktyget och argumenten, med *Allow once*, *Always allow* och *Deny*
+  - [ ] *Deny* stoppar verktyget, och *Allow once* kör det
+  - [ ] *Always allow* visar `sudo ai-approvals ask …`, och `sudo ai-approvals` visar verktyget som ALWAYS ALLOWED. Ångra efteråt
+  - [ ] med popupen stängd: ikonen blir ett frågetecken och en notis säger att agenten väntar
+- [ ] *Stop* avbryter ett långt svar
+- [ ] Ny konversation tömmer popupen, och agenten minns inte den förra
+- [ ] `sudo systemctl restart ai-goose`: ikonen visar ingen kontakt en stund, och sedan ansluter appleten igen med en notering
+- [ ] Långa svar: texten bryts, popupen rullar till slutet, och å, ä och ö syns rätt
+- [ ] Popupen hamnar på skärmen och följer temat (mörkt och ljust)
+- [ ] Ta bort: `bash tools/provning/prova-applet.sh --remove`, och ta bort appleten ur panelen
+
 ## B. På LFS-systemet
 
 ### B1. Start och filsystem
@@ -195,6 +220,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Skärmlåset, och skärmen släcks efter inaktivitet
 - [ ] Skärmdump, filhanteraren och inställningar
 - [ ] Startprogrammet med `ai` som i A6, men från `/usr/lib/pop-launcher/plugins/ai`
+- [ ] Panel-appleten "AI agent" finns i panelen från början, före notiserna, och fungerar som i A8
 - [ ] Kladd (installerad av `install-all.sh`):
   - [ ] syns i startprogrammet med ikon
   - [ ] öppnar en `.md`, en `.docx` och en `.pdf` vid dubbelklick i filhanteraren (standardprogram via `/etc/xdg/mimeapps.list`)

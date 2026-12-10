@@ -27,8 +27,8 @@ LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 | [`docs/agent.md`](docs/agent.md) | Installera och konfigurera AI-agenten |
 | [`docs/att-prova.md`](docs/att-prova.md) | **Checklista:** allt som ska provas på laptopen, nu under Pop!_OS och sedan på LFS |
 | `lpkg/` | Pakethanteraren `lpkg` (Python, bara standardbiblioteket) och tester |
-| `recipes/` | Recept: `linux`, `linux-firmware`, `libglvnd`, `nvidia-open`, `nvidia-utils`, `switcheroo-control`, `goose`, `just`, `greetd`, `kladd` och COSMIC (`cosmic-*`, `pop-launcher`, `xdg-desktop-portal-cosmic`, metapaketet `cosmic-desktop`) |
-| `agent/` | Python-paketet `ai-agent`: MCP-servrarna för systemd, paket, nätverk, hårdvara, snapshots och ändringar (`actions`), snapshot-hjälparen, maskering av känslig data, startskriptet för goose, klienten `ai` och pluginet till COSMIC:s launcher |
+| `recipes/` | Recept: `linux`, `linux-firmware`, `libglvnd`, `nvidia-open`, `nvidia-utils`, `switcheroo-control`, `goose`, `just`, `greetd`, `kladd`, `cosmic-applet-ai` och COSMIC (`cosmic-*`, `pop-launcher`, `xdg-desktop-portal-cosmic`, metapaketet `cosmic-desktop`) |
+| `agent/` | Python-paketet `ai-agent`: MCP-servrarna för systemd, paket, nätverk, hårdvara, snapshots och ändringar (`actions`), snapshot-hjälparen, maskering av känslig data, startskriptet för goose, klienten `ai` och pluginet till COSMIC:s launcher. I `agent/cosmic-applet-ai` finns panel-appleten (Rust) |
 | `tools/cosmic/` | `gen-recipes.py` som skapar COSMIC-recepten ur cosmic-epoch, och `install-all.sh` som bygger allt |
 | `system/` | Systemd-enheter, polkit-åtgärd och regel för snapshots, goose-konfiguration, `agent.toml`, `ai-set-key`, launcher-pluginets `plugin.ron` och `install-agent.sh` |
 
@@ -43,6 +43,7 @@ LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 | Recepten för `linux`, `linux-firmware`, `nvidia-*` och `switcheroo-control` | Kontrollsummor verifierade. **Inte byggda på målhårdvaran än** |
 | Receptet för `goose` | Version 1.62.0. Byggt och installerat med `lpkg` på laptopen under Pop!_OS, se [`docs/provbygge.md`](docs/provbygge.md). Inte byggt på LFS |
 | COSMIC 1.12.0 (`tools/cosmic`, `cosmic-*`, `greetd`, `just`) | Recepten skapade ur cosmic-epoch. Alla komponenter utom bakgrundsbilderna är provbyggda med `lpkg` i en container, och `just`, `cosmic-comp` och `cosmic-greeter` även på laptopen. Se [`docs/cosmic.md`](docs/cosmic.md#provbyggt). **Skrivbordet är inte startat än** |
+| Panel-appleten `cosmic-applet-ai` | Byggd med `lpkg` i en container. 8 enhetstester. `--check` provat mot en riktig `goose serve` med låtsasmodell, och popupen visuellt provad i weston. **Inte provad i COSMIC-panelen än** |
 | goose-konfigurationen | Provkörd mot goose 1.62.0 (tillägg, godkännandelägen, loggning), se [`docs/agent.md`](docs/agent.md). `ai-goose.service` provad som riktig systemenhet under Pop!_OS |
 
 ## Kom igång (utveckling)
@@ -54,4 +55,7 @@ python3 -m pytest lpkg/tests
 # Tester för agentpaketet
 python3 -m venv .venv && .venv/bin/pip install -e 'agent[test]'
 .venv/bin/python -m pytest agent/tests
+
+# Tester för panel-appleten
+(cd agent/cosmic-applet-ai && cargo test --release)
 ```

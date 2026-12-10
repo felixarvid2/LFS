@@ -17,4 +17,7 @@ build = ["rustc", "just", "libxkbcommon"]
 script = '''
 just build-release --locked
 just rootdir="$PKG" prefix=/usr install
+wings="$PKG/usr/share/cosmic/com.system76.CosmicPanel.Panel/v1/plugins_wings"
+sed -i 's/"com.system76.CosmicAppletNotifications"/"lfs.ainative.CosmicAppletAi", &/' "$wings"
+grep -q '"lfs.ainative.CosmicAppletAi", "com.system76.CosmicAppletNotifications"' "$wings"
 '''

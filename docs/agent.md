@@ -20,6 +20,7 @@
 | Konfiguration | `/etc/ai/agent.toml` | Leverantör, modell, goose-läge och sekretessregler |
 | Klient | `ai` (`agent/src/ai_agent/cli.py`) | Frågar agenten från en terminal via ACP och frågar dig innan verktyg körs |
 | Launcher | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC:s launcher öppnar frågan i en terminal med `ai` |
+| Panel-applet | `cosmic-applet-ai` (`agent/cosmic-applet-ai`, Rust och libcosmic) | Samtal med agenten och knappar för godkännanden i COSMIC-panelen, via ACP |
 
 ## Installation
 
@@ -87,6 +88,36 @@ sudo ai-approvals reset                    # ta bort alla stående val
 **Tänk på** att ett stående godkännande också gäller när agenten har lurats av text den läst, till exempel en loggrad med instruktioner. Ge det därför bara för verktyg vars värsta utfall du kan leva med. För `actions` begränsar polkit-regeln redan vad som kan hända: en omstart av en tillåten tjänst, eller ett byte mellan sparade nätverk.
 
 **Hemligheten.** `goose serve` kräver ACP-hemligheten i varje anslutning (huvudet `X-Secret-Key`, annars HTTP 401). `install-agent.sh` dekrypterar den och lägger en kopia i `/etc/ai/client/goose-secret`, läsbar bara för root och gruppen `ai-users`. Kopian är okrypterad och skyddas bara av filrättigheterna. `AI_ACP_SECRET` i miljön går före filen.
+
+## Appleten i COSMIC-panelen
+
+![Appleten med ett samtal och en fråga om godkännande](bilder/cosmic-applet-ai.png)
+
+*Demobygge (`--features demo`) i en weston-kompositor utan skärm, alltså inte på laptopen. I panelen flyttar COSMIC in popupen på skärmen.*
+
+`cosmic-applet-ai` är en egen ikon i panelen. Den byggs med lpkg (`recipes/cosmic-applet-ai`) och installeras av `tools/cosmic/install-all.sh`. Receptet för `cosmic-panel` lägger den i standardpanelen, före notiserna. Har du redan ändrat din panel lägger du till den själv under *Inställningar → Skrivbord → Panel → Applets* ("AI agent").
+
+- **Ikonen** visar läget:
+  - pratbubbla: redo
+  - snurrande pilar: agenten arbetar
+  - frågetecken: agenten väntar på ditt godkännande
+  - utloggad användare: ingen kontakt med `goose serve`
+- **Popupen** visar samtalet: dina frågor, agentens svar medan det skrivs och verktygsanropen. Ett misslyckat anrop får en varningsikon.
+- **Fältet längst ned** skickar en fråga med Enter eller *Send*. Medan agenten svarar blir knappen *Stop*, som avbryter svaret.
+- **Ny konversation** (ikonen uppe till höger) stänger sessionen och öppnar en ny.
+- **Godkännande:** när goose vill köra ett verktyg som kräver godkännande visas verktyget och argumenten i ett kort med *Allow once*, *Always allow* och *Deny*.
+  - *Always allow* ger ett stående godkännande, precis som `a` i `ai`. Appleten visar kommandot som ångrar det (`sudo ai-approvals ask …`).
+  - Är popupen stängd när frågan kommer blir ikonen ett frågetecken, och en notis säger att agenten väntar. Svaret ges i popupen.
+  - Ett obesvarat kort nekas om goose hinner fråga om något annat, eller om du startar en ny konversation.
+- **Anslutningen:**
+  - Adressen läses ur `[goose]` i `/etc/ai/agent.toml` och hemligheten ur `/etc/ai/client/goose-secret`, som för `ai`. Du måste alltså vara med i `ai-users`.
+  - Om goose startas om ansluter appleten igen efter 1–30 sekunder, med en ny session. Samtalet finns kvar i popupen, men agenten minns det inte.
+  - Precis som `ai` ger appleten agenten varken filåtkomst eller terminal.
+- **Felsökning:**
+  - `cosmic-applet-ai --check` ansluter och öppnar en session utan panel.
+  - `cosmic-applet-ai --check "fråga"` skriver också ut svaret. Godkännanden nekas alltid i det läget.
+  - Loggning: `RUST_LOG=debug`.
+- Appleten är en separat ACP-klient. Den ser bara sina egna sessioner, inte samtal i `ai`.
 
 ## Leverantörer
 
