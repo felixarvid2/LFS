@@ -1,0 +1,21 @@
+# pyparsing, a Python module: flatpak's build needs it (its variant schema
+# compiler). Not in BLFS. Built as BLFS builds Python modules, with flit-core
+# from LFS. sha256 from PyPI (2026-12-11).
+
+[package]
+name = "pyparsing"
+version = "3.3.3"
+description = "Python module for writing parsers (build dependency of flatpak)"
+
+[[source]]
+url = "https://files.pythonhosted.org/packages/source/p/pyparsing/pyparsing-{version}.tar.gz"
+sha256 = "928ae7e20211f3b6f3915a72f06a0cfd29ab9d24279dd6346b6b1a7146397d36"
+
+[upstream]
+index = "https://pypi.org/simple/pyparsing/"
+
+[build]
+script = '''
+pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir "$PWD"
+pip3 install --no-index --no-deps --no-user --ignore-installed --find-links=dist --root="$PKG" pyparsing
+'''

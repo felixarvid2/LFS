@@ -1,0 +1,65 @@
+# Flatpak – program från Flathub
+
+Allt på systemet byggs från källkod, men vissa program finns inte som källkod eller går inte att bygga rimligt: Steam, Discord, Spotify, Zoom och liknande. De installeras som Flatpak från [Flathub](https://flathub.org). Varje program körs i en egen sandlåda med sina egna bibliotek (en *runtime*) och uppdateras för sig, utanför lpkg.
+
+Flatpak finns inte i BLFS. Det byggs med lpkg tillsammans med lagringen under, libostree.
+
+## Installera
+
+Bygg först de här från BLFS och registrera dem med `lpkg adopt`:
+
+- [FUSE](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/fuse.html) (fuse3)
+- [libassuan](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libassuan.html), [GnuPG](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/gnupg.html) och [GPGME](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/gpgme.html), för Flathubs signaturer
+- [libarchive](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libarchive.html) och [JSON-GLib](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/json-glib.html)
+- [AppStream](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/appstream.html), med libxmlb, libfyaml och itstool enligt sidan
+- [gdk-pixbuf](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/gdk-pixbuf.html) och [xdg-dbus-proxy](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/xdg-dbus-proxy.html)
+
+Bubblewrap, libseccomp, Polkit, Wayland och cURL finns redan från fas 3 och 4. Sedan:
+
+```bash
+sudo lpkg install pyparsing libostree flatpak
+```
+
+pyparsing är ett Python-bibliotek som bara behövs när Flatpak byggs.
+
+Efter installationen gäller följande:
+
+- **Flathub är tillagt för hela systemet** genom `/usr/share/flatpak/remotes.d/flathub.flatpakrepo`. Filen kommer från receptet, så installationen behöver inget nät. Kontrollera med `flatpak remotes`.
+- **`/var/lib/flatpak` är en egen btrfs-subvolym.** Program och runtimes tar flera GB. Därför hamnar de varken i snapshots av `/` eller i säkerhetskopian.
+  - En återställning av `/` rör inte dina Flatpak-program.
+  - Gamla runtimes blir inte kvar i en månads snapshots.
+  - Program installeras om från Flathub, så de behöver ingen säkerhetskopia. Dina inställningar i `~/.var/app` ligger i `/home` och kommer med.
+- **Gruppen `wheel` installerar utan lösenord.** Flatpaks polkit-regel låter medlemmar installera och uppdatera program från signerade källor. Andra användare får frågan om lösenord.
+
+## Använda
+
+```bash
+flatpak install flathub com.valvesoftware.Steam
+flatpak run com.valvesoftware.Steam    # eller från startprogrammet
+flatpak update                         # uppdatera alla program och runtimes
+flatpak list --app
+flatpak uninstall --unused             # ta bort runtimes som inget program använder
+```
+
+Programmen syns i COSMIC:s startprogram efter nästa inloggning. Flatpaks miljögenerator lägger till `/var/lib/flatpak/exports/share` i `XDG_DATA_DIRS`.
+
+**COSMIC Store** (`cosmic-store`) är COSMIC:s grafiska butik för Flathub. Den byggs mot libflatpak och installeras av `tools/cosmic/install-all.sh` när Flatpak finns.
+
+Installera program för hela systemet, alltså inte med `--user`. Program i `~/.local/share/flatpak` hamnar i varje snapshot av `/home` och i säkerhetskopian, och agenten ser dem inte.
+
+## NVIDIA
+
+Program i sandlådan når inte systemets NVIDIA-bibliotek. De får i stället drivrutinens användardel från Flathub, som runtimen `org.freedesktop.Platform.GL.nvidia-620-73-04` (för drivrutinen 620.73.04).
+
+- **Versionen måste stämma exakt** med kernelmodulen som är laddad. `flatpak update` och `flatpak install` hämtar rätt version själva.
+- **Efter en uppgradering av drivrutinen** (`lpkg upgrade nvidia-open nvidia-utils`) saknas den nya versionen tills du kör `flatpak update`. Fram till dess kan Flatpak-programmen inte använda NVIDIA-kortet. Hälsokollen varnar ("Flatpak programs cannot use the NVIDIA card").
+- **32-bitarsprogram** som Steam behöver också `GL32.nvidia-…`. Den kommer med automatiskt när Steam installeras.
+- **Köra på NVIDIA-kortet:** "Kör på diskret grafikkort" i COSMIC, eller `prime-run flatpak run …`. Miljövariablerna följer med in i sandlådan. I Steam kan du också sätta startalternativet `prime-run %command%` per spel.
+
+Flathub hade 2026-12-11 tilläggen för både 620.73.04 (receptets version) och 620.85.02.
+
+## Agenten
+
+- **`flatpak_apps`** (servern `packages`) visar programmen och runtimes som är installerade för hela systemet. Den visar också om NVIDIA-tillägget stämmer med drivrutinen.
+- **Läser bara.** Verktyget läser `/var/lib/flatpak` direkt, utan nät och utan kommandot `flatpak`.
+- **Kan inte installera eller uppdatera** något. Agenten har inget skrivande verktyg för Flatpak, och användaren `ai` är inte med i `wheel`.

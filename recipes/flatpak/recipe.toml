@@ -1,0 +1,77 @@
+# Flatpak: desktop programs in sandboxes from Flathub, without building them
+# here (Steam, Discord, Spotify …), and the store cosmic-store needs. Not in
+# BLFS. The tarball's SHA-512 matches Fedora's (rpms/flatpak, f44,
+# 2026-12-11). flathub.flatpakrepo was fetched from dl.flathub.org and
+# matches Arch's checksum (BLAKE2b c094461a…).
+#
+# Flathub is added for the whole system through
+# /usr/share/flatpak/remotes.d/: no network is needed when installing.
+# Programs that use the GPU get the matching NVIDIA userspace from Flathub
+# (org.freedesktop.Platform.GL.nvidia-<version>) by themselves.
+
+[package]
+name = "flatpak"
+version = "1.18.6"
+description = "Sandboxed desktop programs from Flathub"
+
+[[source]]
+url = "https://github.com/flatpak/flatpak/releases/download/{version}/flatpak-{version}.tar.xz"
+sha256 = "a822afacfc3a36196dbf7fa567f8d366114779564146903fceef0805b5147a14"
+
+[upstream]
+git = "https://github.com/flatpak/flatpak"
+# odd minor versions are development releases
+ignore = '^1\.\d*[13579]\.'
+
+[depends]
+# BLFS: GLib, libarchive, cURL, libxml2, Polkit, FUSE, JSON-GLib, AppStream,
+# gdk-pixbuf, libseccomp, GPGME, Wayland, Wayland-Protocols, the Xorg
+# libraries (libXau), Bubblewrap and xdg-dbus-proxy. LFS: zstd, libcap,
+# systemd, Python.
+build = ["libostree", "pyparsing", "glib", "libarchive", "curl", "polkit", "fuse",
+         "json-glib", "appstream", "gdk-pixbuf", "libseccomp", "gpgme", "wayland",
+         "wayland-protocols", "bubblewrap", "xdg-dbus-proxy"]
+run = ["libostree"]
+
+[build]
+# BLFS's bwrap and xdg-dbus-proxy instead of the bundled copies. wheel is
+# BLFS's group for administrators (sudo, polkit): its members install
+# system-wide without a password prompt for every app.
+script = '''
+meson setup build --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+      --buildtype=release                       \
+      -D system_bubblewrap=/usr/bin/bwrap       \
+      -D system_dbus_proxy=/usr/bin/xdg-dbus-proxy \
+      -D privileged_group=wheel                 \
+      -D systemd=enabled                        \
+      -D seccomp=enabled                        \
+      -D malcontent=disabled                    \
+      -D selinux_module=disabled                \
+      -D gir=disabled                           \
+      -D gtkdoc=disabled                        \
+      -D docbook_docs=disabled                  \
+      -D man=disabled                           \
+      -D tests=false
+ninja -C build
+DESTDIR="$PKG" ninja -C build install
+install -Dm644 "$RECIPE_DIR/flathub.flatpakrepo" \
+        "$PKG/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
+'''
+
+[hooks]
+# The system user for flatpak-system-helper. /var/lib/flatpak, where apps and
+# runtimes go (several GB), becomes a btrfs subvolume of its own: snapshots
+# of / leave it out (a rollback does not take apps back, and old runtimes do
+# not stay in a month of snapshots), and so does the backup.
+post_install = '''
+systemd-sysusers --root="$LPKG_ROOT" flatpak.conf
+d="$LPKG_ROOT/var/lib/flatpak"
+if [ ! -e "$d" ] && command -v btrfs >/dev/null &&
+   [ "$(stat -f -c %T "$LPKG_ROOT/var/lib")" = btrfs ]; then
+    btrfs -q subvolume create "$d" && chmod 755 "$d"
+fi
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    systemctl reload dbus.service || true
+fi
+'''

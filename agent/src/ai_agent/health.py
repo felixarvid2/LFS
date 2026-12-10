@@ -39,7 +39,8 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from . import advisories, backup, firewall as _firewall, printers as _printers
+from . import advisories, backup, firewall as _firewall, flatpaks as _flatpaks
+from . import printers as _printers
 from . import restarts as _restarts, snapshot
 from .config import DEFAULT_CONFIG_PATH, ConfigError, load_config
 from .launcher_plugin import terminal_command
@@ -532,12 +533,29 @@ def printers(status: Callable[[], dict] = _printers.status,
     return out
 
 
+def flatpak(status: Callable[[], dict] = _flatpaks.status) -> list[dict]:
+    """Flatpak programs installed while the NVIDIA userspace for Flatpak does
+    not match the loaded driver: they cannot use the NVIDIA card (games in
+    Steam fall back to the AMD graphics or do not start)."""
+    st = status()
+    gl = st.get("nvidia_gl")
+    if not st.get("apps") or not gl or gl["installed"]:
+        return []
+    return [finding(
+        f"flatpak:nvidia-gl:{st['nvidia_driver']}", "warning",
+        "Flatpak programs cannot use the NVIDIA card",
+        f"The NVIDIA driver is {st['nvidia_driver']}, but {gl['extension']} is not installed "
+        "(it has to match the driver exactly). Run: flatpak update",
+        "Why can't my Flatpak programs use the NVIDIA card?")]
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
     "battery": battery, "new_configs": new_configs, "local_model": local_model,
     "security": security, "restarts": restarts, "backups": backups,
     "firewall": firewall, "upstream": upstream, "printers": printers,
+    "flatpak": flatpak,
 }
 
 

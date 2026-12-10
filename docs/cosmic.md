@@ -21,7 +21,7 @@ Skriptet läser varje submoduls URL och commit och skriver `recipes/<komponent>/
 - **Ändra i generatorn, inte i recepten.** Byggsteg som skiljer sig från standarden (`just build-release --locked` följt av `just … install`) finns i tabellen `BUILD` i `gen-recipes.py`.
 - `--locked` gör att Rust-beroendena tas exakt enligt `Cargo.lock` i varje repo.
 - **Två komponenter ingår inte i `cosmic-desktop`.** Deras recept skapas ändå.
-  - `cosmic-store` behöver libflatpak, som inte finns i BLFS.
+  - `cosmic-store` behöver Flatpak, som inte finns i BLFS men har egna recept (se [flatpak.md](flatpak.md)). `install-all.sh` bygger den när `flatpak` är installerat.
   - `cosmic-initial-setup` är en välkomstguide för färdiga distributioner.
 - `just` och `greetd` har egna, handskrivna recept. `just` byggs från crates.io. `greetd` byggs från git.sr.ht, låst till commiten för 0.10.3.
 

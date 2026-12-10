@@ -73,7 +73,7 @@ def test_tools_are_registered_read_only():
     assert {t.name for t in tools} == {
         "list_packages", "package_info", "package_files", "file_owner",
         "verify_package", "needs_rebuild", "available_updates", "security_advisories",
-        "upstream_versions"}
+        "upstream_versions", "flatpak_apps"}
     assert all(t.annotations.read_only_hint for t in tools)
 
 

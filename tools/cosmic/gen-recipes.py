@@ -28,7 +28,8 @@ RECIPES = Path(__file__).resolve().parents[2] / "recipes"
 # Components left out of cosmic-desktop, with the reason. Their recipes are
 # still generated.
 OPTIONAL = {
-    "cosmic-store": "needs libflatpak, which BLFS does not have",
+    # install-all.sh installs it when flatpak is installed (docs/flatpak.md)
+    "cosmic-store": "needs flatpak (lpkg install flatpak, see docs/flatpak.md)",
     "cosmic-initial-setup": "first-run wizard; the LFS install already did its job",
 }
 
@@ -151,6 +152,7 @@ BUILD_DEPENDS = {
     "cosmic-player": ["glib", "gstreamer", "gst-plugins-base", XKB],
     "cosmic-settings": ["dav1d", XKB],
     "cosmic-settings-daemon": ["pipewire"],
+    "cosmic-store": ["flatpak", XKB],          # libflatpak (recipes/flatpak)
     "cosmic-term": [XKB],
     "cosmic-viewer": ["dav1d", XKB],
     "cosmic-workspaces-epoch": ["mesa", XKB],
@@ -159,6 +161,7 @@ BUILD_DEPENDS = {
 
 RUN_DEPENDS = {
     "cosmic-greeter": ["greetd", "cosmic-comp"],
+    "cosmic-store": ["flatpak"],
 }
 
 NO_RUST = {"cosmic-icons", "cosmic-sound-theme", "cosmic-wallpapers"}

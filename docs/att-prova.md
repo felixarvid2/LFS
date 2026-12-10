@@ -424,3 +424,18 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] `xdg-mime query default text/plain` svarar `kladd.desktop`
   - [ ] filväljaren går via portalen
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)
+
+### B7. Flatpak
+
+Efter steg 11 i fas 6, se [flatpak.md](flatpak.md).
+
+- [ ] `sudo lpkg install pyparsing libostree flatpak` går igenom, med BLFS:s GPGME 2
+- [ ] `btrfs subvolume list /` visar `var/lib/flatpak`, och `flatpak remotes` visar `flathub` utan att du lagt till den
+- [ ] `flatpak install flathub com.valvesoftware.Steam` som din användare (med i `wheel`) frågar inte efter lösenord
+- [ ] `flatpak list --runtime` visar `org.freedesktop.Platform.GL.nvidia-620-73-04` och `GL32.nvidia-620-73-04`
+- [ ] Steam syns i startprogrammet efter ny inloggning (`echo $XDG_DATA_DIRS` innehåller `/var/lib/flatpak/exports/share`)
+- [ ] ett spel startar på NVIDIA med `prime-run %command%` (MangoHud eller `nvidia-smi` visar processen)
+- [ ] COSMIC Store startar, listar Flathub och kan installera och ta bort ett program
+- [ ] be agenten "vilka flatpak-program har jag?": den använder `flatpak_apps`
+- [ ] hälsokollens varning efter en uppgradering av drivrutinen: byt till en annan `nvidia-*`-version, starta om och kör `ai-health check` före och efter `flatpak update`
+- [ ] en ny snapshot av `/` (`sudo ai-snapshot create test`): `/.snapshots/<id>/snapshot/var/lib/flatpak` är en tom katalog, så programmen följer inte med

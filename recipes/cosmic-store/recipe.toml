@@ -11,7 +11,8 @@ git = "https://github.com/pop-os/cosmic-store"
 commit = "9a89876261fda1db95f9cf03b6d8f852efa8d0be"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "flatpak", "libxkbcommon"]
+run = ["flatpak"]
 
 [build]
 script = '''

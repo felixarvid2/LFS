@@ -1,0 +1,46 @@
+# libostree, the content store under Flatpak (apps and runtimes are stored
+# and updated as ostree commits). Not in BLFS. The tarball's SHA-512 matches
+# Fedora's (rpms/ostree, f44 and rawhide, 2026-12-11).
+#
+# Only the library and the ostree command are used: booting an ostree
+# system (ostree-prepare-root, its units) is installed but stays unused,
+# its units only run on a kernel command line with ostree=.
+
+[package]
+name = "libostree"
+version = "2026.4"
+description = "Content store for operating system and app trees (Flatpak's storage)"
+
+[[source]]
+url = "https://github.com/ostreedev/ostree/releases/download/v{version}/libostree-{version}.tar.xz"
+sha256 = "b26c9016eb03bb4ee52cc00c642d56e00fc79ae7faac6bf4aa317d7451339ef7"
+
+[upstream]
+git = "https://github.com/ostreedev/ostree"
+
+[depends]
+# BLFS: GLib, libarchive, cURL, GPGME (with GnuPG), FUSE (fuse3). LFS:
+# e2fsprogs, xz, zlib, OpenSSL, util-linux (libmount), systemd.
+build = ["glib", "libarchive", "curl", "gpgme", "fuse"]
+
+[build]
+# cURL for downloads, OpenSSL for checksums. No man pages (they need the
+# DocBook stylesheets), no SELinux, no composefs (not used by Flatpak).
+script = '''
+./configure --prefix=/usr                 \
+            --sysconfdir=/etc             \
+            --localstatedir=/var          \
+            --disable-static              \
+            --disable-gtk-doc             \
+            --disable-man                 \
+            --with-curl                   \
+            --without-soup                \
+            --with-crypto=openssl         \
+            --without-selinux             \
+            --without-composefs           \
+            --with-libsystemd             \
+            --with-systemdsystemunitdir=/usr/lib/systemd/system \
+            --with-dracut=no
+make
+make DESTDIR="$PKG" install
+'''

@@ -25,6 +25,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from . import advisories
 from .config import ConfigError, load_config
+from . import flatpaks as _flatpaks
 from .mcp_common import READ_ONLY, audit, setup_logging
 
 DEFAULT_DB = "/var/lib/lpkg/db.sqlite"
@@ -264,6 +265,16 @@ def security_advisories(advisory_id: str | None = None) -> dict:
         return advisories.matches()
     except sqlite3.Error as exc:
         raise ToolError(f"cannot read the lpkg database: {exc}") from exc
+
+
+@server.tool(annotations=READ_ONLY)
+def flatpak_apps() -> dict:
+    """Flatpak programs and runtimes installed for the whole system (from
+    Flathub; ones installed in a user's home are not visible here), and
+    whether the NVIDIA userspace for Flatpak matches the loaded driver
+    (org.freedesktop.Platform.GL.nvidia-<version>; fixed by flatpak update)."""
+    audit(log, "flatpak_apps")
+    return _flatpaks.status()
 
 
 def main() -> None:

@@ -134,7 +134,7 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
      - CUPS (`lp`) för utskrift
      - LibreOffice för ovanliga format
      - Hunspell-ordlistor i `/usr/share/hunspell` för stavningskontroll
-   - [Firefox](https://www.linuxfromscratch.org/blfs/view/stable-systemd/xsoft/firefox.html). Firefox kräver Rust, LLVM/Clang, Node.js och cbindgen och är ett av de längsta byggena.
+   - [Firefox](https://www.linuxfromscratch.org/blfs/view/stable-systemd/xsoft/firefox.html). Firefox kräver Rust, LLVM/Clang, Node.js och cbindgen och är ett av de längsta byggena. Mozillas egen Flatpak (`flatpak install flathub org.mozilla.firefox`, efter steg 11) är ett alternativ som uppdateras utan ombygge.
    - COSMIC har egen terminal, filhanterare, texteditor, bildvisare och mediaspelare.
 
 10. **Utskrift:**
@@ -144,6 +144,8 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
     - `systemctl enable cups avahi-daemon`. Skrivare på nätet hittas med mDNS, så brandväggen måste släppa in svaren: `install -m 644 /usr/share/doc/nftables/ai-examples/mdns.nft /etc/nftables.d/` och `systemctl reload nftables` (se [brandvagg.md](brandvagg.md)).
     - De flesta skrivare från de senaste tio åren klarar IPP Everywhere och behöver ingen drivrutin: `lpadmin -p NAMN -E -v ipp://ADRESS/ipp/print -m everywhere`, eller lägg till dem i COSMIC:s inställningar. Äldre skrivare kan behöva [Gutenprint](https://www.linuxfromscratch.org/blfs/view/stable-systemd/pst/gutenprint.html).
     - Agenten ser skrivarna och kön via `printers` och säger till när en skrivare har stannat (se [agent.md](agent.md#hälsokollen)).
+
+11. **Flatpak och Flathub** för program som inte byggs här, som Steam, Discord och Spotify. Bygg först FUSE, GnuPG med GPGME, libarchive, JSON-GLib, AppStream, gdk-pixbuf och xdg-dbus-proxy från BLFS. Kör sedan `lpkg install pyparsing libostree flatpak`. Flathub är tillagt från början, och `/var/lib/flatpak` blir en egen subvolym utanför snapshots. Kör sist `tools/cosmic/install-all.sh` igen: då byggs också COSMIC Store. Se [flatpak.md](flatpak.md).
 
 ## Fas 7 – AI i skrivbordet
 

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Build and install the COSMIC desktop with lpkg: just and greetd first, then
 # every component cosmic-desktop depends on, then cosmic-desktop itself, and
-# last the desktop's own programs (the AI agent's panel applet and Kladd).
+# last the desktop's own programs (the AI agent's panel applet and Kladd), and
+# COSMIC Store when Flatpak is installed.
 # Already installed packages at the recipe's version are skipped, so the
 # script can be rerun after a failure.
 #
@@ -42,7 +43,11 @@ if command -v ai-snapshot >/dev/null && [ -z "${LPKG_SNAPSHOT:-}" ] \
 fi
 export LPKG_SNAPSHOT=0
 
-for pkg in just greetd $components cosmic-desktop cosmic-applet-ai kladd; do
+# COSMIC Store needs Flatpak (docs/flatpak.md): built when it is installed.
+store=""
+[ -n "$(installed_version flatpak)" ] && store=cosmic-store
+
+for pkg in just greetd $components cosmic-desktop cosmic-applet-ai kladd $store; do
     if [ "$(installed_version "$pkg")" = "$(recipe_version "$pkg")" ]; then
         echo "== $pkg: already installed"
         continue
@@ -53,7 +58,8 @@ done
 
 cat <<'MSG'
 
-COSMIC and Kladd are installed. To log in to COSMIC:
+COSMIC and Kladd are installed (and COSMIC Store, if Flatpak was there:
+otherwise see docs/flatpak.md and run this script again). To log in to COSMIC:
   systemctl enable cosmic-greeter   # becomes display-manager.service
   systemctl reboot
 MSG
