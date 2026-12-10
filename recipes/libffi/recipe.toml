@@ -2,15 +2,21 @@
 # (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
 # https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/libffi.html
 # Fixes sa-13.1-140. --with-gcc-arch=native: built on the laptop it runs on.
+#
+# 3.8.3 is ahead of the book (2026-12-11): it hardens closures and
+# ffi_prep_cif against 13 GitHub advisories (GHSA-26w4-x7cp-hqrf and others,
+# see its README). Same ABI (libffi.so.8). The release tarball matches the
+# tag v3.8.3 (commit 0051b11c) apart from README.md and the
+# regenerated config.guess/config.sub.
 
 [package]
 name = "libffi"
-version = "3.8.2"
+version = "3.8.3"
 description = "Foreign function interface library"
 
 [[source]]
 url = "https://github.com/libffi/libffi/releases/download/v{version}/libffi-{version}.tar.gz"
-sha256 = "a699fda2b090c4b46cb79cf60c4dacfce480eb05742c0de66acf3af174a47f92"
+sha256 = "ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2"
 
 [build]
 script = '''

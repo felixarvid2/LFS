@@ -207,9 +207,10 @@ sudo lpkg upgrade                          # bygger, tar en snapshot och ersätt
 `sudo lpkg install openssl` gör samma sak för ett enda paket.
 
 - Recepten följer LFS utvecklingsbok (systemd), kapitel 8, med `DESTDIR="$PKG"`. Det är den bok säkerhetsmeddelandena hänvisar till. Shadow byggs som i BLFS, med Linux-PAM.
-- Två recept ligger före boken, eftersom uppströms släppt säkerhetsrättelser som boken ännu inte tagit med (2026-12-10). Signaturerna är kontrollerade, och båda är provbyggda med lpkg:
-  - **OpenSSL 4.1.1** (1 december): bland annat en förbigång av ECH-kontrollen. Grad Moderate. Samma ABI, `libssl.so.4`.
-  - **D-Bus 1.16.6** (8 december): CVE-2026-143951. Förfalskade svar kunde förbigå polkit i systemtjänster som använder libdbus. Det är viktigt här, eftersom agentens rättigheter avgörs av polkit. `dbus-daemon` byter version först vid nästa start.
+- Tre recept ligger före boken, eftersom uppströms släppt säkerhetsrättelser som boken ännu inte tagit med (2026-12-10/11). Alla är provbyggda med lpkg:
+  - **OpenSSL 4.1.1** (1 december): bland annat en förbigång av ECH-kontrollen. Grad Moderate. Samma ABI, `libssl.so.4`. Signaturen är kontrollerad.
+  - **libffi 3.8.3** (4 december): härdar closures och `ffi_prep_cif` mot 13 GitHub-advisories, bland annat att `ffi_closure_alloc` inte längre faller tillbaka på skrivbart och körbart minne. Samma ABI, `libffi.so.8`. libffi signerar inte sina utgåvor. I stället jämfördes tarbollen med git-taggen, och bara README och de omgenererade `config.guess`/`config.sub` skilde sig.
+  - **D-Bus 1.16.6** (8 december): CVE-2026-143951. Förfalskade svar kunde förbigå polkit i systemtjänster som använder libdbus. Det är viktigt här, eftersom agentens rättigheter avgörs av polkit. Signaturen är kontrollerad. `dbus-daemon` byter version först vid nästa start.
 - Efter `lpkg install` är paketet inte längre `adopted`. Det har en fillista, och nästa uppdatering tar bort filer som inte finns kvar. `lpkg adopt` vägrar därefter att registrera det som handbyggt igen, och `adopt-lfs.sh` hoppar över paket som redan finns.
 - Filer som bara fanns i den handbyggda versionen ligger kvar, till exempel `/usr/lib/libz.so.1.3.2` eller `/usr/share/doc/openssl-4.0.1`. lpkg vet inte att de finns, och de stör inte.
 - Dina konfigurationsfiler behålls: `/etc/ssl/openssl.cnf`, `/etc/login.defs` och `/etc/default/useradd`. De nya versionerna hamnar bredvid som `*.lpkg-new`.
