@@ -15,7 +15,11 @@ Backups. A btrfs file system labelled "ai-backup" (an external disk,
 ideally LUKS-encrypted) gets a copy of / and /home with btrfs send/receive:
 in full the first time, then only what changed. ai-backup.service runs when
 the disk is plugged in (udev) and once a day if it is attached
-(ai-backup.timer). On the disk:
+(ai-backup.timer). Only the disk enrolled with `ai-backup enroll` (its file
+system UUID) is used: any stick can carry the label. The service mounts it
+itself (nosymfollow, nosuid, nodev, noexec) and refuses while it is mounted
+anywhere else, and every path on it must be free of symlinks: whoever can
+write to the disk must not steer root's deletes and receives. On the disk:
 
     <host>/root/<id>/snapshot   <host>/root/<id>/info.json
     <host>/home/<id>/snapshot   <host>/home/<id>/info.json
@@ -30,6 +34,7 @@ when the last snapshot and backup were made, for the health check, the
 agent's backup_status tool and `ai-backup status`.
 
     ai-backup [status]           the last home snapshot and backup
+    sudo ai-backup enroll        use the attached disk labelled ai-backup
     sudo ai-backup list          home snapshots (and backups, if the disk is attached)
     sudo ai-backup restore ID PATH
                                  copy PATH from a home snapshot next to it
@@ -59,9 +64,12 @@ SNAPSHOT_DIR = snapshot.SNAPSHOT_DIR
 HOME = "/home"
 LABEL = os.environ.get("AI_BACKUP_LABEL", "ai-backup")
 BY_LABEL = Path("/dev/disk/by-label")
+BY_UUID = Path("/dev/disk/by-uuid")
 MOUNT = Path("/run/ai-backup/disk")
-LOCK = Path("/run/ai-backup/lock")
+LOCKS = {"home": Path("/run/ai-backup/home.lock"), "backup": Path("/run/ai-backup/backup.lock")}
 STATE = Path(os.environ.get("AI_BACKUP_STATE", "/var/lib/ai-backup/state.json"))
+ENROLLED = Path(os.environ.get("AI_BACKUP_DISK", "/var/lib/ai-backup/disk.json"))
+MOUNT_OPTIONS = "noatime,compress=zstd,nosymfollow,nosuid,nodev,noexec"
 MOUNTINFO = Path("/proc/self/mountinfo")
 
 # (hourly, daily, weekly, monthly) buckets kept
@@ -151,10 +159,29 @@ def snapshot_home(snapdir: Path = SNAPSHOT_DIR, home: str = HOME,
     return {"created": info["id"], "deleted": deleted}
 
 
+def _open_dir(path: Path) -> int:
+    """A directory fd, opened one component at a time without following a
+    symlink: the user owns the directories under /home and may swap one for
+    a link at any moment, so root must not resolve the path twice."""
+    fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in path.parts[1:]:
+            nfd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            os.close(fd)
+            fd = nfd
+    except OSError:
+        os.close(fd)
+        raise
+    return fd
+
+
 def restore(snap_id: str, path: str, snapdir: Path = SNAPSHOT_DIR, home: str = HOME) -> Path:
     """Copy a file or directory under /home from a home snapshot to
     <path>.restored-<id> next to the original, owners and modes kept.
-    Nothing existing is overwritten."""
+    Nothing existing is overwritten. The copy is made as root in a root-only
+    directory in /home, then renamed into a directory opened without
+    following symlinks: no symlink the user puts on the way (before or
+    during) sends root's write anywhere else."""
     info = snapshot.get(snap_id, home_dir(snapdir))
     target = Path(os.path.abspath(path))
     try:
@@ -171,15 +198,46 @@ def restore(snap_id: str, path: str, snapdir: Path = SNAPSHOT_DIR, home: str = H
     if not os.path.lexists(source):
         raise BackupError(f"{path} is not in snapshot {snap_id}")
     dest = target.with_name(f"{target.name}.restored-{snap_id}")
-    if os.path.lexists(dest):
-        raise BackupError(f"{dest} exists already")
-    if not dest.parent.is_dir():
+    if not os.path.isdir(dest.parent):
         raise BackupError(f"{dest.parent} does not exist: restore the directory above it")
-    proc = subprocess.run(["cp", "-a", "--reflink=auto", "--no-dereference", "--",
-                           str(source), str(dest)], capture_output=True, text=True, env=ENV)
-    if proc.returncode != 0:
-        raise BackupError(f"copy failed: {proc.stderr.strip()}")
+    if os.path.realpath(dest.parent) != str(dest.parent):
+        raise BackupError(f"{dest.parent} goes through a symlink: give the real path "
+                          f"({os.path.realpath(dest.parent)})")
+    try:
+        pfd = _open_dir(dest.parent)
+    except OSError as exc:
+        raise BackupError(f"{dest.parent} cannot be opened safely: {exc.strerror}") from None
+    try:
+        if _exists_at(dest.name, pfd):
+            raise BackupError(f"{dest} exists already")
+        stage = Path(tempfile.mkdtemp(prefix=".ai-restore-", dir=home))  # root's, 0700
+        try:
+            proc = subprocess.run(["cp", "-a", "--reflink=auto", "--no-dereference", "--",
+                                   str(source), str(stage / "copy")],
+                                  capture_output=True, text=True, env=ENV)
+            if proc.returncode != 0:
+                raise BackupError(f"copy failed: {proc.stderr.strip()}")
+            if _exists_at(dest.name, pfd):
+                raise BackupError(f"{dest} exists already")
+            try:
+                os.rename(stage / "copy", dest.name, dst_dir_fd=pfd)
+            except OSError as exc:
+                raise BackupError(f"moving the copy into {dest.parent} failed: {exc.strerror}"
+                                  + (" (a subvolume of its own?)" if exc.errno == 18 else "")
+                                  ) from None
+        finally:
+            shutil.rmtree(stage, ignore_errors=True)
+    finally:
+        os.close(pfd)
     return dest
+
+
+def _exists_at(name: str, dir_fd: int) -> bool:
+    try:
+        os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    return True
 
 
 # -- the backup disk ---------------------------------------------------------------
@@ -190,6 +248,42 @@ def disk(label: str = LABEL, by_label: Path = BY_LABEL) -> Path | None:
     return Path(os.path.realpath(link)) if link.exists() else None
 
 
+def fs_uuid(device: Path, by_uuid: Path = BY_UUID) -> str | None:
+    """The file system UUID of a block device, from udev's by-uuid links."""
+    for link in by_uuid.iterdir() if by_uuid.is_dir() else []:
+        if os.path.realpath(link) == str(device):
+            return link.name
+    return None
+
+
+def enrolled(path: Path | None = None) -> dict | None:
+    try:
+        data = json.loads((path or ENROLLED).read_text())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) and data.get("uuid") else None
+
+
+def enroll(label: str = LABEL, by_label: Path = BY_LABEL, by_uuid: Path = BY_UUID,
+           path: Path | None = None) -> dict:
+    """Make the attached disk labelled ai-backup the backup disk."""
+    device = disk(label, by_label)
+    if device is None:
+        raise BackupError(f"no disk with the label {label} is attached (and unlocked)")
+    uuid = fs_uuid(device, by_uuid)
+    if uuid is None:
+        raise BackupError(f"{device} has no file system UUID in {by_uuid}")
+    info = {"uuid": uuid, "label": label, "encrypted": encrypted(device),
+            "enrolled": snapshot._now().isoformat(timespec="seconds")}
+    path = path or ENROLLED
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(info, indent=1) + "\n")
+    tmp.chmod(0o644)
+    tmp.rename(path)
+    return info
+
+
 def encrypted(device: Path, sys_block: Path = Path("/sys/class/block")) -> bool:
     """Whether the device is an opened LUKS volume (dm-crypt)."""
     try:
@@ -198,19 +292,37 @@ def encrypted(device: Path, sys_block: Path = Path("/sys/class/block")) -> bool:
         return False
 
 
-def mounted_at(device: Path, mountinfo: Path = MOUNTINFO) -> Path | None:
-    """Where the top level of the device's btrfs file system is mounted
-    read-write already (e.g. by the desktop), if anywhere."""
+def mounted_at(device: Path, mountinfo: Path = MOUNTINFO) -> list[Path]:
+    """Every place the device is mounted (any subvolume, any options)."""
+    out = []
     for line in mountinfo.read_text().splitlines():
         left, _, right = line.partition(" - ")
         fields, rfields = left.split(), right.split()
-        if len(fields) < 6 or len(rfields) < 2 or rfields[0] != "btrfs":
+        if len(fields) < 5 or len(rfields) < 2:
             continue
-        root, point, opts = fields[3], fields[4], fields[5]
-        if root == "/" and "rw" in opts.split(",") and \
-                os.path.realpath(rfields[1]) == str(device):
-            return Path(point.replace("\\040", " "))
-    return None
+        if os.path.realpath(rfields[1]) == str(device):
+            out.append(Path(fields[4].replace("\\040", " ")))
+    return out
+
+
+def _plain(path: Path, top: Path) -> Path:
+    """path, if it is under top and no part of it is a symlink. btrfs-progs
+    resolves symlinks itself (realpath), even on a nosymfollow mount, so
+    this is checked before every path on the disk is handed to it."""
+    real = os.path.realpath(path)
+    if real != str(path) or not (real == str(top) or real.startswith(str(top) + os.sep)):
+        raise BackupError(f"{path} on the backup disk is a symlink or leads out of it: "
+                          "refusing to touch it (has someone else written to the disk?)")
+    return path
+
+
+def _disk_delete(d: Path, top: Path) -> None:
+    """Delete one backup (or an incomplete one) on the disk."""
+    _plain(d, top)
+    if os.path.lexists(d / "snapshot"):
+        _plain(d / "snapshot", top)
+        _run(["btrfs", "subvolume", "delete", str(d / "snapshot")], f"deleting {d.name}")
+    shutil.rmtree(d)
 
 
 def _run(argv: list[str], what: str) -> str:
@@ -231,7 +343,9 @@ def complete(kind_dir: Path) -> list[dict]:
 
 def send(source: Path, parent: Path | None, dest_dir: Path) -> None:
     """btrfs send [-p parent] source | btrfs receive dest_dir. A failed
-    receive leaves a partial subvolume: it is removed."""
+    receive leaves a partial subvolume: it is removed. btrfs's own message
+    can name a file in /home: it goes to the journal (stderr), and the error
+    kept in state.json, which everyone can read, does not include it."""
     argv = ["btrfs", "send", "-q"] + (["-p", str(parent)] if parent else []) + [str(source)]
     with tempfile.TemporaryFile() as err:
         sender = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=err, env=ENV)
@@ -246,8 +360,11 @@ def send(source: Path, parent: Path | None, dest_dir: Path) -> None:
         if partial.exists():
             subprocess.run(["btrfs", "subvolume", "delete", str(partial)],
                            capture_output=True, env=ENV)
-        raise BackupError(f"btrfs send/receive of {source} failed: "
-                          f"{send_err or receiver.stderr.strip()}")
+        detail = send_err or receiver.stderr.strip()
+        print(f"btrfs send/receive of {source}: {detail}", file=sys.stderr)
+        why = ("the backup disk is full" if "No space left" in detail
+               else "see journalctl -u ai-backup")
+        raise BackupError(f"btrfs send/receive of {source} failed: {why}")
 
 
 def _write_info(d: Path, info: dict) -> None:
@@ -257,29 +374,36 @@ def _write_info(d: Path, info: dict) -> None:
     tmp.rename(d / "info.json")
 
 
-def _remove_incomplete(kind_dir: Path) -> None:
-    for d in kind_dir.iterdir() if kind_dir.is_dir() else []:
-        if snapshot.ID_RE.match(d.name) and not (d / "info.json").exists():
-            if (d / "snapshot").exists():
-                subprocess.run(["btrfs", "subvolume", "delete", str(d / "snapshot")],
-                               capture_output=True, env=ENV)
-            shutil.rmtree(d, ignore_errors=True)
+def _remove_incomplete(kind_dir: Path, top: Path) -> None:
+    for d in kind_dir.iterdir():
+        if snapshot.ID_RE.match(d.name) and not os.path.lexists(d / "info.json"):
+            _disk_delete(d, top)
 
 
 def back_up(kind: str, source_root: str, local_dir: Path, target: Path,
-            keep: tuple[int, int, int, int] = DISK_KEEP) -> dict:
+            keep: tuple[int, int, int, int] = DISK_KEEP, top: Path | None = None) -> dict:
     """One kind ("root" or "home"): snapshot it, send it (incrementally from
-    the last backup snapshot that is on the disk too), prune the disk."""
+    the last backup snapshot that is on the disk too), prune the disk. top is
+    the disk's mount point: nothing outside it is touched."""
+    top = top or target.parent
     kind_dir = target / kind
-    kind_dir.mkdir(parents=True, exist_ok=True)
-    _remove_incomplete(kind_dir)
+    _plain(target.parent, top)
+    for d in (target, kind_dir):
+        if not os.path.lexists(d):
+            d.mkdir(mode=0o755)
+        _plain(d, top)
+    _remove_incomplete(kind_dir, top)
     on_disk = {b["id"] for b in complete(kind_dir)}
     earlier = [s for s in snapshot.list_snapshots(local_dir) if s.get("created_by") == BACKUP]
     parent = next((s for s in reversed(earlier) if s["id"] in on_disk), None)
 
     new = snapshot.create(f"backup of {source_root} to {LABEL}", BACKUP, source_root, local_dir)
     dest = kind_dir / new["id"]
-    dest.mkdir()
+    try:
+        dest.mkdir()
+    except BaseException:
+        snapshot.delete(new["id"], local_dir)
+        raise
     try:
         send(Path(new["path"]), Path(parent["path"]) if parent else None, dest)
     except BaseException:
@@ -296,37 +420,60 @@ def back_up(kind: str, source_root: str, local_dir: Path, target: Path,
     pruned = []
     for b in backups:
         if b["id"] not in kept:
-            snapshot.delete(b["id"], kind_dir)
+            _disk_delete(kind_dir / b["id"], top)
             pruned.append(b["id"])
     return {"id": new["id"], "incremental": parent is not None, "pruned": pruned}
 
 
+def check_disk(device: Path, by_uuid: Path = BY_UUID, enrolled_path: Path | None = None,
+               mountinfo: Path = MOUNTINFO) -> None:
+    """The attached disk is the enrolled one, and nobody else has it mounted."""
+    want = enrolled(enrolled_path)
+    if want is None:
+        raise BackupError("no backup disk is enrolled: check that the attached disk is yours, "
+                          "then sudo ai-backup enroll")
+    if fs_uuid(device, by_uuid) != want["uuid"]:
+        raise BackupError(f"the attached disk labelled {LABEL} is not the enrolled backup disk "
+                          f"(UUID {want['uuid']}): nothing was copied to it. If it is a new "
+                          "backup disk: sudo ai-backup enroll")
+    elsewhere = mounted_at(device, mountinfo)
+    if elsewhere:
+        raise BackupError(f"the backup disk is mounted at {elsewhere[0]}: unmount it (eject it "
+                          "in the file manager) so that only ai-backup uses it, then plug it in "
+                          "again or run sudo ai-backup run")
+
+
+def _mount(device: Path, mount: Path, readonly: bool = False) -> None:
+    mount.mkdir(parents=True, exist_ok=True, mode=0o700)
+    opts = MOUNT_OPTIONS + (",ro" if readonly else "")
+    _run(["mount", "-t", "btrfs", "-o", opts, str(device), str(mount)], f"mounting {device}")
+
+
 def run(snapdir: Path = SNAPSHOT_DIR, root: str = "/", home: str = HOME, label: str = LABEL,
         by_label: Path = BY_LABEL, mount: Path = MOUNT, mountinfo: Path = MOUNTINFO,
-        state: Path | None = None, now=None) -> dict | None:
+        state: Path | None = None, now=None, by_uuid: Path = BY_UUID,
+        enrolled_path: Path | None = None) -> dict | None:
     """Back up / and /home to the attached disk. None if it is not attached."""
     device = disk(label, by_label)
     if device is None:
         return None
     started = (now or snapshot._now)()
-    point, ours = mounted_at(device, mountinfo), False
+    point, ours = mount, False
     try:
+        check_disk(device, by_uuid, enrolled_path, mountinfo)
         snapshot.check_layout(root, snapdir, mountinfo)
-        if point is None:
-            mount.mkdir(parents=True, exist_ok=True, mode=0o700)
-            _run(["mount", "-t", "btrfs", "-o", "noatime,compress=zstd", str(device),
-                  str(mount)], f"mounting {device}")
-            point, ours = mount, True
+        _mount(device, mount)
+        ours = True
         target = point / host_name()
         result = {"time": started.isoformat(timespec="seconds"), "label": label,
                   "encrypted": encrypted(device), "host": host_name()}
-        result["root"] = back_up("root", root, snapdir, target)
+        result["root"] = back_up("root", root, snapdir, target, top=point)
         try:
             check_home(home, snapdir, mountinfo)
         except BackupError as exc:
             result["home"] = {"skipped": str(exc)}
         else:
-            result["home"] = back_up("home", home, _ensure_home_dir(snapdir), target)
+            result["home"] = back_up("home", home, _ensure_home_dir(snapdir), target, top=point)
         _run(["btrfs", "filesystem", "sync", str(point)], "sync")
         usage = shutil.disk_usage(point)
         result["disk_free_gb"] = round(usage.free / 1e9, 1)
@@ -342,14 +489,24 @@ def run(snapdir: Path = SNAPSHOT_DIR, root: str = "/", home: str = HOME, label: 
     return result
 
 
-def disk_backups(label: str = LABEL, by_label: Path = BY_LABEL,
+def disk_backups(label: str = LABEL, by_label: Path = BY_LABEL, mount: Path = MOUNT,
+                 by_uuid: Path = BY_UUID, enrolled_path: Path | None = None,
                  mountinfo: Path = MOUNTINFO) -> dict[str, list[dict]] | None:
-    """The backups on the disk, if it is attached and mounted."""
+    """The backups on the enrolled disk, if it is attached: mounted read-only
+    for the listing, then unmounted."""
     device = disk(label, by_label)
-    point = mounted_at(device, mountinfo) if device else None
-    if point is None:
+    if device is None:
         return None
-    return {kind: complete(point / host_name() / kind) for kind in ("root", "home")}
+    check_disk(device, by_uuid, enrolled_path, mountinfo)
+    _mount(device, mount, readonly=True)
+    try:
+        out = {}
+        for kind in ("root", "home"):
+            d = mount / host_name() / kind
+            out[kind] = complete(_plain(d, mount)) if os.path.lexists(d) else []
+        return out
+    finally:
+        subprocess.run(["umount", str(mount)], capture_output=True, env=ENV)
 
 
 # -- state ------------------------------------------------------------------------
@@ -387,6 +544,7 @@ def status(state: Path | None = None, label: str = LABEL, by_label: Path | None 
     data = load_state(state)
     return {"home_snapshot": data.get("home_snapshot"), "last_backup": data.get("last_backup"),
             "last_error": data.get("last_error"), "label": label,
+            "enrolled": enrolled() is not None,
             "disk_attached": None if by_label is None else disk(label, by_label) is not None}
 
 
@@ -411,8 +569,10 @@ def text(st: dict) -> str:
                      f"{'' if b.get('encrypted') else ' (NOT encrypted)'}: {kinds}, "
                      f"{b.get('disk_free_gb', '?')} GB free")
     else:
-        lines.append(f"Last backup: never. Format a disk with the label {st['label']}, "
-                     "see docs/agent.md#säkerhetskopior")
+        lines.append(f"Last backup: never. Format a disk with the label {st['label']} and "
+                     "enroll it, see docs/agent.md#säkerhetskopior")
+    if not st.get("enrolled", True):
+        lines.append("No backup disk is enrolled: sudo ai-backup enroll")
     if st.get("last_error"):
         lines.append(f"Last error ({st['last_error']['time']}): {st['last_error']['error']}")
     if st["disk_attached"] is not None:
@@ -422,9 +582,11 @@ def text(st: dict) -> str:
 
 # -- CLI --------------------------------------------------------------------------
 
-def _locked():
-    LOCK.parent.mkdir(parents=True, exist_ok=True)
-    f = open(LOCK, "w")
+def _locked(lock: Path):
+    """Home snapshots and backups have a lock each: a first backup can take
+    hours, and the hourly snapshots go on meanwhile."""
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    f = open(lock, "w")
     try:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
@@ -438,6 +600,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("status", help="the last home snapshot and backup")
+    sub.add_parser("enroll", help="make the attached disk labelled ai-backup the backup disk "
+                   "(root)")
     sub.add_parser("list", help="home snapshots, and backups on the attached disk (root)")
     s = sub.add_parser("restore", help="copy a file or directory from a home snapshot (root)")
     s.add_argument("id")
@@ -450,9 +614,13 @@ def main(argv: list[str] | None = None) -> int:
             st = status()
             print(json.dumps(st, indent=1) if args.json else text(st))
         elif args.cmd == "list":
+            try:
+                on_disk, why = disk_backups(), None
+            except BackupError as exc:
+                on_disk, why = None, str(exc)
             out = {"home": [{k: s[k] for k in ("id", "created", "created_by")}
                             for s in list_home()],
-                   "disk": disk_backups()}
+                   "disk": on_disk, "disk_error": why}
             if args.json:
                 print(json.dumps(out, indent=1))
             else:
@@ -462,13 +630,18 @@ def main(argv: list[str] | None = None) -> int:
                     for b in items:
                         print(f"disk  {kind:<4}  {b['id']}")
                 if out["disk"] is None:
-                    print("(the backup disk is not mounted: its backups are not listed)")
+                    print(f"(no backups listed from the disk: {why or 'it is not attached'})")
+        elif args.cmd == "enroll":
+            info = enroll()
+            print(json.dumps(info, indent=1) if args.json else
+                  f"Enrolled the file system {info['uuid']} as the backup disk"
+                  f"{'' if info['encrypted'] else ' (NOT encrypted)'}. Backups go only to it.")
         elif args.cmd == "restore":
             print(restore(args.id, args.path))
         elif args.cmd in ("snapshot-home", "run"):
-            lock = _locked()
+            lock = _locked(LOCKS["home" if args.cmd == "snapshot-home" else "backup"])
             if lock is None:
-                print("ai-backup is already running", file=sys.stderr)
+                print(f"ai-backup {args.cmd} is already running", file=sys.stderr)
                 return 0
             with lock:
                 if args.cmd == "snapshot-home":

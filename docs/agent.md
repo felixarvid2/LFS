@@ -535,7 +535,7 @@ Snapshots av `/` skyddar systemet mot dåliga ändringar. De skyddar inte dina f
   mv ~/.cache ~/.cache.old && btrfs subvolume create ~/.cache && cp -a ~/.cache.old/. ~/.cache/ && rm -rf ~/.cache.old
   ```
 - **Bara root:** `/.snapshots/home` har läget 0700. Agentens tjänster döljer `/home` (`ProtectHome=`), och en läsbar kopia skulle ta bort det skyddet. `ai-goose.service` har dessutom `InaccessiblePaths=/.snapshots/home`.
-- **Hämta tillbaka en fil:** kopian hamnar bredvid originalet, med ägare och rättigheter. Ingenting skrivs över.
+- **Hämta tillbaka en fil:** kopian hamnar bredvid originalet, med ägare och rättigheter. Ingenting skrivs över. Root kopierar först till en egen katalog i `/home` och flyttar sedan in kopian i en katalog som öppnats utan att följa symlänkar. En sökväg genom en symlänk vägras, så ge den riktiga sökvägen.
   ```bash
   sudo ai-backup list                                       # snapshots av /home
   sudo ai-backup restore 20261211-090000 ~/Dokument/plan.txt
@@ -555,7 +555,15 @@ sudo mkfs.btrfs -L ai-backup /dev/mapper/ai-backup
 sudo cryptsetup close ai-backup
 ```
 
-Sedan: koppla in disken och lås upp den i skrivbordet (COSMIC frågar efter lösenordet). Då syns etiketten och kopian startar. Följ den med `journalctl -fu ai-backup`. När den är klar kör hälsokollen, och `ai-backup` visar resultatet:
+Koppla sedan in disken och lås upp den i skrivbordet (COSMIC frågar efter lösenordet). Registrera den en gång:
+
+```bash
+sudo ai-backup enroll      # den inkopplade disken med etiketten ai-backup blir säkerhetskopians disk
+```
+
+Etiketten kan vem som helst sätta på ett USB-minne. Därför kopierar `ai-backup` bara till filsystemet med det registrerade UUID:t. En annan disk med samma etikett ger ett fel, och ingenting kopieras till den. Byter du disk kör du `enroll` igen.
+
+Nästa gång du kopplar in och låser upp disken startar kopian av sig själv. Följ den med `journalctl -fu ai-backup`. När den är klar kör hälsokollen, och `ai-backup` visar resultatet:
 
 ```
 Home snapshots: 31, newest 2026-12-11T09:00:02+01:00
@@ -567,9 +575,13 @@ Backup disk: attached
 - **Sparas på disken:** en per dag i två veckor, en per vecka i två månader och en per månad i ett år.
 - **Inkrementellt:** den senaste kopierade snapshoten av `/` och av `/home` ligger kvar på laptopen (märkt `backup`) som utgångspunkt för nästa gång. Saknas den på disken kopieras allt igen.
 - **Avbrutet:** en kopia utan `info.json` är ofullständig och tas bort nästa gång.
-- **Monteringen:** tjänsten monterar disken i sin egen namnrymd och avmonterar den efteråt. Har skrivbordet redan monterat den används den monteringen.
+- **Monteringen:**
+  - Tjänsten monterar disken i sin egen namnrymd med `nosymfollow,nosuid,nodev,noexec` och avmonterar den efteråt.
+  - Udev-regeln hindrar skrivbordet från att montera disken av sig själv (`UDISKS_AUTO=0`).
+  - Har någon ändå monterat disken vägrar tjänsten. Mata ut den i filhanteraren och koppla in den igen.
+- **Symlänkar på disken:** den som kan skriva på disken ska inte kunna styra vad root tar bort eller tar emot. Ligger en symlänk där tjänsten väntar sig en katalog eller en kopia avbryts körningen, och ingenting utanför disken rörs.
 - **Ingår inte:** `/boot/efi` (GRUB och kernelbilden finns också i `/boot` i `@`), underliggande subvolymer och snapshots av `/` som lpkg och agenten tagit.
-- **Agenten** ser bara tider, id:n och fel via `backup_status`. Den kan inte starta en kopia (`ai-*.service` är spärrade för `restart_service`).
+- **Agenten** ser bara tider, id:n och fel via `backup_status`. Felet från `btrfs send`/`receive` kan nämna en fil i `/home`. Det hamnar bara i journalen, och agenten får "the backup disk is full" eller en hänvisning till journalen. Den kan inte starta en kopia (`ai-*.service` är spärrade för `restart_service`).
 
 **Återställa allt från disken**, till exempel till en ny disk från en live-USB med btrfs-layouten från bygglistan:
 
@@ -586,6 +598,7 @@ Lägg sedan in GRUB och `/boot/efi` igen (bygglistan fas 2).
 
 ```bash
 ai-backup                       # status
+sudo ai-backup enroll           # registrera den inkopplade disken
 sudo ai-backup run              # kopiera nu, om disken sitter i
 sudo ai-backup snapshot-home    # en snapshot av /home nu
 systemctl list-timers 'ai-*'

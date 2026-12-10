@@ -160,8 +160,17 @@ def system(tmp_path):
         by_label = tmp_path / "by-label"
         by_label.mkdir()
         (by_label / "ai-backup-test").symlink_to(disk)
+        by_uuid = tmp_path / "by-uuid"
+        by_uuid.mkdir()
+        uuid = subprocess.run(["blkid", "-s", "UUID", "-o", "value", disk], check=True,
+                              capture_output=True, text=True).stdout.strip()
+        (by_uuid / uuid).symlink_to(disk)
+        (tmp_path / "mnt").mkdir()
+        enrolled = tmp_path / "state" / "disk.json"
+        assert backup.enroll("ai-backup-test", by_label, by_uuid, enrolled)["uuid"] == uuid
         yield {"root": root, "snapdir": root / ".snapshots", "home": str(root / "home"),
-               "by_label": by_label, "mount": tmp_path / "mnt",
+               "by_label": by_label, "by_uuid": by_uuid, "enrolled": enrolled,
+               "mount": tmp_path / "mnt", "uuid": uuid,
                "state": tmp_path / "state" / "state.json", "disk": disk, "user": user}
     finally:
         subprocess.run(["umount", str(tmp_path / "mnt")], capture_output=True)
@@ -177,7 +186,8 @@ def snap_home(s):
 
 def run(s):
     return backup.run(s["snapdir"], str(s["root"]), s["home"], "ai-backup-test", s["by_label"],
-                      s["mount"], state=s["state"])
+                      s["mount"], state=s["state"], by_uuid=s["by_uuid"],
+                      enrolled_path=s["enrolled"])
 
 
 def test_home_snapshots_and_restore(system):
@@ -238,6 +248,7 @@ def test_backup_full_then_incremental(system, monkeypatch):
     assert first["root"]["incremental"] is False and first["home"]["incremental"] is False
     assert first["encrypted"] is False and first["label"] == "ai-backup-test"
     assert not os.path.ismount(s["mount"])          # mounted by us, unmounted again
+    assert first["encrypted"] is False
     # the laptop keeps one backup snapshot of each, as the next parent
     local = [x for x in snapshot.list_snapshots(s["snapdir"]) if x["created_by"] == "backup"]
     assert [x["id"] for x in local] == [first["root"]["id"]]
@@ -261,15 +272,18 @@ def test_backup_full_then_incremental(system, monkeypatch):
         assert info["parent"] == first["home"]["id"] and info["host"] == "legion"
         root_copy = s["mount"] / "legion/root" / second["root"]["id"]
         assert (root_copy / "snapshot/etc/hostname").read_text() == "legion\n"
-        # mounted already (as the desktop does): used where it is, left mounted
-        assert backup.mounted_at(Path(os.path.realpath(s["disk"]))) == s["mount"]
-        listing = backup.disk_backups("ai-backup-test", s["by_label"])
-        assert [b["id"] for b in listing["root"]] == [second["root"]["id"]]
-        third = run(s)
-        assert third["home"]["incremental"] is True
-        assert os.path.ismount(s["mount"])
+        # mounted by someone else (the desktop): refused, nothing copied
+        assert backup.mounted_at(Path(os.path.realpath(s["disk"]))) == [s["mount"]]
+        with pytest.raises(backup.BackupError, match="mounted at"):
+            run(s)
     finally:
         subprocess.run(["umount", str(s["mount"])], capture_output=True)
+    listing = backup.disk_backups("ai-backup-test", s["by_label"], s["mount"], s["by_uuid"],
+                                  s["enrolled"])
+    assert [b["id"] for b in listing["root"]] == [second["root"]["id"]]
+    assert not os.path.ismount(s["mount"])
+    third = run(s)
+    assert third["home"]["incremental"] is True
 
     st = backup.load_state(s["state"])
     assert st["last_backup"]["home"]["id"] == third["home"]["id"]
@@ -297,6 +311,92 @@ def test_an_incomplete_copy_is_removed_and_a_lost_parent_means_full(system, monk
         assert [d.name for d in (s["mount"] / "legion/home").iterdir()] == [second["home"]["id"]]
     finally:
         _run("umount", str(s["mount"]))
+
+
+def test_only_the_enrolled_disk(system, tmp_path):
+    s = system
+    s["enrolled"].write_text(json.dumps({"uuid": "00000000-dead-beef-0000-000000000000"}))
+    with pytest.raises(backup.BackupError, match="not the enrolled backup disk"):
+        run(s)
+    s["enrolled"].unlink()
+    with pytest.raises(backup.BackupError, match="no backup disk is enrolled"):
+        run(s)
+    assert "enrolled" in backup.load_state(s["state"])["last_error"]["error"]
+    # nothing was copied, and no snapshot was taken
+    assert snapshot.list_snapshots(s["snapdir"]) == []
+    _run("mount", s["disk"], str(s["mount"]))
+    try:
+        assert list(s["mount"].iterdir()) == []
+    finally:
+        _run("umount", str(s["mount"]))
+
+
+def _plant(s, setup):
+    """Write to the backup disk as someone else could (owner of the disk)."""
+    _run("mount", s["disk"], str(s["mount"]))
+    try:
+        setup(s["mount"])
+    finally:
+        _run("umount", str(s["mount"]))
+
+
+def test_symlinks_on_the_disk_are_refused(system, monkeypatch):
+    s = system
+    monkeypatch.setattr(backup, "host_name", lambda: "legion")
+    # a user's own subvolume, and a "broken copy" on the disk pointing at it
+    victim = s["user"] / "data"
+    _run("btrfs", "subvolume", "create", str(victim))
+    (victim / "important.txt").write_text("keep me\n")
+
+    def lure(top):
+        d = top / "legion/home/20200101-000000"
+        d.mkdir(parents=True)
+        (d / "snapshot").symlink_to(victim)
+    _plant(s, lure)
+    with pytest.raises(backup.BackupError, match="symlink"):
+        run(s)
+    assert (victim / "important.txt").read_text() == "keep me\n"
+
+    def redirect(top):
+        subprocess.run(["rm", "-r", str(top / "legion/home/20200101-000000")], check=True)
+        (top / "legion/home").rmdir()
+        (top / "legion/home").symlink_to(s["snapdir"])
+    _plant(s, redirect)
+    first = snapshot.create("lpkg", "lpkg", str(s["root"]), s["snapdir"])
+    with pytest.raises(backup.BackupError, match="symlink"):
+        run(s)
+    # the system's snapshots are untouched, and no copy of /home landed in them
+    assert [x["id"] for x in snapshot.list_snapshots(s["snapdir"])
+            if x["created_by"] == "lpkg"] == [first["id"]]
+    assert not any((s["snapdir"] / x["id"] / "snapshot/felix").exists()
+                   for x in snapshot.list_snapshots(s["snapdir"]))
+    assert not os.path.ismount(s["mount"])
+
+
+def test_restore_never_writes_through_a_symlink(system):
+    s = system
+    first = snap_home(s)
+    # after the snapshot, the user swaps Dokument for a link to /etc
+    (s["user"] / "Dokument").rename(s["user"] / "Dokument.old")
+    (s["user"] / "Dokument").symlink_to(s["root"] / "etc")
+    with pytest.raises(backup.BackupError, match="goes through a symlink"):
+        backup.restore(first["created"], str(s["user"] / "Dokument/plan.txt"),
+                       s["snapdir"], s["home"])
+    assert sorted(p.name for p in (s["root"] / "etc").iterdir()) == ["hostname"]
+    # the walk itself does not follow a link either (a swap after the check)
+    with pytest.raises(OSError):
+        backup._open_dir(s["user"] / "Dokument")
+    assert not list(Path(s["home"]).glob(".ai-restore-*"))
+
+
+def test_send_keeps_file_names_out_of_the_state(tmp_path, capsys):
+    plain = tmp_path / "not-a-subvolume"
+    plain.mkdir()
+    (tmp_path / "dest").mkdir()
+    with pytest.raises(backup.BackupError) as err:
+        backup.send(plain, None, tmp_path / "dest")
+    assert str(err.value).endswith("see journalctl -u ai-backup")
+    assert "btrfs send/receive of" in capsys.readouterr().err
 
 
 def test_a_failed_backup_is_recorded_and_cleaned_up(system, monkeypatch):

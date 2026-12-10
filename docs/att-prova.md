@@ -251,7 +251,7 @@ sudo apt install btrfs-progs
 bash tools/provning/prova-backup.sh
 ```
 
-- [ ] Steg 2: alla btrfs-tester går igenom med Pop!_OS kernel, inga `SKIPPED`. Där skickas en kopia först helt och sedan inkrementellt till "disken", och en fil hämtas tillbaka ur en snapshot av /home
+- [ ] Steg 2: alla btrfs-tester går igenom med Pop!_OS kernel, inga `SKIPPED`. Där skickas en kopia först helt och sedan inkrementellt till "disken", och en fil hämtas tillbaka ur en snapshot av /home. Symlänker som planterats på "disken" och i hemkatalogen vägras, och en oregistrerad disk får ingen kopia. Monteringen använder `nosymfollow`, som kräver kernel 5.10
 - [ ] Inga loop-enheter kvar efteråt
 
 ### A14. Brandväggen
@@ -358,7 +358,9 @@ Skriptet lägger till en tillfällig kö mot en adress där ingen skrivare finns
   - [ ] `systemctl list-timers 'ai-*'` visar `ai-home-snapshot.timer` och `ai-backup.timer`. Efter en timme: `ai-backup` visar en snapshot av /home, och `sudo ai-backup list` listar den
   - [ ] `sudo ls /.snapshots/home` fungerar, men `ls /.snapshots/home` som du ger "Permission denied". Be agenten lista filer där: det går inte
   - [ ] `sudo ai-backup restore <id> ~/någon/fil` lägger `fil.restored-<id>` bredvid, ägd av dig
-  - [ ] förbered en USB-disk enligt [agent.md](agent.md#säkerhetskopior), med LUKS. Koppla in och lås upp i COSMIC: kopian startar av sig själv (`journalctl -fu ai-backup`). Hur lång tid tog första kopian, och hur stor var den? …
+  - [ ] förbered en USB-disk enligt [agent.md](agent.md#säkerhetskopior), med LUKS. Koppla in, lås upp i COSMIC och kör `sudo ai-backup enroll`. Koppla ur och in igen: kopian startar av sig själv (`journalctl -fu ai-backup`). Hur lång tid tog första kopian, och hur stor var den? …
+  - [ ] COSMIC monterar inte disken av sig själv efter upplåsningen. Monterar du den i filhanteraren vägrar `sudo ai-backup run` med "mounted at"
+  - [ ] ett annat USB-minne formaterat med etiketten `ai-backup`: ingenting kopieras, och felet säger "not the enrolled backup disk"
   - [ ] koppla in igen dagen efter: den andra kopian är inkrementell och går fort
   - [ ] `ai-backup` och `ai-health`: inga fynd om säkerhetskopior. Med en okrypterad disk: info-fyndet "not encrypted"
   - [ ] fråga agenten "när togs min senaste säkerhetskopia?": den använder `backup_status`

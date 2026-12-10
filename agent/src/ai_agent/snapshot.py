@@ -138,10 +138,13 @@ def create(description: str, created_by: str, root: str = "/",
     stamp = _now()
     base = stamp.strftime("%Y%m%d-%H%M%S")
     snap_id, n = base, 1
-    while (snapdir / snap_id).exists():
-        snap_id, n = f"{base}-{n}", n + 1
-    d = snapdir / snap_id
-    d.mkdir(mode=0o755)
+    while True:     # mkdir, not exists(): ai-backup may take one in the same second
+        d = snapdir / snap_id
+        try:
+            d.mkdir(mode=0o755)
+            break
+        except FileExistsError:
+            snap_id, n = f"{base}-{n}", n + 1
     try:
         _btrfs("subvolume", "snapshot", "-r", root, str(d / "snapshot"))
     except SnapshotError:
