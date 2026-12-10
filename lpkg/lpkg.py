@@ -823,8 +823,12 @@ def main(argv: list[str] | None = None) -> int:
             files = ["/" + r["path"] for r in ctx.db().files(args.name)]
             _print(files, args.json, "\n".join(files))
         elif args.cmd == "owner":
-            relpath = rel(str(Path(args.path).resolve().relative_to(root.resolve()))
-                          if Path(args.path).is_absolute() else args.path)
+            relpath = rel(args.path)
+            if Path(args.path).is_absolute():
+                try:    # a real path on this system, symlinks resolved
+                    relpath = rel(str(Path(args.path).resolve().relative_to(root.resolve())))
+                except ValueError:
+                    pass    # a path inside --root, e.g. /usr/bin/x in a staging root
             row = ctx.db().owner(relpath)
             if row is None:
                 raise LpkgError(f"/{relpath} is not owned by any package")

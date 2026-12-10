@@ -37,7 +37,7 @@ LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 | Del | Status |
 |---|---|
 | `lpkg` (bygga, installera, uppgradera, ta bort, beroenden, kernel-ombyggnad, git- och git-LFS-källor, snapshot före ändringar) | Fungerar, 18 automatiska tester |
-| `ai-agent`: MCP-servrarna för systemd, paket, nätverk, hårdvara, snapshots och ändringar (`actions`), snapshot-hjälparen, maskering av känslig data, konfiguration, startskript för goose, klienten `ai` och launcher-pluginet | Fungerar, 108 automatiska tester (snapshot-testerna mot ett riktigt btrfs-filsystem, polkit-regeln i node). MCP-servern är provkörd över stdio |
+| `ai-agent`: MCP-servrarna för systemd, paket, nätverk, hårdvara, snapshots och ändringar (`actions`), snapshot-hjälparen, stående godkännanden (`ai-approvals`), maskering av känslig data, konfiguration, startskript för goose, klienten `ai` och launcher-pluginet | Fungerar, 122 automatiska tester (snapshot-testerna mot ett riktigt btrfs-filsystem, polkit-regeln i node). MCP-servern är provkörd över stdio |
 | Kernel 7.3.8 | Byggd med `lpkg` och **startad på laptopen** (med Pop!_OS som användarland): wifi, ljudkort, Bluetooth, TPM och Lenovo-drivrutinerna fungerar. USB-C krävde en rad till i `hardware.config`. `nvidia-open` är provkompilerad på annan maskin men inte provad här. Se [`docs/provbygge.md`](docs/provbygge.md) |
 | Receptet för `libglvnd` | Byggt och installerat med `lpkg` (rökprov) |
 | Recepten för `linux`, `linux-firmware`, `nvidia-*` och `switcheroo-control` | Kontrollsummor verifierade. **Inte byggda på målhårdvaran än** |

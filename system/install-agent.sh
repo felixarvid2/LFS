@@ -58,6 +58,7 @@ install -Dm644 "$sys/pop-launcher/ai/plugin.ron" /usr/lib/pop-launcher/plugins/a
 
 echo "==> snapshots: helper, polkit action and rule, ai-snapshot"
 ln -sf "$venv/bin/ai-snapshot" /usr/bin/ai-snapshot
+ln -sf "$venv/bin/ai-approvals" /usr/bin/ai-approvals
 install -Dm644 "$sys/polkit/lfs.ainative.snapshot.policy" \
     /usr/share/polkit-1/actions/lfs.ainative.snapshot.policy
 install -Dm644 "$sys/polkit/50-ai-snapshot.rules" /etc/polkit-1/rules.d/50-ai-snapshot.rules

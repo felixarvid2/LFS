@@ -15,6 +15,7 @@
 | Verktyg | `ai-mcp-actions` (`agent/src/ai_agent/mcp_actions.py`) | Det agenten får ändra: starta om tjänster, ansluta och koppla från sparade nätverk. polkit avgör |
 | Snapshot-hjälpare | `ai-snapshotd` (`snapshotd.py`), `ai-snapshot.socket` | Root-process som startas per anrop. Kan bara skapa snapshots, och frågar polkit först |
 | Snapshots för dig | `ai-snapshot` (`snapshot_cli.py`) | Lista, jämföra, skapa, ta bort och rulla tillbaka |
+| Stående godkännanden | `ai-approvals` (`approvals.py`) | Vilka verktyg goose kör utan att fråga, eller aldrig kör |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
 | Konfiguration | `/etc/ai/agent.toml` | Leverantör, modell, goose-läge och sekretessregler |
 | Klient | `ai` (`agent/src/ai_agent/cli.py`) | Frågar agenten från en terminal via ACP och frågar dig innan verktyg körs |
@@ -57,10 +58,32 @@ ai -i varför går fläkten hela tiden?  # fråga och fortsätt samtalet
 ```
 
 - Svaret visas medan det skrivs. Verktygsanrop visas som `⚙ systemd: failed units`.
-- **Godkännande:** när goose vill köra ett verktyg som kräver godkännande visar `ai` verktyget och dess argument och frågar `Allow once? [y/N]`. Bara `y` tillåter, och bara den gången. "Tillåt alltid" går inte att välja härifrån. Utan terminal (stdin är en pipe) nekas alla sådana anrop.
+- **Godkännande:** när goose vill köra ett verktyg som kräver godkännande visar `ai` verktyget och dess argument och frågar `Allow? [y] once, [a] always, [N] no`.
+  - `y` tillåter bara den gången.
+  - `a` ger ett **stående godkännande**: verktyget körs utan fråga från och med nu, också efter omstart. Se [Stående godkännanden](#stående-godkännanden).
+  - Allt annat nekar.
+  - Utan terminal (stdin är en pipe) nekas alla anrop som skulle ha frågat.
 - **Ctrl-C** avbryter svaret som pågår. I väntan på en ny fråga avslutar det `ai`.
 - **Launchern:** skriv `ai <fråga>` i COSMIC:s launcher (Super) och tryck Enter. Frågan öppnas i en terminal med `ai -i`, så att du kan godkänna verktyg och fortsätta samtalet där. Pluginet kontaktar inte agenten medan du skriver, och det har aldrig hemligheten. Terminalen är `cosmic-term`, eller det du anger i `AI_TERMINAL` (till exempel `foot`).
 - Klienten säger i `initialize` att den varken ger agenten filåtkomst eller terminal (`fs`, `terminal`). Agenten når bara datorn genom sina MCP-servrar.
+
+### Stående godkännanden
+
+Ett stående godkännande gäller ett verktyg, till exempel att agenten alltid får starta om tjänster. Det ändrar bara om goose frågar dig. Vad verktyget får göra bestäms fortfarande av polkit och MCP-servern. Valen sparas i gooses egen fil `/var/lib/ai/.config/goose/permission.yaml` och gäller i både `approve` och `smart_approve`.
+
+```bash
+sudo ai-approvals                          # alla verktyg: läser eller ändrar, och om goose frågar
+sudo ai-approvals allow restart_service    # körs utan fråga
+sudo ai-approvals never connect_network    # nekas utan fråga
+sudo ai-approvals ask restart_service      # tillbaka till att fråga varje gång
+sudo ai-approvals reset                    # ta bort alla stående val
+```
+
+- **Verktygsnamn:** skriv namnet som `ai` visar det (`actions: restart service`), med servern (`actions__restart_service`) eller bara verktyget (`restart_service`).
+- **Omstart:** en ändring startar om `ai-goose.service`, eftersom goose bara läser filen när den startar. Ett pågående samtal avslutas då. Med `--no-restart` gäller ändringen från nästa start.
+- **`a` i `ai`:** svarar du `a` sparar goose valet i samma fil, och utan omstart.
+
+**Tänk på** att ett stående godkännande också gäller när agenten har lurats av text den läst, till exempel en loggrad med instruktioner. Ge det därför bara för verktyg vars värsta utfall du kan leva med. För `actions` begränsar polkit-regeln redan vad som kan hända: en omstart av en tillåten tjänst, eller ett byte mellan sparade nätverk.
 
 **Hemligheten.** `goose serve` kräver ACP-hemligheten i varje anslutning (huvudet `X-Secret-Key`, annars HTTP 401). `install-agent.sh` dekrypterar den och lägger en kopia i `/etc/ai/client/goose-secret`, läsbar bara för root och gruppen `ai-users`. Kopian är okrypterad och skyddas bara av filrättigheterna. `AI_ACP_SECRET` i miljön går före filen.
 
@@ -105,7 +128,7 @@ Harnessen räknas som **obetrodd**. En loggrad eller webbsida kan innehålla ins
    - agenten får bara skriva till `/var/lib/ai`
    - systemanrop filtreras
 2. **Läsande verktyg** (som `ai-mcp-systemd`) är markerade `readOnlyHint`. I läget `smart_approve` körs de utan att fråga, i `approve` frågar goose ändå (se nedan).
-3. **Skrivande verktyg** (servern `actions`) går via polkit. Regeln `50-ai-actions.rules` säger ja till exakt det agenten får göra och nej till allt annat som systemd och NetworkManager frågar polkit om. Användaren `ai` har ingen session, så den kan aldrig få en lösenordsdialog. Dessutom frågar `ai` dig före varje anrop (i båda lägena `approve` och `smart_approve`). Verktygen ändrar inga filer, så ingen snapshot tas. Ändringar i filer ska ta en snapshot först med `create_snapshot`.
+3. **Skrivande verktyg** (servern `actions`) går via polkit. Regeln `50-ai-actions.rules` säger ja till exakt det agenten får göra och nej till allt annat som systemd och NetworkManager frågar polkit om. Användaren `ai` har ingen session, så den kan aldrig få en lösenordsdialog. Dessutom frågar `ai` dig före varje anrop (i båda lägena `approve` och `smart_approve`), om du inte har gett verktyget ett [stående godkännande](#stående-godkännanden). Verktygen ändrar inga filer, så ingen snapshot tas. Ändringar i filer ska ta en snapshot först med `create_snapshot`.
 4. **Maskering av känslig data** sker i varje MCP-server innan utdata lämnar datorn.
 5. **Spårbarhet:** MCP-servrarna loggar varje verktygsanrop med namn och argument (`ai-mcp-systemd: tool=… args=…`) direkt till journalen. Läs dem med `journalctl -u ai-goose -t ai-mcp-systemd`.
 
@@ -181,7 +204,7 @@ Prova servrarna på riktig hårdvara med [`tools/provning/prova-mcp.py`](../tool
 
 ## MCP-servern `actions`
 
-Det enda agenten får ändra. Varje anrop kräver en anledning (`reason`), som loggas i journalen tillsammans med argumenten. Verktygen är inte märkta som läsande, så `ai` frågar dig först i både `approve` och `smart_approve`.
+Det enda agenten får ändra. Varje anrop kräver en anledning (`reason`), som loggas i journalen tillsammans med argumenten. Verktygen är inte märkta som läsande, så `ai` frågar dig först i både `approve` och `smart_approve`. Vill du slippa frågan, till exempel för omstarter, ger du ett stående godkännande: `sudo ai-approvals allow restart_service`.
 
 | Verktyg | Vad det gör |
 |---|---|

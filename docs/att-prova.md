@@ -90,6 +90,8 @@ Skriptet startar inte om något riktigt, bara två provenheter som inte gör nå
 - [ ] `ai "vilka tjänster har misslyckats?"` svarar, och verktygsanropen syns i `journalctl -u ai-goose`
 - [ ] En fråga som kräver ett skrivande verktyg frågar `Allow once? [y/N]`, och `n` stoppar den
 - [ ] Ctrl+C avbryter ett pågående svar
+- [ ] Svara `a` på en fråga: nästa gång körs verktyget utan fråga, också efter `sudo systemctl restart ai-goose`
+- [ ] `sudo ai-approvals` visar verktyget som ALWAYS ALLOWED, och `sudo ai-approvals ask <verktyg>` får goose att fråga igen
 - [ ] Utan gruppen `ai-users` får du ett tydligt fel och inte en stacktrace
 - [ ] Med `mode = "smart_approve"` i `/etc/ai/agent.toml`: `create_snapshot` frågar först, `list_snapshots` gör det inte
 - [ ] Avinstallera, eller låt den ligga kvar om allt fungerar
@@ -191,6 +193,8 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Startprogrammet med `ai` som i A6, men från `/usr/lib/pop-launcher/plugins/ai`
 - [ ] Kladd (installerad av `install-all.sh`):
   - [ ] syns i startprogrammet med ikon
-  - [ ] öppnar en `.md` och en `.docx` från filhanteraren
+  - [ ] öppnar en `.md`, en `.docx` och en `.pdf` vid dubbelklick i filhanteraren (standardprogram via `/etc/xdg/mimeapps.list`)
+  - [ ] en `.html` öppnas inte i Kladd
+  - [ ] `xdg-mime query default text/plain` svarar `kladd.desktop`
   - [ ] filväljaren går via portalen
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)

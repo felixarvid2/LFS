@@ -37,6 +37,20 @@ install -Dm644 packaging/icons/kladd.svg "$PKG/usr/share/icons/hicolor/scalable/
 for s in 48 128 256; do
     install -Dm644 "packaging/icons/$s/kladd.png" "$PKG/usr/share/icons/hicolor/${s}x$s/apps/kladd.png"
 done
+# Kladd as the default program for every file type it declares, except web
+# pages (those stay with the browser). /etc/xdg comes before the desktop's
+# own defaults (/usr/share/applications/cosmic-mimeapps.list); a user's
+# choice in ~/.config still comes first. lpkg keeps local edits of this file.
+{
+    echo "# Installed by the lpkg package kladd: Kladd opens these file types."
+    echo "# Add other system-wide defaults here; your own go in ~/.config/mimeapps.list."
+    echo "[Default Applications]"
+    sed -n 's/^MimeType=//p' packaging/kladd.desktop | tr ';' '\n' \
+        | grep -v -x -e '' -e 'text/html' -e 'application/xhtml+xml' \
+        | sed 's/$/=kladd.desktop/'
+} > mimeapps.list
+grep -q '^text/plain=kladd.desktop$' mimeapps.list
+install -Dm644 mimeapps.list "$PKG/etc/xdg/mimeapps.list"
 d="$PKG/usr/share/doc/kladd"
 install -Dm644 README.md                          "$d/README.md"
 install -Dm644 LICENSE                            "$d/LICENSE"

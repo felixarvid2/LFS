@@ -7,7 +7,7 @@ name = "ai-agent"
 version = "0.1.0"
 description = "AI-native LFS: MCP servers, redaction and goose launcher for the system agent"
 requires-python = ">=3.12"
-dependencies = ["mcp>=2,<3", "websockets>=13"]
+dependencies = ["mcp>=2,<3", "websockets>=13", "pyyaml>=6"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
@@ -21,6 +21,7 @@ ai-mcp-snapshot = "ai_agent.mcp_snapshot:main"
 ai-mcp-actions = "ai_agent.mcp_actions:main"
 ai-snapshotd = "ai_agent.snapshotd:main"
 ai-snapshot = "ai_agent.snapshot_cli:main"
+ai-approvals = "ai_agent.approvals:main"
 ai-goose-start = "ai_agent.goose_launcher:main"
 ai = "ai_agent.cli:main"
 ai-launcher-plugin = "ai_agent.launcher_plugin:main"

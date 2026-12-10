@@ -124,10 +124,19 @@ async def test_permission_refused_by_default(goose):
 
 
 @pytest.mark.anyio
-async def test_never_allows_always(goose):
-    term = terminal("always\n")
+@pytest.mark.parametrize("answer", ["a", "always", "alltid"])
+async def test_always_gives_standing_approval(goose, answer):
+    term = terminal(answer + "\n")
     await cli.run("why?", False, goose.url, SECRET, term)
-    assert "tool: no" in term.out.getvalue()
+    out = term.out.getvalue()
+    assert "[a] always" in out
+    assert "tool: always" in out       # goose saves it in permission.yaml
+    assert "sudo ai-approvals ask failed_units" in out
+
+
+def test_tool_name_from_title():
+    assert cli.tool_name("actions: restart service") == "actions__restart_service"
+    assert cli.tool_name("load skill") == "load_skill"
 
 
 @pytest.mark.anyio

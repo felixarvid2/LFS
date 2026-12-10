@@ -66,6 +66,12 @@ def test_build_install_query_remove(env, capsys):
 
     assert lpkg.main(args + ["owner", "usr/bin/hello"]) == 0
     assert capsys.readouterr().out.strip() == "hello"
+    # An absolute path means the same file inside --root ...
+    assert lpkg.main(args + ["owner", "/usr/bin/hello"]) == 0
+    assert capsys.readouterr().out.strip() == "hello"
+    # ... and so does the real path of the file in the staging root.
+    assert lpkg.main(args + ["owner", str(root / "usr/bin/hello")]) == 0
+    assert capsys.readouterr().out.strip() == "hello"
 
     assert lpkg.main(args + ["remove", "hello"]) == 0
     assert not (root / "usr/bin/hello").exists()

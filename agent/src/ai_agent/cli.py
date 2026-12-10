@@ -79,14 +79,28 @@ class Terminal:
         if call.get("rawInput") not in (None, {}):
             self._line(f"  arguments: {_short(call['rawInput'])}")
         allow = option_id(options, "allow_once")
+        always = option_id(options, "allow_always")
         reject = option_id(options, "reject_once")
         if not self.interactive:
             self._line("  refused: no terminal to ask on")
             return reject
-        self._write("  Allow once? [y/N] ")
+        self._write("  Allow? [y] once, [a] always, [N] no: " if always
+                    else "  Allow once? [y/N] ")
         answer = (await readline(self.inp) or "").strip().lower()
         self._at_line_start = True
+        if always and answer in ("a", "always", "alltid"):
+            name = tool_name(title)
+            self._line(f"  standing approval: {title} now runs without asking.\n"
+                       f"  Undo: sudo ai-approvals ask {name}")
+            return always
         return allow if answer in ("y", "yes", "j", "ja") else reject
+
+
+def tool_name(title: str) -> str:
+    """goose's tool name from the title it shows ('actions: restart service'
+    -> 'actions__restart_service')."""
+    ext, sep, rest = title.partition(": ")
+    return f"{ext}__{rest.replace(' ', '_')}" if sep else title.replace(" ", "_")
 
 
 async def readline(inp: TextIO) -> str:
