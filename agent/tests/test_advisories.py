@@ -71,7 +71,9 @@ def test_fixed_versions_from_free_text():
     ("4.1.0", ["4.0.3"], True),
     ("7.2.11", ["6.12.113", "7.2.10", "7.3"], True),    # its own series is fixed
     ("7.2.9", ["6.12.113", "7.2.10", "7.3"], False),
-    ("7.1.4", ["6.12.113", "7.2.10", "7.3"], False),    # a series without a fix
+    ("7.1.4", ["6.12.113", "7.2.10", "7.3"], None),     # a series it does not name
+    ("6.1.20", ["6.12.113", "7.2.10", "7.3"], False),    # below all of them
+    ("2.8.3", ["2.11.0"], False),                        # one version: "or later"
     ("7.3.9", ["6.12.113", "7.2.10", "7.3"], True),
     ("3530400", ["3.53.5"], False),                      # SQLite's tarball numbering
     ("7.1.2-36", ["7.1.2-37"], False),
@@ -102,7 +104,7 @@ def test_match():
 
 
 def test_match_by_alias_and_spelling():
-    found = adv.match(adv.parse(SAMPLE), [pkg("linux", "7.1.4"), pkg("nodejs", "26.14.0")])
+    found = adv.match(adv.parse(SAMPLE), [pkg("linux", "7.2.9"), pkg("nodejs", "26.14.0")])
     assert {(m["id"], m["package"]) for m in found} == {
         ("sa-13.1-102", "linux"), ("sa-13.1-161", "nodejs")}
 
@@ -255,3 +257,54 @@ def test_health_finding_offers_the_recipe(tmp_path, monkeypatch, db):
     assert openssl["detail"].endswith("Update: lpkg install openssl (4.1.0).")
     assert "the recipe has 4.1.0. Should I update it now?" in openssl["ask"]
     assert "Update:" not in found["advisory:glibc:sa-13.1-101"]["detail"]
+
+
+@pytest.mark.parametrize("installed, fixed, want", [
+    ("6.12.100", ["6.12.113", "7.2.10", "7.3"], "6.12.113"),
+    ("6.1.20", ["6.12.113", "7.2.10", "7.3"], "6.12.113"),
+    ("4.0.1", ["4.0.3"], "4.0.3"),
+    ("2.8.3", ["282"], None),
+])
+def test_fixing_version(installed, fixed, want):
+    assert adv.fixing_version(installed, fixed) == want
+
+
+def test_a_series_the_advisory_does_not_name_is_for_a_person():
+    found = adv.match(adv.parse(SAMPLE), [pkg("linux", "7.1.4")])   # 6.18.56, 7.2.10 named
+    assert [(m["id"], m["status"]) for m in found] == [("sa-13.1-102", "check")]
+
+
+def test_adopted_packages_are_read_about_whatever_their_date():
+    """Registered with lpkg adopt after the advisory, but built from the book
+    before it: the glibc patch advisory still concerns it."""
+    later = dict(pkg("glibc", "2.44", installed="2026-12-01T00:00:00+00:00"), adopted=1)
+    assert [m["status"] for m in adv.match(adv.parse(SAMPLE), [later])] == ["check"]
+
+
+def test_only_a_newer_recipe_is_offered():
+    hand_built = pkg("openssl", "4.1.1")
+    assert all("recipe" not in m for m in adv.match(
+        adv.parse(SAMPLE), [pkg("openssl", "4.0.1")], {"openssl": "4.0.1"}))
+    assert adv.match(adv.parse(SAMPLE), [hand_built], {"openssl": "4.1.0"}) == []
+    assert adv.newer("4.1.0", "4.0.1") and not adv.newer("4.1.0", "4.1.1")
+
+
+def test_acknowledge(tmp_path, monkeypatch, db, capsys):
+    ack = tmp_path / "ack"
+    monkeypatch.setenv("AI_ADVISORIES_ACK", str(ack))
+    monkeypatch.setenv("LPKG_DB", str(db))
+    saved(tmp_path, monkeypatch)
+    assert {m["id"] for m in adv.matches()["matches"]} == {"sa-13.1-046", "sa-13.1-021",
+                                                          "sa-13.1-101"}
+    assert adv.main(["ack", "sa-13.1-101", "upstream", "fixes", "patch", "applied"]) == 0
+    assert "acknowledged" in capsys.readouterr().out
+    assert adv.acknowledged() == {"sa-13.1-101"}
+    assert "sa-13.1-101  # " in ack.read_text() and "patch applied" in ack.read_text()
+    result = adv.matches()
+    assert result["acknowledged"] == 1
+    assert "sa-13.1-101" not in {m["id"] for m in result["matches"]}
+    assert adv.acknowledge("sa-13.1-101", path=ack) is False
+    with pytest.raises(adv.AdvisoryError):
+        adv.acknowledge("rm -rf", path=ack)
+    found = by_id(health.security(tmp_path / "no-advisories/advisories.json", now=NOW))
+    assert "advisory:glibc:sa-13.1-101" not in found

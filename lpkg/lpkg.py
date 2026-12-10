@@ -589,6 +589,7 @@ def install(ctx: Context, archive: Path, force: bool = False) -> str:
 
         # Keep modified config files.
         skip = set()
+        kept: dict[str, str] = {}
         for path in new_files:
             target = ctx.root / path
             if is_config(path) and target.is_file() and not target.is_symlink():
@@ -600,10 +601,13 @@ def install(ctx: Context, archive: Path, force: bool = False) -> str:
                 if prev is None or sha256_file(target) != prev["sha256"]:
                     skip.add(path)
                     new_path = Path(str(target) + ".lpkg-new")
-                    member = new_files[path]
                     data = tf.extractfile(member)
                     if data is not None:
-                        new_path.write_bytes(data.read())
+                        content = data.read()
+                        new_path.write_bytes(content)
+                        # Record the package's version, not yours: so the
+                        # next upgrade still sees yours as modified.
+                        kept[path] = hashlib.sha256(content).hexdigest()
                         log(f"kept modified {target}; new version saved as {new_path}")
 
         to_extract = [m for m in members if rel(m.name) not in skip]
@@ -620,7 +624,10 @@ def install(ctx: Context, archive: Path, force: bool = False) -> str:
         db.conn.execute("DELETE FROM files WHERE package = ?", (name,))
         for path, member in new_files.items():
             target = ctx.root / path
-            digest = sha256_file(target) if member.isfile() and target.is_file() else None
+            if path in kept:
+                digest = kept[path]
+            else:
+                digest = sha256_file(target) if member.isfile() and target.is_file() else None
             db.conn.execute(
                 "INSERT OR REPLACE INTO files (path, package, sha256, is_config) VALUES (?, ?, ?, ?)",
                 (path, name, digest, int(is_config(path))))

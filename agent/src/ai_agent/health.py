@@ -39,7 +39,7 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from . import snapshot
+from . import advisories, snapshot
 from .config import DEFAULT_CONFIG_PATH, ConfigError, load_config
 from .launcher_plugin import terminal_command
 from .redact import redact
@@ -207,7 +207,7 @@ def packages(db: Path = LPKG_DB, recipes: Path = RECIPES) -> list[dict]:
             version = tomllib.loads(text)["package"]["version"]
         except (OSError, tomllib.TOMLDecodeError, KeyError):
             continue
-        if version != r["version"]:
+        if advisories.newer(version, r["version"]):
             updates.append(f"{r['name']} {r['version']} → {version}")
     if updates:
         out.append(finding(
@@ -315,7 +315,6 @@ def security(store: Path | None = None, db: Path | None = None,
     """LFS/BLFS security advisories for installed packages (fetched daily by
     ai-advisories.timer), one finding per package. A new advisory changes the
     id, so it is notified again."""
-    from . import advisories
     data = advisories.load(store)
     if data is None:
         if not (store or advisories.store_path()).parent.is_dir():
@@ -336,12 +335,13 @@ def security(store: Path | None = None, db: Path | None = None,
             "ai-advisories.service fail?"))
     by_package: dict[str, list[dict]] = {}
     for m in advisories.match(data.get("advisories", []), advisories.installed_packages(db),
-                              advisories.recipe_versions(recipes)):
+                              advisories.recipe_versions(recipes), advisories.acknowledged()):
         by_package.setdefault(m["package"], []).append(m)
     for package, ms in sorted(by_package.items()):
         worst = min(ADVISORY_RANK.index(m["severity"]) for m in ms)
         affected = [m for m in ms if m["status"] == "affected"]
-        fixed = sorted({v for m in affected for v in m["fixed"]}, key=advisories.version_key)
+        fixed = sorted({m["fixed_in"] for m in affected if m.get("fixed_in")},
+                       key=advisories.version_key)
         ids = ", ".join(f"{m['id']} ({m['severity']})" for m in ms)
         recipe = next((m["recipe"] for m in ms if m.get("recipe")), None)
         installed = ms[0]["installed"]
@@ -353,7 +353,8 @@ def security(store: Path | None = None, db: Path | None = None,
         else:
             severity = "warning" if worst <= 1 else "info"
             title = f"{package} {installed}: read the security advisory"
-            detail = f"{ids}. The fix is a patch or a setting, not a newer version."
+            detail = (f"{ids}. The fix is a patch, a setting or a version the advisory does "
+                      f"not name for this one. Dealt with it? sudo ai-advisories ack ID")
         if recipe:
             detail += f" Update: lpkg install {package} ({recipe})."
             ask = (f"LFS security advisories {', '.join(m['id'] for m in ms)} concern {package} "

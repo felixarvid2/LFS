@@ -169,16 +169,17 @@ Ett LFS-system har ingen distribution som skickar ut säkerhetsuppdateringar. I 
 - **Hämtning:** `ai-advisories.timer` hämtar alla meddelanden en gång om dagen, cirka 2 MB. Har datorn varit avstängd hämtas de vid nästa start. Det är den enda delen som använder nätet. Den kör som `ai` och skriver bara `/var/lib/ai-advisories/advisories.json`.
 - **Vilka meddelanden:** de för boken systemet byggdes från och senare. Boken läses från `/etc/lfs-release`, till exempel `13.1-systemd`. Meddelanden som publiceras efter att 13.2 släppts gäller fortfarande 13.1-paketen, så de tas också med.
 - **Jämförelsen:** varje meddelande gäller ett paket. Texten är fri, så versionen som rättar felet hittas med några mönster: "update to foo-1.2.3 or later", "should update to 1.2.3", "foo-1.2.3 fixes", "fixed in 6.12.113, 7.2.10 and 7.3" (en per stabil serie). Den jämförs med versionen i lpkg-databasen, även för LFS-paket som registrerats med `lpkg adopt`.
-  - **affected:** den installerade versionen är äldre.
-  - **check:** ingen jämförbar version står i texten, eller rättelsen är en patch för den installerade versionen, som glibc:s "upstream fixes". Det visas bara om paketet installerades före meddelandet. Läs det.
+  - **affected:** den installerade versionen är äldre. Nämner meddelandet flera stabila serier, som kernelns "6.12.113, 7.2.10 och 7.3", gäller versionen i den installerade serien. En serie som inte nämns räknas som drabbad under alla nämnda versioner och som rättad över dem. Ligger den mittemellan blir det **check**.
+  - **check:** ingen jämförbar version står i texten, eller rättelsen är en patch för den installerade versionen, som glibc:s "upstream fixes". För paket från lpkg-recept visas det bara om paketet installerades före meddelandet. För handbyggda paket (`lpkg adopt`) visas det alltid, eftersom datumet för registreringen inte säger när paketet byggdes. Läs meddelandet, och kvittera det när du har åtgärdat det: `sudo ai-advisories ack sa-13.1-101 patchen inlagd`. Kvitteringarna står i `/etc/ai/advisories-acknowledged`, som agenten inte kan ändra.
 - **Hälsokollen** gör ett fynd per paket. Är något meddelande Critical eller High blir fyndet ett problem, annars en varning. *Ask the agent* frågar om du är drabbad och hur du uppdaterar. Ett nytt meddelande för samma paket ger en ny notis. Har hämtningen inte lyckats på tre dagar blir det en varning.
 - **Agenten** läser matchningarna och hela texten med CVE-numren via `security_advisories` i `packages`-servern.
-- **Uppdatera:** finns ett recept med rättelsen står det i fyndet, till exempel "Update: lpkg install openssl (4.1.0)". Då frågar *Ask the agent* om agenten ska installera den nu. Recept finns för de LFS-paket som berördes i december 2026, se [lpkg.md](lpkg.md#säkerhetsuppdateringar-av-lfs-paket). Bygger du i stället ett paket för hand enligt den nya boken, registrera den nya versionen med `lpkg adopt namn version`. Annars fortsätter fyndet att synas.
+- **Uppdatera:** finns ett nyare recept med rättelsen står det i fyndet, till exempel "Update: lpkg install openssl (4.1.0)". Då frågar *Ask the agent* om agenten ska installera den nu. Recept finns för de LFS-paket som berördes i december 2026, se [lpkg.md](lpkg.md#säkerhetsuppdateringar-av-lfs-paket). Bygger du i stället ett paket för hand enligt den nya boken, registrera den nya versionen med `lpkg adopt namn version`. Annars fortsätter fyndet att synas.
 - **Namn:** meddelandenas paketnamn jämförs utan skiftläge och skiljetecken, så `dbus` hittar `d-bus`. Namn som skiljer sig mer står i `ALIASES` i `advisories.py`, till exempel `linux-kernel` → `linux`.
 
 ```bash
 ai-advisories                         # meddelanden som gäller installerade paket
 ai-advisories show sa-13.1-046        # hela texten
+sudo ai-advisories ack sa-13.1-101 patchen inlagd   # åtgärdat: visa det inte mer
 sudo systemctl start ai-advisories    # hämta nu (startar sedan hälsokollen)
 ```
 

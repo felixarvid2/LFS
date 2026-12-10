@@ -26,6 +26,8 @@ fixing version is found with a few patterns ("update to foo-1.2.3 or later",
     ai-advisories --json       the same as JSON
     ai-advisories fetch        fetch and parse the advisories (network)
     ai-advisories show ID      the whole text of one advisory
+    ai-advisories ack ID [why] you have dealt with it: stop showing it (root,
+                               /etc/ai/advisories-acknowledged)
 """
 
 from __future__ import annotations
@@ -48,6 +50,9 @@ URL = "https://www.linuxfromscratch.org/advisories/index.php"
 STORE = Path("/var/lib/ai-advisories/advisories.json")
 LPKG_DB = Path("/var/lib/lpkg/db.sqlite")
 RECIPES = Path("/usr/src/ai-native-lfs/recipes")
+# Advisories you have read and dealt with: one id per line, "#" starts a
+# comment. In /etc/ai, which the agent cannot change.
+ACKNOWLEDGED = Path("/etc/ai/advisories-acknowledged")
 LFS_RELEASE = Path("/etc/lfs-release")
 DEFAULT_RELEASE = "13.1"
 TIMEOUT = 60
@@ -86,6 +91,35 @@ def store_path() -> Path:
 
 def db_path() -> Path:
     return Path(os.environ.get("LPKG_DB", LPKG_DB))
+
+
+def ack_path() -> Path:
+    return Path(os.environ.get("AI_ADVISORIES_ACK", ACKNOWLEDGED))
+
+
+def acknowledged(path: Path | None = None) -> set[str]:
+    try:
+        text = (path or ack_path()).read_text()
+    except OSError:
+        return set()
+    return {line.split("#", 1)[0].strip() for line in text.splitlines()} - {""}
+
+
+def acknowledge(sa: str, note: str = "", path: Path | None = None,
+                now: _dt.datetime | None = None) -> bool:
+    """Add an advisory to the acknowledged ones; False if it already was."""
+    path = path or ack_path()
+    if not re.fullmatch(r"sa-\d+\.\d+-\d+", sa):
+        raise AdvisoryError(f"not an advisory id: {sa!r} (e.g. sa-13.1-101)")
+    if sa in acknowledged(path):
+        return False
+    day = (now or _dt.datetime.now(_dt.timezone.utc)).date().isoformat()
+    note = re.sub(r"\s+", " ", note).strip()
+    with open(path, "a") as f:
+        if f.tell() == 0:
+            f.write("# LFS/BLFS security advisories you have dealt with (ai-advisories ack).\n")
+        f.write(f"{sa}  # {day}{': ' + note if note else ''}\n")
+    return True
 
 
 def recipes_path() -> Path:
@@ -281,20 +315,43 @@ def version_key(version: str) -> tuple[int, ...]:
     return tuple(int(n) for n in re.findall(r"\d+", version))
 
 
-def is_fixed(installed: str, fixed: list[str]) -> bool | None:
-    """Whether the installed version has the fix. With several fixing versions
-    (one per stable series), the one of the installed series counts; with
-    none of its series, the installed version must be at least the next
-    fixing version above it. None when they cannot be compared: "polkit 128"
-    against 127 is fine, "expat-282" against 2.8.3 is a typo in the advisory."""
+def _keys(installed: str, fixed: list[str]) -> tuple[tuple, list[tuple[tuple, str]]]:
+    """The installed version's key, and the fixing versions comparable with
+    it ("polkit 128" against 127 is fine, "expat-282" against 2.8.3 is a typo
+    in the advisory), sorted."""
     have = version_key(installed)
-    keys = sorted(k for k in (version_key(v) for v in fixed) if (len(k) == 1) == (len(have) == 1))
+    keys = sorted((k, v) for k, v in ((version_key(v), v) for v in fixed)
+                  if k and (len(k) == 1) == (len(have) == 1))
+    return have, keys
+
+
+def is_fixed(installed: str, fixed: list[str]) -> bool | None:
+    """Whether the installed version has the fix. One fixing version: "update
+    to 2.11.0 or later". Several, one per stable series (the kernel's "6.12.113,
+    7.2.10 and 7.3"): the one of the installed series counts. A series the
+    advisory does not name is affected below all of them and fixed above all
+    of them; in between, only a person can tell. None when it cannot be told."""
+    have, keys = _keys(installed, fixed)
     if not have or not keys:
         return None
-    series = [k for k in keys if k[:2] == have[:2]]
+    series = [k for k, _ in keys if k[:2] == have[:2]]
     if series:
         return have >= series[0]
-    return have >= keys[-1]
+    if len(keys) == 1 or have < keys[0][0]:
+        return have >= keys[0][0]
+    if have > keys[-1][0]:
+        return True
+    return None
+
+
+def fixing_version(installed: str, fixed: list[str]) -> str | None:
+    """The fixing version that matters for the installed one: the one of its
+    series, or else the next one above it."""
+    have, keys = _keys(installed, fixed)
+    series = [v for k, v in keys if k[:2] == have[:2]]
+    if series:
+        return series[0]
+    return next((v for k, v in keys if k > have), None)
 
 
 def installed_packages(db: Path | None = None) -> list[dict]:
@@ -304,7 +361,8 @@ def installed_packages(db: Path | None = None) -> list[dict]:
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
-        rows = conn.execute("SELECT name, version, installed_at FROM packages").fetchall()
+        rows = conn.execute(
+            "SELECT name, version, installed_at, adopted FROM packages").fetchall()
     finally:
         conn.close()
     return [dict(r) for r in rows]
@@ -330,16 +388,27 @@ def candidates(package: str, installed: dict[str, dict]) -> list[dict]:
     return [p for key, p in installed.items() if key in wanted]
 
 
+def newer(version: str, than: str) -> bool:
+    return version_key(version) > version_key(than)
+
+
 def match(advisories: list[dict], packages: list[dict],
-          recipes: dict[str, str] | None = None) -> list[dict]:
+          recipes: dict[str, str] | None = None,
+          acknowledged: set[str] | frozenset = frozenset()) -> list[dict]:
     """The advisories that concern an installed package, newest first. With
-    the recipes, an affected match says whether a recipe has the fix."""
+    the recipes, a match says whether a newer recipe has the fix. Advisories
+    you have acknowledged (ai-advisories ack) are left out."""
     recipes = recipes or {}
     installed = {norm(p["name"]): p for p in packages}
     out = []
     for a in advisories:
+        if a["id"] in acknowledged:
+            continue
         for p in candidates(a["package"], installed):
-            installed_before = (p.get("installed_at") or "")[:10] <= a["date"]
+            # An adopted package was registered after it was built from the
+            # book, so its date says nothing about when it was built.
+            installed_before = bool(p.get("adopted")) or \
+                (p.get("installed_at") or "")[:10] <= a["date"]
             fixed = is_fixed(p["version"], a["fixed"])
             if fixed is False:
                 status = "affected"
@@ -353,11 +422,12 @@ def match(advisories: list[dict], packages: list[dict],
                 # version (glibc's upstream fixes): only a person can tell.
                 status = "check"
             out.append({"id": a["id"], "package": p["name"], "installed": p["version"],
-                        "fixed": a["fixed"], "status": status, "severity": a["severity"],
+                        "fixed": a["fixed"], "fixed_in": fixing_version(p["version"], a["fixed"]),
+                        "status": status, "severity": a["severity"],
                         "date": a["date"], "refs": a["refs"][:10],
                         "summary": a["text"][:300]})
             recipe = recipes.get(p["name"])
-            if recipe and recipe != p["version"] and (
+            if recipe and newer(recipe, p["version"]) and (
                     status == "check" or is_fixed(recipe, a["fixed"])):
                 out[-1]["recipe"] = recipe
     out.sort(key=lambda m: (m["date"], m["id"]), reverse=True)
@@ -370,10 +440,12 @@ def matches(store: Path | None = None, db: Path | None = None) -> dict:
         return {"fetched": None, "matches": [],
                 "note": "no advisories fetched yet: ai-advisories.timer fetches them daily "
                         "(sudo systemctl start ai-advisories.service to fetch now)"}
+    acked = acknowledged()
     return {"fetched": data.get("fetched"), "release": data.get("release"),
             "advisories": len(data.get("advisories", [])),
+            "acknowledged": len(acked),
             "matches": match(data.get("advisories", []), installed_packages(db),
-                             recipe_versions())}
+                             recipe_versions(), acked)}
 
 
 def advisory(sa: str, store: Path | None = None) -> dict | None:
@@ -391,8 +463,11 @@ def _print(result: dict, out) -> None:
           f"fetched {result['fetched']}", file=out)
     if not result["matches"]:
         print("No installed package is affected.", file=out)
+    if result.get("acknowledged"):
+        print(f"({result['acknowledged']} acknowledged in {ack_path()} are not shown)", file=out)
     for m in result["matches"]:
-        fix = (" → " + " / ".join(m["fixed"])) if m["fixed"] else ""
+        fix = f" → {m['fixed_in']}" if m.get("fixed_in") else \
+            (" → " + " / ".join(m["fixed"])) if m["fixed"] else ""
         what = "affected" if m["status"] == "affected" else "read it"
         how = f", recipe {m['recipe']}: lpkg install {m['package']}" if m.get("recipe") else ""
         print(f"{m['id']}  {m['severity']:<8} {m['package']} {m['installed']}{fix}  "
@@ -406,6 +481,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("fetch", help="fetch and parse the advisories (network)")
     show = sub.add_parser("show", help="the whole text of one advisory")
     show.add_argument("id", help="e.g. sa-13.1-161")
+    ack = sub.add_parser("ack", help="you have dealt with an advisory: stop showing it (root)")
+    ack.add_argument("id", help="e.g. sa-13.1-101")
+    ack.add_argument("note", nargs="*", help="why, e.g. 'patch applied'")
     args = p.parse_args(argv)
     out = sys.stdout
     try:
@@ -413,6 +491,14 @@ def main(argv: list[str] | None = None) -> int:
             data = fetch()
             print(f"{len(data['advisories'])} advisories for LFS {data['release']} and later "
                   f"saved in {store_path()}", file=out)
+            return 0
+        if args.cmd == "ack":
+            if advisory(args.id) is None:
+                print(f"ai-advisories: note: {args.id} is not among the fetched advisories",
+                      file=sys.stderr)
+            added = acknowledge(args.id, " ".join(args.note))
+            print(f"{args.id} {'acknowledged' if added else 'was already acknowledged'} "
+                  f"in {ack_path()}", file=out)
             return 0
         if args.cmd == "show":
             a = advisory(args.id)

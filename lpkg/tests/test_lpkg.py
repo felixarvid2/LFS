@@ -341,3 +341,16 @@ def test_adopt_does_not_replace_a_recipe_install(env, capsys):
     assert "installed from a recipe" in capsys.readouterr().err
     assert lpkg.main(args + ["--json", "files", "zlib"]) == 0
     assert "usr/lib/libz.so.1.4" in capsys.readouterr().out
+
+
+def test_a_kept_config_file_stays_kept_on_the_next_upgrade(env):
+    tmp, root, args = env
+    for version in ("1.0", "2.0", "3.0"):
+        src = make_source(tmp, "hello", version,
+                          {"hello": version, "hello.conf": f"a={version}\n"})
+        write_recipe(tmp, "hello", version, src, HELLO_SCRIPT)
+        assert lpkg.main(args + ["install", "hello"]) == 0
+        if version == "1.0":
+            (root / "etc/hello.conf").write_text("a=custom\n")
+    assert (root / "etc/hello.conf").read_text() == "a=custom\n"
+    assert (root / "etc/hello.conf.lpkg-new").read_text() == "a=3.0\n"

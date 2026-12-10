@@ -192,7 +192,7 @@ def needs_rebuild() -> list[dict]:
 
 @server.tool(annotations=READ_ONLY)
 def available_updates() -> list[dict]:
-    """Installed packages whose recipe has another version than the installed
+    """Installed packages whose recipe has a newer version than the installed
     one (the recipes in /usr/src/ai-native-lfs/recipes, updated with git pull).
     Adopted packages, built by hand from the LFS/BLFS books, are listed when a
     recipe exists for them (security updates of LFS packages): lpkg install
@@ -206,7 +206,7 @@ def available_updates() -> list[dict]:
             version = tomllib.loads(recipe.read_text())["package"]["version"]
         except (OSError, tomllib.TOMLDecodeError, KeyError):
             continue
-        if version != r["version"]:
+        if advisories.newer(version, r["version"]):
             out.append({"package": r["name"], "installed": r["version"], "recipe": version,
                         "adopted": bool(r["adopted"])})
     return out
@@ -220,7 +220,9 @@ def security_advisories(advisory_id: str | None = None) -> dict:
     linuxfromscratch.org (ai-advisories.timer). Each match is 'affected'
     (installed older than the fixing version) or 'check' (the fix is a patch
     or a setting: read the advisory). Give advisory_id (e.g. sa-13.1-046) for
-    its whole text, with the CVEs. To fix: a newer recipe (lpkg), or for
+    its whole text, with the CVEs. Advisories the user has acknowledged
+    (sudo ai-advisories ack ID, after dealing with them) are left out; only
+    the user can acknowledge. To fix: a newer recipe (lpkg), or for
     adopted packages a rebuild by the instructions in the current LFS/BLFS
     book."""
     audit(log, "security_advisories", advisory_id=advisory_id)
