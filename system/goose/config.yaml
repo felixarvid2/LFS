@@ -52,6 +52,18 @@ extensions:
       AI_AGENT_CONFIG: /etc/ai/agent.toml
     timeout: 300
 
+  # Read-only view of the hardware from /sys and /proc (mcp_hardware.py)
+  hardware:
+    type: stdio
+    name: hardware
+    enabled: true
+    cmd: /opt/ai/venv/bin/ai-mcp-hardware
+    args: []
+    env_keys: []
+    envs:
+      AI_AGENT_CONFIG: /etc/ai/agent.toml
+    timeout: 300
+
   # goose's other default-on platform extensions. They are not needed by the
   # system agent and each widens what the model can do, so they are off
   # (verified with goose 1.62.0: with these entries the model is only offered

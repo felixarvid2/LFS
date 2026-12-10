@@ -10,6 +10,7 @@
 | Verktyg | `ai-mcp-systemd` (`agent/src/ai_agent/mcp_systemd.py`) | Läser units, status, journal och boot-tider. Ändrar ingenting |
 | Verktyg | `ai-mcp-packages` (`agent/src/ai_agent/mcp_packages.py`) | Läser lpkg:s paketdatabas och recepten. Ändrar ingenting |
 | Verktyg | `ai-mcp-network` (`agent/src/ai_agent/mcp_network.py`) | Läser NetworkManagers status, enheter, anslutningar och wifi. Ändrar ingenting |
+| Verktyg | `ai-mcp-hardware` (`agent/src/ai_agent/mcp_hardware.py`) | Läser hårdvaran ur `/sys` och `/proc`. Ändrar ingenting |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
 | Konfiguration | `/etc/ai/agent.toml` | Leverantör, modell, goose-läge och sekretessregler |
 | Klient | `ai` (`agent/src/ai_agent/cli.py`) | Frågar agenten från en terminal via ACP och frågar dig innan verktyg körs |
@@ -157,7 +158,24 @@ Integritet:
 - Grannarnas wifi-nät visas utan namn.
 - Allt passerar maskeringen innan det når modellen.
 
-**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages` och `network` därifrån för hand.
+## MCP-servern `hardware`
+
+| Verktyg | Beskrivning |
+|---|---|
+| `pci_devices` | PCI-enheter med namn (från hwdata), drivrutin och strömläge. `only_without_driver` visar bara de som saknar drivrutin |
+| `gpus` | Grafikkorten: drivrutin, vilket som har skärmen (`boot_vga`), och om kortet är vaket eller sover (`runtime_pm`). NVIDIA-kortet ska vara `suspended` när inget program använder det |
+| `usb_devices` | USB-enheter med tillverkare, produkt, hastighet och drivrutiner |
+| `temperatures` | Temperaturer och fläktar från hwmon (k10temp, amdgpu, nvme, ...) |
+| `battery` | Laddning, status, hälsa (full kapacitet mot ursprunglig), cykler, effekt och laddgräns |
+| `radios` | Wifi och Bluetooth i rfkill: avstängda i mjukvara eller hårdvara |
+| `power` | Lenovos plattformsprofil (low-power, balanced, performance) och CPU:ns governor och energiläge |
+| `memory_and_disk` | Minne, swap och ledigt utrymme på `/` och `/boot/efi` |
+
+Allt läses direkt ur `/sys` och `/proc`. Program som `lsusb`, `sensors` och `nvidia-smi` öppnar enhetsfiler i `/dev`, och de döljs av sandlådan (`PrivateDevices=yes`). Serienummer och MAC-adresser läses aldrig. NVIDIA-kortets temperatur syns inte här, eftersom den bara går att läsa via NVIDIA:s egna verktyg.
+
+Prova servrarna på riktig hårdvara med [`tools/provning/prova-mcp.py`](../tools/provning/prova-mcp.py).
+
+**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages`, `network` och `hardware` därifrån för hand.
 
 ## Verifierat mot goose 1.62.0
 

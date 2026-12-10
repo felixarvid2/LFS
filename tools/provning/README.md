@@ -6,6 +6,7 @@ Skripten som användes för proven i [`docs/provbygge.md`](../../docs/provbygge.
 |---|---|
 | `prova-agent.sh` | Installerar agenten med `system/install-agent.sh`, provar `ai-goose.service` som systemenhet och tar bort allt igen |
 | `fake_llm.py`, `acp_client.py` | Låtsasmodell (OpenAI-kompatibel) och ACP-klient som provet använder |
+| `prova-mcp.py` | Kör varje verktyg i MCP-servrarna `hardware`, `network` och `packages` en gång och skriver ut vad agenten skulle se. Ändrar ingenting och skickar inget. Kör som vanlig användare, se början av filen |
 | `installera-kernel.sh` | Lägger in den byggda kerneln som engångs-startpost i systemd-boot, med en tjänst som kör `kerneltest.sh` |
 | `kerneltest.sh` | Skriver wifi-, ljud-, TPM- och drivrutinsstatus till en fil |
 | `ta-bort-kernel.sh` | Tar bort provkerneln igen |
