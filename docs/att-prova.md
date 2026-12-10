@@ -228,6 +228,19 @@ bash tools/provning/prova-advisories.sh
 - [ ] Träffarna är rimliga. Kontrollera några mot <https://www.linuxfromscratch.org/advisories/> (Version 13.1). Ett nybyggt 13.1 ska till exempel träffas av expat, openssl och vim
 - [ ] Hälsokollen gör ett fynd per paket. Critical och High är `problem`
 
+### A12. Omstartskollen
+
+Kör som ditt vanliga konto, med venv:en från Förberedelse. Kör först pip-raden i Förberedelse igen, så att kommandot `ai-restarts` finns. Skriptet frågar efter sudo-lösenordet för steg 3 och 4. Ingenting installeras. Kör det gärna direkt efter en `apt upgrade`, då finns det något att hitta.
+
+```bash
+bash tools/provning/prova-restarts.sh
+```
+
+- [ ] Enhetstesterna går igenom
+- [ ] Steg 2 säger `OK: hittad i …`: programmet som hade det gamla biblioteket laddat hittas
+- [ ] Steg 3: med sudo hittas tjänster, inte bara dina egna program. Stämmer råden? Jämför med `sudo needrestart -b` om du har det
+- [ ] Steg 4: sandlådan från `ai-restarts.service` ger samma enheter och `complete=True`
+- [ ] Läs `tools/provning/resultat-restarts.txt` innan du pushar den
 
 ### B1. Start och filsystem
 
@@ -274,14 +287,21 @@ bash tools/provning/prova-advisories.sh
   - [ ] *Ask the agent* på ett fynd: agenten läser meddelandet med `security_advisories` och föreslår en uppdatering
   - [ ] uppdatera ett LFS-paket enligt boken, kör `lpkg adopt namn version` och sedan `sudo systemctl start ai-health`: fyndet försvinner
 - [ ] Säkerhetsuppdateringar med recept (direkt efter att LFS 13.1 är klart):
-  - [ ] fynden i `ai-health` säger "Update: lpkg install …" för openssl, expat, pcre2, util-linux, vim, zlib, d-bus, libffi, patch, pkgconf och shadow
-  - [ ] `sudo lpkg install zlib expat libffi patch pcre2 openssl pkgconf util-linux d-bus shadow vim`, i den ordningen, med en snapshot före varje paket
+  - [ ] fynden i `ai-health` säger "Update: sudo lpkg upgrade …" för openssl, expat, pcre2, util-linux, vim, zlib, d-bus, libffi, patch, pkgconf och shadow
+  - [ ] `sudo lpkg upgrade --dry-run` listar de elva (och Python om det finns ett recept)
+  - [ ] `sudo lpkg upgrade`: en snapshot före den första installationen, och sist en lista från `ai-restarts` över vad som kör de gamla filerna
   - [ ] under OpenSSL-uppdateringen: en öppen `ssh`-session och NetworkManager fortsätter att fungera
   - [ ] `ls -l /usr/bin/wall /usr/libexec/dbus-daemon-launch-helper`: `root tty` med `-rwxr-sr-x`, och `root messagebus` med `-rwsr-x---`
   - [ ] `/etc/ssl/openssl.cnf.lpkg-new`, `/etc/login.defs.lpkg-new`: dina filer är orörda
   - [ ] logga in i greetd och med `su -` efter shadow-uppdateringen. Byt lösenord med `passwd`
   - [ ] efter en omstart och `sudo systemctl start ai-advisories`: inga fynd kvar utom Python och glibc
   - [ ] be agenten om en uppdatering via *Ask the agent* på ett fynd: `install_package` frågar dig och bygger i `ai-lpkg-*.service`
+- [ ] Omstarter efter uppdateringar:
+  - [ ] `systemctl status ai-restarts` efter `sudo systemctl start ai-health`: körde först, utan fel. `/run/ai-restarts/report.json` finns
+  - [ ] efter OpenSSL-uppdateringen: hälsokollen listar tjänsterna som har det gamla `libcrypto.so.4` laddat, till exempel `sshd.service`. *Ask the agent*: agenten startar om de tjänster den får med `restart_service`, och säger att `sshd` är ditt
+  - [ ] efter d-bus-uppdateringen: "Restart the computer to finish the update"
+  - [ ] efter agentens `install_package`: hälsokollen körs direkt när jobbet är klart (`journalctl -u ai-health`), alltså `OnSuccess=` fungerar för `systemd-run`
+  - [ ] efter en omstart: inga omstartsfynd
 
 ### B4. Snapshots på riktigt
 

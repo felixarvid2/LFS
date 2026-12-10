@@ -354,3 +354,70 @@ def test_a_kept_config_file_stays_kept_on_the_next_upgrade(env):
             (root / "etc/hello.conf").write_text("a=custom\n")
     assert (root / "etc/hello.conf").read_text() == "a=custom\n"
     assert (root / "etc/hello.conf.lpkg-new").read_text() == "a=3.0\n"
+
+
+def test_version_key():
+    assert lpkg.version_key("2.42.4") > lpkg.version_key("2.42")
+    assert lpkg.version_key("9.2.1434") > lpkg.version_key("9.1.1200")
+    assert lpkg.version_key("10.49") > lpkg.version_key("10.9")
+    assert lpkg.version_key("3530400") == (3, 53, 4, 0)
+
+
+def test_upgrade_plan_order_and_rebuilds(env, capsys):
+    tmp, root, args = env
+    one = 'install -Dm644 /dev/null "$PKG/usr/share/{n}/{v}"'
+    # Hand-built packages from the book, and one installed from a recipe.
+    assert lpkg.main(args + ["adopt", "zlib", "1.3.1"]) == 0
+    assert lpkg.main(args + ["adopt", "openssl", "3.6.0"]) == 0
+    assert lpkg.main(args + ["adopt", "linux", "7.1.2"]) == 0
+    assert lpkg.main(args + ["adopt", "bash", "5.3"]) == 0
+    write_recipe(tmp, "mod", "1", None, one.format(n="mod", v=1),
+                 extra='[depends]\nrebuild_with = ["linux"]\n')
+    assert lpkg.main(args + ["install", "mod"]) == 0
+    # Newer recipes: openssl needs zlib; linux is newer, so mod is rebuilt
+    # after it. bash's recipe is the same version: nothing to do.
+    write_recipe(tmp, "openssl", "4.1.0", None, one.format(n="openssl", v="4.1.0"),
+                 extra='[depends]\nbuild = ["zlib"]\n')
+    write_recipe(tmp, "zlib", "1.4", None, one.format(n="zlib", v="1.4"))
+    write_recipe(tmp, "linux", "7.1.4", None, one.format(n="linux", v="7.1.4"))
+    write_recipe(tmp, "bash", "5.3", None, one.format(n="bash", v="5.3"))
+    capsys.readouterr()
+
+    assert lpkg.main(args + ["--json", "upgrade", "--dry-run"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert [(i["name"], i["installed"], i["version"], i["reason"]) for i in plan] == [
+        ("linux", "7.1.2", "7.1.4", "newer recipe"),
+        ("zlib", "1.3.1", "1.4", "newer recipe"),
+        ("mod", "1", "1", "rebuild with linux"),          # after linux
+        ("openssl", "3.6.0", "4.1.0", "newer recipe")]    # after zlib
+    assert not (root / "usr/share/zlib").exists()   # a dry run changes nothing
+
+    assert lpkg.main(args + ["upgrade"]) == 0
+    assert "upgraded 4 packages" in capsys.readouterr().out
+    assert (root / "usr/share/openssl/4.1.0").exists()
+    assert lpkg.main(args + ["--json", "needs-rebuild"]) == 0
+    assert json.loads(capsys.readouterr().out) == []    # mod was built against 7.1.4
+    assert lpkg.main(args + ["upgrade"]) == 0
+    assert capsys.readouterr().out.strip() == "everything is up to date"
+
+
+def test_upgrade_named_packages_and_errors(env, capsys):
+    tmp, root, args = env
+    one = 'install -Dm644 /dev/null "$PKG/usr/share/{n}"'
+    assert lpkg.main(args + ["adopt", "zlib", "1.3.1"]) == 0
+    assert lpkg.main(args + ["adopt", "expat", "2.7.0"]) == 0
+    assert lpkg.main(args + ["adopt", "gawk", "5.3"]) == 0
+    write_recipe(tmp, "zlib", "1.4", None, one.format(n="zlib"))
+    write_recipe(tmp, "expat", "2.11.0", None, "exit 3")
+    capsys.readouterr()
+
+    assert lpkg.main(args + ["upgrade", "zlib"]) == 0
+    assert (root / "usr/share/zlib").exists()
+    assert lpkg.main(args + ["upgrade", "zlib"]) == 0
+    assert "zlib 1.4 is up to date" in capsys.readouterr().err
+    assert lpkg.main(args + ["upgrade", "nope"]) == 1
+    assert "not installed: nope" in capsys.readouterr().err
+    assert lpkg.main(args + ["upgrade", "gawk"]) == 1
+    assert "gawk: no recipe" in capsys.readouterr().err
+    assert lpkg.main(args + ["upgrade", "expat"]) == 1
+    assert "upgrade stopped at expat: build of expat-2.11.0 failed" in capsys.readouterr().err

@@ -469,7 +469,7 @@ def _print(result: dict, out) -> None:
         fix = f" → {m['fixed_in']}" if m.get("fixed_in") else \
             (" → " + " / ".join(m["fixed"])) if m["fixed"] else ""
         what = "affected" if m["status"] == "affected" else "read it"
-        how = f", recipe {m['recipe']}: lpkg install {m['package']}" if m.get("recipe") else ""
+        how = f", recipe {m['recipe']}: sudo lpkg upgrade {m['package']}" if m.get("recipe") else ""
         print(f"{m['id']}  {m['severity']:<8} {m['package']} {m['installed']}{fix}  "
               f"({what}{how})", file=out)
 

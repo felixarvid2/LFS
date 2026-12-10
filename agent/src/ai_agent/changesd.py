@@ -181,6 +181,8 @@ def install(req: dict, pid: int, uid: int, ctx: Context) -> dict:
     argv = ["systemd-run", f"--unit={unit}", "--no-block",
             f"--description=lpkg install {package} for the AI agent: {reason}",
             "--property=Nice=10", "--property=IOSchedulingClass=idle",
+            # The health check right after: which services still run the old files.
+            "--property=OnSuccess=ai-health.service",
             "--setenv=HOME=/root", f"--setenv=PATH={SYSTEM_PATH}",
             f"--setenv=LPKG_RECIPES={cfg.recipes}",
             "--", cfg.lpkg, "install", package]

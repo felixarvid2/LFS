@@ -22,6 +22,8 @@ lpkg remove <namn>             # vägrar om ett annat paket beror på det
 lpkg adopt <namn> <version>    # registrera något du byggt för hand enligt LFS/BLFS
 lpkg list | info <namn> | files <namn> | owner <sökväg>
 lpkg needs-rebuild             # t.ex. nvidia-open efter en ny kernel
+lpkg upgrade [namn …]          # alla installerade paket med nyare recept, se nedan
+lpkg upgrade --dry-run         # visa bara vad som skulle göras
 lpkg --json list               # maskinläsbart, för skript
 lpkg install --no-snapshot …   # utan snapshot först, se nedan
 ```
@@ -37,9 +39,30 @@ Miljövariabler:
 
 `MAKEFLAGS` respekteras. Annars används `-j<antal kärnor>`.
 
+### Uppgradera
+
+`lpkg upgrade` jämför varje installerat paket med receptet. Handbyggda (`adopted`) paket räknas också. Paket med en nyare version i receptet byggs och installeras. Versioner jämförs på siffrorna, så 2.42.4 är nyare än 2.42 och 10.49 är nyare än 10.9.
+
+- Paket som är byggda mot ett av dem (`rebuild_with`, till exempel `nvidia-open` mot `linux`) byggs om efteråt, med samma version.
+- Ordningen följer beroendena: det som ett paket byggs mot eller kör med installeras först. Varje paket byggs mot det som just installerades.
+- lpkg tar en snapshot före den första ändringen. Om ett bygge misslyckas på vägen stannar lpkg där, säger vilka paket som redan bytts ut, och snapshoten tar tillbaka alla.
+- Med namn uppgraderas bara de paketen (och de som byggs om mot dem).
+- Sist, på det riktiga systemet, kör lpkg `ai-restarts`. Det visar vilka program som fortfarande kör de gamla filerna och hur de startas om, se [agent.md](agent.md#omstarter-efter-uppdateringar).
+
+```
+$ sudo lpkg upgrade
+lpkg: upgrading:
+zlib                 1.3.1 → 1.4
+openssl              4.0.1 → 4.1.0
+…
+upgraded 11 packages
+sshd.service: sshd uses /usr/lib/libcrypto.so.4
+    → sudo systemctl restart sshd.service
+```
+
 ### Snapshot före ändringar
 
-Innan `lpkg install` eller `lpkg remove` ändrar `/` tar lpkg en btrfs-snapshot med `ai-snapshot create --by lpkg`:
+Innan `lpkg install`, `lpkg upgrade` eller `lpkg remove` ändrar `/` tar lpkg en btrfs-snapshot med `ai-snapshot create --by lpkg`:
 
 ```
 lpkg: snapshot 20261210-140512 taken; undo with: ai-snapshot rollback 20261210-140512
@@ -134,14 +157,16 @@ LFS-paketen från kapitel 8 är registrerade med `lpkg adopt` och har ingen fill
 ```bash
 cd /usr/src/ai-native-lfs && git pull      # nya recept
 ai-advisories                              # vilka paket som berörs, och receptet som rättar
-sudo lpkg install openssl                  # bygger, tar en snapshot och ersätter den handbyggda versionen
+sudo lpkg upgrade                          # bygger, tar en snapshot och ersätter de handbyggda versionerna
 ```
+
+`sudo lpkg install openssl` gör samma sak för ett enda paket.
 
 - Recepten följer LFS utvecklingsbok (systemd), kapitel 8, med `DESTDIR="$PKG"`. Det är den bok säkerhetsmeddelandena hänvisar till. Shadow byggs som i BLFS, med Linux-PAM.
 - Efter `lpkg install` är paketet inte längre `adopted`. Det har en fillista, och nästa uppdatering tar bort filer som inte finns kvar. `lpkg adopt` vägrar därefter att registrera det som handbyggt igen, och `adopt-lfs.sh` hoppar över paket som redan finns.
 - Filer som bara fanns i den handbyggda versionen ligger kvar, till exempel `/usr/lib/libz.so.1.3.2` eller `/usr/share/doc/openssl-4.0.1`. lpkg vet inte att de finns, och de stör inte.
 - Dina konfigurationsfiler behålls: `/etc/ssl/openssl.cnf`, `/etc/login.defs` och `/etc/default/useradd`. De nya versionerna hamnar bredvid som `*.lpkg-new`.
-- Program som redan kör fortsätter med den gamla versionen tills de startas om. Starta om tjänster som använder biblioteket, eller hela datorn. `dbus-daemon` och `systemd` byter först vid nästa start.
+- Program som redan kör fortsätter med den gamla versionen tills de startas om. `lpkg upgrade` visar efteråt vilka det är, och hälsokollen påminner om dem. `dbus-daemon` byter först vid nästa start.
 - Agenten kan också installera uppdateringen (`install_package` i `changes`-servern), efter din fråga och polkit.
 
 Recepten är provbyggda med lpkg i en container (Ubuntu 24.04, 2026-12-10). Alla elva installerades sedan över en testrot med de handbyggda LFS 13.1-paketen registrerade. Ett program som hade det gamla `libcrypto.so.4` laddat körde vidare under OpenSSL-uppdateringen. `wall` och d-bus hjälpprogram fick rätt grupp, och `/etc/ssl/private` behöll 0700. Efteråt gav säkerhetskollen bara Python-meddelandena.

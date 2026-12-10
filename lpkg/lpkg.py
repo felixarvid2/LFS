@@ -785,6 +785,103 @@ def needs_rebuild(ctx: Context) -> list[dict]:
 
 
 # --------------------------------------------------------------------------
+# Upgrade
+# --------------------------------------------------------------------------
+
+
+def version_key(version: str) -> tuple[int, ...]:
+    """Numbers only, as the agent's health check compares them: "2.42.4" →
+    (2, 42, 4). SQLite's tarball numbering "3530400" is read as 3.53.4."""
+    if re.fullmatch(r"3\d{6}", version):
+        return (3, int(version[1:3]), int(version[3:5]), int(version[5:]))
+    return tuple(int(n) for n in re.findall(r"\d+", version))
+
+
+def _depends_on(recipe: Recipe) -> set[str]:
+    return set(recipe.build_depends) | set(recipe.run_depends) | set(recipe.rebuild_with)
+
+
+def upgrade_plan(ctx: Context, names: list[str] | None = None) -> list[dict]:
+    """Installed packages (hand-built "adopted" ones too) whose recipe has a
+    newer version, then the packages built against one of them (rebuild_with,
+    e.g. nvidia-open against linux), in dependency order."""
+    db = ctx.db()
+    installed = {r["name"]: r for r in db.packages()}
+    unknown = [n for n in names or [] if n not in installed]
+    if unknown:
+        raise LpkgError(f"not installed: {', '.join(unknown)} (lpkg install installs new packages)")
+    plan: dict[str, dict] = {}
+    for name in names or list(installed):
+        try:
+            recipe = load_recipe(name, ctx.recipes)
+        except LpkgError:
+            if names:
+                raise LpkgError(f"{name}: no recipe in {ctx.recipes}") from None
+            continue  # the LFS packages nobody wrote a recipe for
+        old = installed[name]["version"]
+        if version_key(recipe.version) > version_key(old):
+            plan[name] = {"name": name, "installed": old, "version": recipe.version,
+                          "reason": "newer recipe", "recipe": recipe}
+        elif names:
+            log(f"{name} {old} is up to date (recipe {recipe.version})")
+    for name, row in installed.items():
+        built_with = [d for d in json.loads(row["rebuild_with"]) if d in plan]
+        if name in plan or not built_with:
+            continue
+        try:
+            recipe = load_recipe(name, ctx.recipes)
+        except LpkgError:
+            log(f"WARNING: {name} is built against {', '.join(built_with)} but has no recipe: "
+                "rebuild it by hand after the upgrade")
+            continue
+        plan[name] = {"name": name, "installed": row["version"], "version": recipe.version,
+                      "reason": "rebuild with " + ", ".join(built_with), "recipe": recipe}
+
+    # Dependencies first (Kahn's algorithm); a cycle is left in name order.
+    order: list[dict] = []
+    waiting = dict(sorted(plan.items()))
+    while waiting:
+        ready = [n for n, item in waiting.items()
+                 if not (_depends_on(item["recipe"]) & (waiting.keys() - {n}))]
+        for n in ready or list(waiting):
+            order.append(waiting.pop(n))
+    return order
+
+
+def upgrade(ctx: Context, plan: list[dict], snapshot: bool = True) -> list[str]:
+    """Build and install each package of the plan in turn: a dependent is
+    built against what was just installed. One snapshot is taken before the
+    first change; if a later step fails, the ones before it stay installed
+    and the snapshot undoes them all."""
+    done: list[str] = []
+    snapshot_taken = False
+    for item in plan:
+        try:
+            archive = build(ctx, item["recipe"])
+            if not snapshot_taken:
+                snapshot_before(ctx.root, "upgrade " + " ".join(i["name"] for i in plan),
+                                snapshot)
+                snapshot_taken = True
+            install(ctx, archive)
+        except LpkgError as exc:
+            so_far = f"; upgraded before it: {', '.join(done)}" if done else ""
+            raise LpkgError(f"upgrade stopped at {item['name']}: {exc}{so_far}") from exc
+        done.append(item["name"])
+    return done
+
+
+def restart_advice(root: Path, quiet: bool = False) -> None:
+    """After changing the real root: which running programs still use the
+    replaced files (ai-restarts, from the agent)."""
+    tool = shutil.which("ai-restarts")
+    if root.resolve() != Path("/") or tool is None:
+        return
+    out = subprocess.run([tool], capture_output=True, text=True)
+    if out.returncode == 0 and out.stdout.strip():
+        print(out.stdout.rstrip(), file=sys.stderr if quiet else sys.stdout)
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 
@@ -838,6 +935,11 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("owner", help="which package owns a file")
     s.add_argument("path")
     sub.add_parser("needs-rebuild", help="packages built against an older dependency (e.g. kernel modules)")
+    s = sub.add_parser("upgrade", help="rebuild installed packages whose recipe has a newer version")
+    s.add_argument("names", nargs="*", help="only these packages (default: all)")
+    s.add_argument("-n", "--dry-run", action="store_true", help="only show what would be done")
+    s.add_argument("--no-snapshot", action="store_true",
+                   help="do not take a btrfs snapshot of / first")
 
     args = p.parse_args(argv)
     root = Path(args.root)
@@ -902,6 +1004,19 @@ def main(argv: list[str] | None = None) -> int:
             _print(items, args.json, "\n".join(
                 f"{i['package']}: built against {i['dependency']} {i['built_against']}, "
                 f"installed {i['installed']}" for i in items) or "nothing to rebuild")
+        elif args.cmd == "upgrade":
+            plan = upgrade_plan(ctx, args.names)
+            shown = [{k: v for k, v in i.items() if k != "recipe"} for i in plan]
+            text = "\n".join(f"{i['name']:<20} {i['installed']} → {i['version']}"
+                             f"{'' if i['reason'] == 'newer recipe' else '  (' + i['reason'] + ')'}"
+                             for i in shown) or "everything is up to date"
+            if args.dry_run or not plan:
+                _print(shown, args.json, text)
+            else:
+                log("upgrading:\n" + text)
+                upgrade(ctx, plan, not args.no_snapshot)
+                _print(shown, args.json, f"upgraded {len(plan)} package{'s' * (len(plan) > 1)}")
+                restart_advice(root, quiet=args.json)
     except LpkgError as exc:
         log(f"error: {exc}")
         return 1

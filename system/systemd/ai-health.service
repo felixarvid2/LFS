@@ -1,6 +1,9 @@
 [Unit]
 Description=AI agent health check
 Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+# Which services still run replaced files (as root, sandboxed).
+Wants=ai-restarts.service
+After=ai-restarts.service
 
 [Service]
 Type=oneshot

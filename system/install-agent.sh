@@ -91,6 +91,9 @@ echo "==> health check: ai-health, hourly timer, notifications in the desktop"
 ln -sf "$venv/bin/ai-health" /usr/bin/ai-health
 install -Dm644 "$sys/systemd/ai-health.service" /usr/lib/systemd/system/ai-health.service
 install -Dm644 "$sys/systemd/ai-health.timer" /usr/lib/systemd/system/ai-health.timer
+# Runs before every check: which services still run files an update replaced.
+ln -sf "$venv/bin/ai-restarts" /usr/bin/ai-restarts
+install -Dm644 "$sys/systemd/ai-restarts.service" /usr/lib/systemd/system/ai-restarts.service
 install -Dm644 "$sys/systemd/user/ai-health-notify.path" /usr/lib/systemd/user/ai-health-notify.path
 install -Dm644 "$sys/systemd/user/ai-health-notify.service" \
     /usr/lib/systemd/user/ai-health-notify.service

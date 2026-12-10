@@ -20,6 +20,7 @@
 | Snapshots för dig | `ai-snapshot` (`snapshot_cli.py`) | Lista, jämföra, skapa, ta bort och rulla tillbaka |
 | Hälsokollen | `ai-health` (`health.py`), `ai-health.timer`, `ai-health-notify` | Letar efter problem varje timme utan att fråga modellen och säger till med en notis |
 | Säkerhetsmeddelanden | `ai-advisories` (`advisories.py`), `ai-advisories.timer` | Hämtar LFS/BLFS:s säkerhetsmeddelanden varje dag och jämför dem med de installerade paketen |
+| Omstarter | `ai-restarts` (`restarts.py`), `ai-restarts.service` | Hittar tjänster och sessioner som fortfarande kör filer som en uppdatering har ersatt |
 | Lokal modell | `ai-local` (`local.py`), `ai-llm.service`, `llama-server` (`recipes/llama-cpp`) | Reserven när nätet ligger nere: en modell på RTX 5060 som agenten byter till med `sudo ai-local on` |
 | Stående godkännanden | `ai-approvals` (`approvals.py`) | Vilka verktyg goose kör utan att fråga, eller aldrig kör |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
@@ -142,6 +143,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Batteri | Det rymmer under 70 % av ursprunglig kapacitet | info |
 | Nya konfigurationer | `install-agent.sh` lämnade `agent.toml.new` eller goose `config.yaml.new` | info |
 | Säkerhet | Installerade paket som LFS och BLFS säkerhetsmeddelanden gäller, ett fynd per paket (se [Säkerhetsmeddelanden](#säkerhetsmeddelanden)) | problem, varning eller info |
+| Omstarter | Tjänster som fortfarande kör ersatta filer efter en uppdatering. Ett fynd för tjänsterna, ett för sessionen eller datorn (se [Omstarter efter uppdateringar](#omstarter-efter-uppdateringar)) | varning eller info |
 
 Rapporten hamnar i `/var/lib/ai-health/report.json`. Allt i den har gått genom maskeringen, och den är läsbar för alla så att din session kan läsa den.
 
@@ -173,7 +175,7 @@ Ett LFS-system har ingen distribution som skickar ut säkerhetsuppdateringar. I 
   - **check:** ingen jämförbar version står i texten, eller rättelsen är en patch för den installerade versionen, som glibc:s "upstream fixes". För paket från lpkg-recept visas det bara om paketet installerades före meddelandet. För handbyggda paket (`lpkg adopt`) visas det alltid, eftersom datumet för registreringen inte säger när paketet byggdes. Läs meddelandet, och kvittera det när du har åtgärdat det: `sudo ai-advisories ack sa-13.1-101 patchen inlagd`. Kvitteringarna står i `/etc/ai/advisories-acknowledged`, som agenten inte kan ändra.
 - **Hälsokollen** gör ett fynd per paket. Är något meddelande Critical eller High blir fyndet ett problem, annars en varning. *Ask the agent* frågar om du är drabbad och hur du uppdaterar. Ett nytt meddelande för samma paket ger en ny notis. Har hämtningen inte lyckats på tre dagar blir det en varning.
 - **Agenten** läser matchningarna och hela texten med CVE-numren via `security_advisories` i `packages`-servern.
-- **Uppdatera:** finns ett nyare recept med rättelsen står det i fyndet, till exempel "Update: lpkg install openssl (4.1.0)". Då frågar *Ask the agent* om agenten ska installera den nu. Recept finns för de LFS-paket som berördes i december 2026, se [lpkg.md](lpkg.md#säkerhetsuppdateringar-av-lfs-paket). Bygger du i stället ett paket för hand enligt den nya boken, registrera den nya versionen med `lpkg adopt namn version`. Annars fortsätter fyndet att synas.
+- **Uppdatera:** finns ett nyare recept med rättelsen står det i fyndet, till exempel "Update: sudo lpkg upgrade openssl (4.1.0)". Då frågar *Ask the agent* om agenten ska installera den nu. `sudo lpkg upgrade` utan namn uppdaterar alla paket med nyare recept. Recept finns för de LFS-paket som berördes i december 2026, se [lpkg.md](lpkg.md#säkerhetsuppdateringar-av-lfs-paket). Bygger du i stället ett paket för hand enligt den nya boken, registrera den nya versionen med `lpkg adopt namn version`. Annars fortsätter fyndet att synas.
 - **Namn:** meddelandenas paketnamn jämförs utan skiftläge och skiljetecken, så `dbus` hittar `d-bus`. Namn som skiljer sig mer står i `ALIASES` i `advisories.py`, till exempel `linux-kernel` → `linux`.
 
 ```bash
@@ -181,6 +183,33 @@ ai-advisories                         # meddelanden som gäller installerade pak
 ai-advisories show sa-13.1-046        # hela texten
 sudo ai-advisories ack sa-13.1-101 patchen inlagd   # åtgärdat: visa det inte mer
 sudo systemctl start ai-advisories    # hämta nu (startar sedan hälsokollen)
+```
+
+## Omstarter efter uppdateringar
+
+lpkg ersätter en fil genom att döpa om den nya versionen över den gamla. Ett program som redan kör behåller den gamla: den syns som `(deleted)` i `/proc/PID/maps`. Tills programmet startas om har det kvar felet som uppdateringen rättade.
+
+- **`ai-restarts.service`** kör `ai-restarts --save` före varje hälsokoll. Den kör som root, eftersom bara root kan läsa andra användares `/proc/PID/maps`. Den har ingen annan behörighet än `CAP_SYS_PTRACE`, inget nätverk, och skriver bara `/run/ai-restarts/report.json`.
+- **Vad som räknas:** program och bibliotek under `/usr`, `/opt`, `/lib` och `/bin` som har tagits bort eller ersatts. Filer i `/tmp`, `/dev/shm` och `memfd:` tas bort med flit och räknas inte.
+- **Grupperat per systemd-enhet**, med vad som ska göras:
+
+  | Vad | Gör så här |
+  |---|---|
+  | Systemtjänst som agenten får starta om | Agenten frågar om den ska starta om den (`restart_service` i `actions`) |
+  | Systemtjänst på agentens spärrlista, till exempel `sshd` | `sudo systemctl restart sshd.service` |
+  | En tjänst i din session, till exempel `pipewire` | `systemctl --user restart pipewire.service` |
+  | Program i inloggningen (skrivbordet, en terminal över ssh) | Logga ut och in |
+  | systemd själv (PID 1) | `sudo systemctl daemon-reexec` |
+  | D-Bus, logind, inloggningsskärmen, journald | Starta om datorn |
+
+- **Hälsokollen** gör en varning för tjänsterna och ett fynd för sessionen. Det senare är en varning om datorn behöver startas om, annars info. En rapport äldre än tre timmar räknas inte.
+- **Efter agentens paketinstallationer** körs hälsokollen direkt (`OnSuccess=ai-health.service` på installationsjobbet), så fyndet syns genast.
+- **`lpkg upgrade`** kör `ai-restarts` sist och skriver ut resultatet.
+
+```bash
+sudo ai-restarts           # vad som behöver startas om, för alla processer
+ai-restarts                # bara dina egna processer
+ai-restarts --json
 ```
 
 ## Lokal modell

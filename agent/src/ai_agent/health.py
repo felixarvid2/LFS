@@ -39,7 +39,7 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from . import advisories, snapshot
+from . import advisories, restarts as _restarts, snapshot
 from .config import DEFAULT_CONFIG_PATH, ConfigError, load_config
 from .launcher_plugin import terminal_command
 from .redact import redact
@@ -356,7 +356,7 @@ def security(store: Path | None = None, db: Path | None = None,
             detail = (f"{ids}. The fix is a patch, a setting or a version the advisory does "
                       f"not name for this one. Dealt with it? sudo ai-advisories ack ID")
         if recipe:
-            detail += f" Update: lpkg install {package} ({recipe})."
+            detail += f" Update: sudo lpkg upgrade {package} ({recipe})."
             ask = (f"LFS security advisories {', '.join(m['id'] for m in ms)} concern {package} "
                    f"{installed}, and the recipe has {recipe}. Should I update it now?")
         else:
@@ -368,11 +368,53 @@ def security(store: Path | None = None, db: Path | None = None,
     return out
 
 
+def restarts(path: Path | None = None, now: _dt.datetime | None = None) -> list[dict]:
+    """Services and sessions that still run files an update replaced
+    (ai-restarts.service, run before every check). A report older than
+    STALE_HOURS says nothing about now and is left out."""
+    data = _restarts.load(path)
+    if not data or (age_hours(data, now) or 0) > STALE_HOURS:
+        return []
+    units = data.get("units", [])
+    out = []
+    services = [e for e in units if e.get("action") in ("restart", "sudo")]
+    if services:
+        names = sorted(e["unit"] for e in services)
+        mine = [e["unit"] for e in services if e["action"] == "restart"]
+        theirs = [e["unit"] for e in services if e["action"] == "sudo"]
+        detail = "; ".join(f"{e['unit']} uses {', '.join(e['files'][:2])}" for e in services)
+        if theirs:
+            detail += f". Only you may restart {', '.join(theirs)}: sudo systemctl restart UNIT."
+        out.append(finding(
+            "restart:" + ",".join(names), "warning",
+            f"{len(names)} service{'s' if len(names) > 1 else ''} still run{'' if len(names) > 1 else 's'} "
+            "replaced files",
+            detail,
+            f"After an update {', '.join(names)} still run the old files. "
+            + (f"Should I restart {', '.join(mine)}?" if mine else "How do I restart them?")))
+    other = [e for e in units if e.get("action") not in ("restart", "sudo")]
+    if other:
+        actions = {e["action"] for e in other}
+        severity = "warning" if actions & {"reboot", "reexec"} else "info"
+        how, title = (("restart the computer", "Restart the computer to finish the update")
+                      if "reboot" in actions else
+                      ("sudo systemctl daemon-reexec", "systemd runs replaced files")
+                      if "reexec" in actions else
+                      ("log out and in again", "Log out and in to finish the update"))
+        programs = sorted({p for e in other for p in e.get("programs", [])})
+        out.append(finding(
+            "restart-session:" + ",".join(sorted(e["unit"] for e in other)), severity, title,
+            f"{', '.join(programs)} still run files an update replaced: {how}.",
+            "Which programs still run replaced files after the update, and what is "
+            "the least disruptive way to restart them?"))
+    return out
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
     "battery": battery, "new_configs": new_configs, "local_model": local_model,
-    "security": security,
+    "security": security, "restarts": restarts,
 }
 
 

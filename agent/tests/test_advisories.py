@@ -254,7 +254,7 @@ def test_health_finding_offers_the_recipe(tmp_path, monkeypatch, db):
     (recipes / "openssl/recipe.toml").write_text('[package]\nname = "openssl"\nversion = "4.1.0"\n')
     found = by_id(health.security(store, now=NOW, recipes=recipes))
     openssl = found["advisory:openssl:sa-13.1-021,sa-13.1-046"]
-    assert openssl["detail"].endswith("Update: lpkg install openssl (4.1.0).")
+    assert openssl["detail"].endswith("Update: sudo lpkg upgrade openssl (4.1.0).")
     assert "the recipe has 4.1.0. Should I update it now?" in openssl["ask"]
     assert "Update:" not in found["advisory:glibc:sa-13.1-101"]["detail"]
 
