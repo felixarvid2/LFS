@@ -1,0 +1,215 @@
+"""MCP server: read-only view of the packages lpkg manages.
+
+Reads lpkg's SQLite database directly, opened read-only (the agent's sandbox
+makes the file system read-only anyway, and `lpkg` itself would try to
+create its tables). Recipes are read to tell which installed packages have a
+newer recipe. Nothing here installs, removes or builds; that will be a
+separate server behind polkit.
+
+Run as a stdio MCP server:  ai-mcp-packages
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import hashlib
+import json
+import logging
+import os
+import sqlite3
+import tomllib
+from pathlib import Path
+
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+
+from .config import ConfigError, load_config
+from .mcp_common import READ_ONLY, audit, setup_logging
+
+DEFAULT_DB = "/var/lib/lpkg/db.sqlite"
+DEFAULT_RECIPES = "/usr/src/ai-native-lfs/recipes"
+MAX_FILES = 500
+MAX_VERIFY_FILES = 5000
+
+log = logging.getLogger("ai-mcp-packages")
+
+server = MCPServer(
+    "packages",
+    instructions=(
+        "Read-only view of the software installed with lpkg, the system's "
+        "package manager: installed packages and versions, which package owns "
+        "a file, files changed since installation, packages that need a rebuild "
+        "(e.g. kernel modules after a kernel update) and newer recipes. Packages "
+        "built by hand from the LFS/BLFS books are listed as 'adopted' and have "
+        "no file list. It cannot install or remove anything."),
+)
+
+
+def _db_path() -> Path:
+    return Path(os.environ.get("LPKG_DB", DEFAULT_DB))
+
+
+def _recipes_dir() -> Path:
+    return Path(os.environ.get("LPKG_RECIPES", DEFAULT_RECIPES))
+
+
+def _connect() -> sqlite3.Connection:
+    path = _db_path()
+    if not path.is_file():
+        raise ToolError(f"no lpkg database at {path}: lpkg has not installed anything yet")
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _query(sql: str, params: tuple = ()) -> list[sqlite3.Row]:
+    conn = _connect()
+    try:
+        return conn.execute(sql, params).fetchall()
+    except sqlite3.Error as exc:
+        raise ToolError(f"cannot read the lpkg database: {exc}") from exc
+    finally:
+        conn.close()
+
+
+def _package(name: str) -> sqlite3.Row:
+    rows = _query("SELECT * FROM packages WHERE name = ?", (name,))
+    if not rows:
+        raise ToolError(f"{name} is not installed (see list_packages)")
+    return rows[0]
+
+
+def _never_read() -> list[str]:
+    try:
+        return load_config().privacy.never_read
+    except ConfigError:
+        return []
+
+
+@server.tool(annotations=READ_ONLY)
+def list_packages(pattern: str | None = None) -> list[dict]:
+    """Installed packages with version. `pattern` filters names with shell
+    wildcards, e.g. "cosmic-*" or "*nvidia*"."""
+    audit(log, "list_packages", pattern=pattern)
+    rows = _query("SELECT name, version, adopted, installed_at FROM packages ORDER BY name")
+    return [{"name": r["name"], "version": r["version"], "adopted": bool(r["adopted"]),
+             "installed_at": r["installed_at"]}
+            for r in rows if pattern is None or fnmatch.fnmatch(r["name"], pattern)]
+
+
+@server.tool(annotations=READ_ONLY)
+def package_info(name: str) -> dict:
+    """Version, description, dependencies and file count of an installed package."""
+    audit(log, "package_info", name=name)
+    r = _package(name)
+    files = _query("SELECT count(*) AS n FROM files WHERE package = ?", (name,))[0]["n"]
+    return {"name": r["name"], "version": r["version"], "description": r["description"],
+            "installed_at": r["installed_at"], "adopted": bool(r["adopted"]),
+            "run_depends": json.loads(r["run_depends"]),
+            "built_against": json.loads(r["rebuild_with"]), "file_count": files}
+
+
+@server.tool(annotations=READ_ONLY)
+def package_files(name: str, limit: int = 100) -> dict:
+    """Files installed by a package (at most `limit`, max 500)."""
+    audit(log, "package_files", name=name, limit=limit)
+    _package(name)
+    limit = max(1, min(limit, MAX_FILES))
+    rows = _query("SELECT path, is_config FROM files WHERE package = ? ORDER BY path", (name,))
+    return {"total": len(rows), "files": [
+        "/" + r["path"] + (" (config)" if r["is_config"] else "") for r in rows[:limit]]}
+
+
+@server.tool(annotations=READ_ONLY)
+def file_owner(path: str) -> dict:
+    """Which lpkg package installed a file, e.g. /usr/bin/goose."""
+    audit(log, "file_owner", path=path)
+    relpath = os.path.normpath(path).lstrip("/")
+    rows = _query("SELECT package FROM files WHERE path = ?", (relpath,))
+    return {"path": "/" + relpath, "package": rows[0]["package"] if rows else None}
+
+
+def _sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+@server.tool(annotations=READ_ONLY)
+def verify_package(name: str) -> dict:
+    """Compare a package's files with the checksums recorded at installation:
+    files that are missing or changed. Configuration files are expected to
+    change and are reported separately. Only checksums are compared; no file
+    content is returned."""
+    audit(log, "verify_package", name=name)
+    _package(name)
+    rows = _query("SELECT path, sha256, is_config FROM files WHERE package = ? ORDER BY path",
+                  (name,))
+    protected = _never_read()
+    result = {"checked": 0, "missing": [], "changed": [], "changed_config": [],
+              "not_checked": []}
+    for r in rows[:MAX_VERIFY_FILES]:
+        path = "/" + r["path"]
+        if r["sha256"] is None:  # directories, symlinks
+            continue
+        if any(fnmatch.fnmatch(path, p) or fnmatch.fnmatch(path, p.rstrip("/") + "/*")
+               for p in protected):
+            result["not_checked"].append(path)
+            continue
+        try:
+            digest = _sha256(path)
+        except FileNotFoundError:
+            result["missing"].append(path)
+            continue
+        except OSError:
+            result["not_checked"].append(path)
+            continue
+        result["checked"] += 1
+        if digest != r["sha256"]:
+            result["changed_config" if r["is_config"] else "changed"].append(path)
+    if len(rows) > MAX_VERIFY_FILES:
+        result["truncated_at"] = MAX_VERIFY_FILES
+    return result
+
+
+@server.tool(annotations=READ_ONLY)
+def needs_rebuild() -> list[dict]:
+    """Packages built against another version of a dependency than the one
+    installed now, e.g. nvidia-open after a kernel update. Same as
+    `lpkg needs-rebuild`."""
+    audit(log, "needs_rebuild")
+    rows = _query("SELECT name, version, rebuild_with FROM packages ORDER BY name")
+    installed = {r["name"]: r["version"] for r in rows}
+    return [{"package": r["name"], "dependency": dep, "built_against": built,
+             "installed": installed.get(dep)}
+            for r in rows for dep, built in json.loads(r["rebuild_with"]).items()
+            if installed.get(dep) != built]
+
+
+@server.tool(annotations=READ_ONLY)
+def available_updates() -> list[dict]:
+    """Installed packages whose recipe has another version than the installed
+    one (the recipes in /usr/src/ai-native-lfs/recipes, updated with git pull)."""
+    audit(log, "available_updates")
+    rows = _query("SELECT name, version FROM packages WHERE adopted = 0 ORDER BY name")
+    out = []
+    for r in rows:
+        recipe = _recipes_dir() / r["name"] / "recipe.toml"
+        try:
+            version = tomllib.loads(recipe.read_text())["package"]["version"]
+        except (OSError, tomllib.TOMLDecodeError, KeyError):
+            continue
+        if version != r["version"]:
+            out.append({"package": r["name"], "installed": r["version"], "recipe": version})
+    return out
+
+
+def main() -> None:
+    setup_logging("ai-mcp-packages")
+    server.run()
+
+
+if __name__ == "__main__":
+    main()

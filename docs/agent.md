@@ -8,6 +8,7 @@
 | Starter | `ai-goose-start` (`agent/src/ai_agent/goose_launcher.py`) | Läser `/etc/ai/agent.toml` och hemligheterna och startar `goose serve` |
 | Tjänst | `ai-goose.service` | Kör som användaren `ai` i en hårt låst systemd-sandlåda |
 | Verktyg | `ai-mcp-systemd` (`agent/src/ai_agent/mcp_systemd.py`) | Läser units, status, journal och boot-tider. Ändrar ingenting |
+| Verktyg | `ai-mcp-packages` (`agent/src/ai_agent/mcp_packages.py`) | Läser lpkg:s paketdatabas och recepten. Ändrar ingenting |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
 | Konfiguration | `/etc/ai/agent.toml` | Leverantör, modell, goose-läge och sekretessregler |
 | Klient | `ai` (`agent/src/ai_agent/cli.py`) | Frågar agenten från en terminal via ACP och frågar dig innan verktyg körs |
@@ -124,6 +125,22 @@ Riskklasser:
 
 Den kan testas fristående, till exempel med `npx @modelcontextprotocol/inspector /opt/ai/venv/bin/ai-mcp-systemd`.
 
+## MCP-servern `packages`
+
+| Verktyg | Beskrivning |
+|---|---|
+| `list_packages` | Installerade paket och versioner, filtrera med jokertecken (`cosmic-*`) |
+| `package_info` | Version, beskrivning, beroenden och antal filer |
+| `package_files` | Paketets filer (högst 500) |
+| `file_owner` | Vilket paket som installerade en fil |
+| `verify_package` | Jämför filerna med kontrollsummorna från installationen: saknade och ändrade filer, konfigurationsfiler för sig. Returnerar aldrig filinnehåll, och hoppar över sökvägar i `never_read` |
+| `needs_rebuild` | Paket byggda mot en annan version av ett beroende, till exempel `nvidia-open` efter en kerneluppdatering |
+| `available_updates` | Installerade paket vars recept har en annan version (efter `git pull` i `/usr/src/ai-native-lfs`) |
+
+Servern läser `/var/lib/lpkg/db.sqlite` direkt i läsläge, eftersom sandlådan gör filsystemet skrivskyddat och `lpkg` självt skapar sina tabeller vid start. Paket som byggts för hand och registrerats med `lpkg adopt` syns, men har ingen fillista.
+
+**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnittet `packages` därifrån för hand.
+
 ## Verifierat mot goose 1.62.0
 
 Provkört 2026-12-09 på laptopen (Pop!_OS): den officiella binären startades som en systemd-enhet genom `ai-goose-start`, med en låtsasmodell (OpenAI-kompatibel) som begär verktyget `system_state` och en ACP-klient över WebSocket. Sandlådan i `ai-goose.service` ingick inte i provet, se sist.
@@ -176,6 +193,7 @@ Provkört 2026-12-10 i en container. Där kördes goose 1.62.0 (`portable-defaul
 - Utan terminal nekades anropet utan fråga, och modellen fick veta det.
 - Fel hemlighet gav HTTP 401.
 - Fake-servern i `agent/tests/test_acp_cli.py` efterliknar det här flödet.
+- Med `packages` tillagd erbjöds modellen båda servrarnas verktyg (`packages__list_packages` med flera). I läget `smart_approve` kördes `list_packages` utan fråga och modellen fick paketlistan från en riktig lpkg-databas.
 
 `goose serve` kräver att sessionens katalog (`/var/lib/ai`) finns. Annars svarar den `Invalid params: invalid directory path`.
 

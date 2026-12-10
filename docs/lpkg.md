@@ -20,7 +20,7 @@ lpkg remove <namn>             # vägrar om ett annat paket beror på det
 lpkg adopt <namn> <version>    # registrera något du byggt för hand enligt LFS/BLFS
 lpkg list | info <namn> | files <namn> | owner <sökväg>
 lpkg needs-rebuild             # t.ex. nvidia-open efter en ny kernel
-lpkg --json list               # maskinläsbart, för agentens framtida MCP-server "packages"
+lpkg --json list               # maskinläsbart, för skript
 ```
 
 Miljövariabler:

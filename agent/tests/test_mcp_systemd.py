@@ -134,3 +134,13 @@ def test_logging_falls_back_to_stderr_without_a_socket(tmp_path):
         assert [type(h) for h in root.handlers] == [logging.StreamHandler]
     finally:
         root.handlers[:], root.level = saved[0], saved[1]
+
+
+def test_system_state(fake_run):
+    calls, outputs = fake_run
+    outputs["is-system-running"] = "degraded\n"
+    outputs["--failed"] = "● a.service loaded failed failed A\n"
+    state = ms.system_state()
+    assert state["system_state"] == "degraded"
+    assert state["failed_units"] == 1
+    assert state["kernel"]

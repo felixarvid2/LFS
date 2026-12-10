@@ -130,9 +130,10 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
 Klart:
 
 - `ai` i terminalen och `ai <fråga>` i COSMIC:s launcher. Båda installeras av `install-agent.sh`. Lägg till din användare med `usermod -aG ai-users <användare>`, se [agent.md](agent.md#fråga-agenten-ai-och-launchern).
+- MCP-servern `packages`: agenten kan se installerade paket, ändrade filer, paket som behöver byggas om och nya recept, se [agent.md](agent.md#mcp-servern-packages).
 
 Kommande:
 
 - Applet i COSMIC-panelen med chatt och status, som pratar med `goose serve` via ACP
 - Notiser med knapparna Godkänn och Neka
-- Fler MCP-servrar: `network` (NetworkManager), `packages` (`lpkg --json`), `hardware`, `snapshot` (btrfs), samt skrivande verktyg bakom polkit
+- Fler MCP-servrar: `network` (NetworkManager), `hardware`, `snapshot` (btrfs), samt skrivande verktyg bakom polkit

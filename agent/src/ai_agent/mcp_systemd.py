@@ -15,17 +15,15 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import logging
-import logging.handlers
 import os
 import re
 import subprocess
-import sys
 from typing import Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import ToolAnnotations
 
+from .mcp_common import READ_ONLY, audit, setup_logging
 from .redact import redact
 
 TIMEOUT_SECONDS = 20
@@ -56,13 +54,9 @@ log = logging.getLogger("ai-mcp-systemd")
 
 
 def _audit(tool: str, **args) -> None:
-    """Record every tool call (journal and stderr, see _setup_logging)."""
-    shown = {k: v for k, v in args.items() if v not in (None, False)}
-    log.info("tool=%s args=%s", tool, json.dumps(shown, default=str))
+    """Record every tool call (journal and stderr, see mcp_common.setup_logging)."""
+    audit(log, tool, **args)
 
-
-READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False,
-                            idempotentHint=True, openWorldHint=False)
 
 server = MCPServer(
     "systemd",
@@ -256,23 +250,7 @@ def system_state() -> dict:
 
 
 def _setup_logging(syslog_socket: str = "/dev/log") -> None:
-    """Send the audit lines to stderr and, when available, to the journal.
-
-    goose (verified with 1.62.0) reads an MCP server's stderr into memory and
-    only shows it if the server dies, so stderr alone never reaches the
-    journal. Lines written to the syslog socket do: journald files them under
-    the unit the process runs in (`journalctl -u ai-goose`).
-    """
-    fmt = logging.Formatter("ai-mcp-systemd: %(message)s")
-    handlers: list[logging.Handler] = [logging.StreamHandler(sys.stderr)]
-    if os.path.exists(syslog_socket):  # absent in containers: stderr only
-        try:
-            handlers.append(logging.handlers.SysLogHandler(address=syslog_socket))
-        except OSError:
-            pass
-    for handler in handlers:
-        handler.setFormatter(fmt)
-    logging.basicConfig(level=logging.INFO, handlers=handlers, force=True)
+    setup_logging("ai-mcp-systemd", syslog_socket)
 
 
 def main() -> None:

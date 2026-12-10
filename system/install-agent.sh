@@ -35,6 +35,10 @@ fi
 install -d -m 0700 -o ai -g ai /var/lib/ai /var/lib/ai/.config /var/lib/ai/.config/goose
 if [ ! -e /var/lib/ai/.config/goose/config.yaml ]; then
     install -m 0600 -o ai -g ai "$sys/goose/config.yaml" /var/lib/ai/.config/goose/config.yaml
+elif ! cmp -s "$sys/goose/config.yaml" /var/lib/ai/.config/goose/config.yaml; then
+    install -m 0600 -o ai -g ai "$sys/goose/config.yaml" /var/lib/ai/.config/goose/config.yaml.new
+    echo "    goose config.yaml differs from the repo's; new version in config.yaml.new"
+    echo "    (goose also writes to this file, so merge by hand: diff the two)"
 fi
 install -m 0755 "$sys/bin/ai-set-key" /usr/bin/ai-set-key
 

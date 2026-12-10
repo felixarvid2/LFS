@@ -11,7 +11,7 @@ Agenten ska kunna felsöka, konfigurera och administrera datorn, men **aldrig sj
 │ Harness      goose serve (ACP på 127.0.0.1:3284)             │
 │              Provider: Anthropic | OpenAI-kompatibel | lokal │
 ├──────────────────────────────────────────────────────────────┤
-│ Verktyg      MCP-servrar: systemd ✓ · network · packages ·   │
+│ Verktyg      MCP-servrar: systemd ✓ · packages ✓ · network · │
 │              hardware · snapshot (kommande)                  │
 ├──────────────────────────────────────────────────────────────┤
 │ Säkerhet     systemd-sandlåda · polkit · maskering av        │
@@ -69,4 +69,4 @@ Se [agent.md](agent.md#säkerhetsmodell).
 
 ## Pakethantering
 
-Agenten "hanterar program" via `lpkg`. Den kommande MCP-servern `packages` läser `lpkg --json`, och installationer går via polkit med en snapshot först. Se [lpkg.md](lpkg.md).
+Agenten "hanterar program" via `lpkg`. MCP-servern `packages` läser lpkg:s databas i läsläge (installerade paket, ändrade filer, paket som behöver byggas om, nya recept). Installationer ska gå via en separat server bakom polkit, med en snapshot först. Se [lpkg.md](lpkg.md).
