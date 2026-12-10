@@ -144,6 +144,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Batteri | Det rymmer under 70 % av ursprunglig kapacitet | info |
 | Nya konfigurationer | `install-agent.sh` lämnade `agent.toml.new` eller goose `config.yaml.new` | info |
 | Säkerhet | Installerade paket som LFS och BLFS säkerhetsmeddelanden gäller, ett fynd per paket (se [Säkerhetsmeddelanden](#säkerhetsmeddelanden)) | problem, varning eller info |
+| Brandvägg | nftables är installerat men `nftables.service` körs inte. Ett fel i regelfilerna syns som en trasig unit | varning |
 | Säkerhetskopior | Ingen snapshot av `/home` på tre timmar är en varning. Ingen säkerhetskopia ännu, eller en okrypterad disk, är info. En säkerhetskopia äldre än en vecka är en varning, och påminnelsen kommer igen varje vecka | varning eller info |
 | Omstarter | Tjänster som fortfarande kör ersatta filer efter en uppdatering. Ett fynd för tjänsterna, ett för sessionen eller datorn (se [Omstarter efter uppdateringar](#omstarter-efter-uppdateringar)) | varning eller info |
 
@@ -336,6 +337,7 @@ Servern läser `/var/lib/lpkg/db.sqlite` direkt i läsläge, eftersom sandlådan
 | `connections` | Sparade anslutningar: typ, enhet, automatisk anslutning, aktiv |
 | `connection_details` | En sparad anslutning: IP-metod, DNS, wifi-nät och säkerhetstyp |
 | `wifi_networks` | Näten från senaste skanningen (ingen ny skanning): det anslutna med namn, övriga bara med signal, kanal och säkerhet |
+| `firewall` | Brandväggen: om `nftables.service` är igång, regelfilerna, öppnade portar och varje lyssnande port med vem som når den, se [brandvagg.md](brandvagg.md#agenten) |
 
 Integritet:
 - `nmcli` körs aldrig med `--show-secrets`.

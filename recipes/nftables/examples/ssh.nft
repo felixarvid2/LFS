@@ -1,0 +1,3 @@
+# SSH into this computer. Copy to /etc/nftables.d/ and reload:
+#   sudo cp ssh.nft /etc/nftables.d/ && sudo systemctl reload nftables
+tcp dport 22 accept

@@ -1,0 +1,21 @@
+#!/usr/sbin/nft -f
+# Loaded by nftables.service when /etc/nftables.conf has an error, so that a
+# mistake closes the computer instead of opening it. Only answers to
+# connections this computer made get in. The unit is then "failed": see
+# journalctl -u nftables, fix the file and run sudo systemctl restart nftables.
+
+flush ruleset
+
+table inet filter {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        ct state established,related accept
+        iif lo accept
+        icmpv6 type { packet-too-big, nd-router-advert, nd-neighbor-solicit,
+                      nd-neighbor-advert } accept
+        ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept
+    }
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+}

@@ -58,6 +58,8 @@ var AI_PROTECTED_FILES = [
     "/etc/ld.so.conf.d/**",
     "/etc/fstab",
     "/etc/crypttab",
+    "/etc/nftables.conf",
+    "/etc/nftables.d/**",
     "/etc/default/**",
     "/etc/kernel/**",
     "/etc/greetd/**",

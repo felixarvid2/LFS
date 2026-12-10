@@ -1,0 +1,24 @@
+[Unit]
+Description=Firewall (nftables)
+Documentation=man:nft(8) file:///usr/share/doc/ai-native-lfs/brandvagg.md
+# Before any network interface comes up.
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# A broken /etc/nftables.conf loads the closed fallback ruleset, and the
+# unit fails, so that the health check says so.
+ExecStart=/bin/sh -c 'nft -f /etc/nftables.conf || { nft -f /usr/share/nftables/fallback.nft; exit 1; }'
+# The file starts with "flush ruleset": a reload replaces the rules in one
+# transaction, and a broken file leaves the old rules in place.
+ExecReload=/usr/sbin/nft -f /etc/nftables.conf
+ExecStop=/usr/sbin/nft flush ruleset
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=sysinit.target

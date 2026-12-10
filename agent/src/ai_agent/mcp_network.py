@@ -8,7 +8,8 @@ they identify the machine and are rarely needed for a diagnosis. Neighbouring
 wifi networks are listed without their names.
 
 Changing anything (connecting, editing a connection) belongs in a separate
-server behind polkit.
+server behind polkit. The firewall tool reads the nftables rule files and
+the listening ports (firewall.py); the firewall itself is the user's.
 
 Run as a stdio MCP server:  ai-mcp-network
 """
@@ -22,6 +23,7 @@ import subprocess
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
+from . import firewall as _firewall
 from .mcp_common import READ_ONLY, audit, setup_logging
 from .redact import redact
 
@@ -57,7 +59,10 @@ server = MCPServer(
         "network devices (wifi, ethernet, ...), their IP configuration and "
         "DNS, saved connections and visible wifi networks. Use it to diagnose "
         "network problems. It cannot connect or change anything, never shows "
-        "wifi passwords, and shows neighbouring wifi networks without names."),
+        "wifi passwords, and shows neighbouring wifi networks without names. "
+        "firewall shows whether the firewall is on, its rule files, and which "
+        "listening ports the network can reach. Opening a port is the user's: "
+        "suggest a file in /etc/nftables.d/ and `sudo systemctl reload nftables`."),
 )
 
 
@@ -189,6 +194,41 @@ def wifi_networks() -> dict:
         r.pop("in_use", None)
     return {"connected": connected[0] if connected else None,
             "others": others[:MAX_WIFI], "others_total": len(others)}
+
+
+def firewall_state() -> str:
+    """nftables.service: active, inactive, failed (a broken rule file: the
+    closed fallback is loaded) or "not installed"."""
+    if not _firewall.installed():
+        return "not installed"
+    try:
+        proc = subprocess.run(["systemctl", "is-active", "nftables.service"],
+                              capture_output=True, text=True, timeout=TIMEOUT_SECONDS,
+                              env={"PATH": "/usr/bin:/usr/sbin:/bin:/sbin", "LC_ALL": "C.UTF-8"})
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    return proc.stdout.strip() or "unknown"
+
+
+@server.tool(annotations=READ_ONLY)
+def firewall() -> dict:
+    """The nftables firewall: whether nftables.service is active, the rule
+    files (/etc/nftables.conf and /etc/nftables.d/*.nft), the ports they
+    open, and every listening port with who can reach it (this computer
+    only, the network, or blocked). Program names are not visible."""
+    audit(log, "firewall")
+    state = firewall_state()
+    files = _firewall.rule_files() if state != "not installed" else {}
+    opened = _firewall.openings(files)
+    return {"service": state,
+            "note": {"failed": "the rule files have an error: the closed fallback "
+                               "ruleset is loaded (journalctl -u nftables)",
+                     "inactive": "the firewall is off: nothing is filtered",
+                     "not installed": "lpkg install nftables"}.get(state, ""),
+            "files": files,
+            "openings": opened,
+            "listening": _firewall.reachability(_firewall.listening(), opened,
+                                                state in ("active", "failed"))}
 
 
 def main() -> None:

@@ -27,7 +27,7 @@ def nmcli(monkeypatch):
 def test_tools_are_registered_read_only():
     tools = asyncio.run(mn.server.list_tools())
     assert {t.name for t in tools} == {"network_status", "device_details", "connections",
-                                       "connection_details", "wifi_networks"}
+                                       "connection_details", "wifi_networks", "firewall"}
     assert all(t.annotations.read_only_hint for t in tools)
 
 

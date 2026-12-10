@@ -39,7 +39,7 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from . import advisories, backup, restarts as _restarts, snapshot
+from . import advisories, backup, firewall as _firewall, restarts as _restarts, snapshot
 from .config import DEFAULT_CONFIG_PATH, ConfigError, load_config
 from .launcher_plugin import terminal_command
 from .redact import redact
@@ -454,11 +454,27 @@ def backups(state: Path | None = None, now: _dt.datetime | None = None) -> list[
     return out
 
 
+def firewall(run: Run = run, installed: Callable[[], bool] = _firewall.installed) -> list[dict]:
+    """nftables installed but not running. A broken rule file makes the unit
+    fail (with the closed fallback loaded): failed_units reports that."""
+    if not installed():
+        return []
+    state = run(["systemctl", "is-active", "nftables.service"]).stdout.strip()
+    if state not in ("inactive", "unknown"):
+        return []
+    return [finding(
+        "firewall:off", "warning", "The firewall is off",
+        "nftables.service is not running, so every listening port can be reached from the "
+        "network. Turn it on: sudo systemctl enable --now nftables",
+        "Why is the firewall off, and which ports are reachable from the network now?")]
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
     "battery": battery, "new_configs": new_configs, "local_model": local_model,
     "security": security, "restarts": restarts, "backups": backups,
+    "firewall": firewall,
 }
 
 

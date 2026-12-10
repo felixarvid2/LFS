@@ -1,0 +1,2 @@
+# mDNS (.local names, finding printers and other devices on the network).
+udp dport 5353 accept

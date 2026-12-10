@@ -1,0 +1,19 @@
+# Netlink library, needed by nftables. Not in BLFS (its firewall chapter uses
+# iptables); built as the netfilter project documents it.
+# sha256 matches Arch Linux's libmnl 1.0.5.
+
+[package]
+name = "libmnl"
+version = "1.0.5"
+description = "Minimalistic user-space library for Netlink"
+
+[[source]]
+url = "https://www.netfilter.org/pub/libmnl/libmnl-{version}.tar.bz2"
+sha256 = "274b9b919ef3152bfb3da3a13c950dd60d6e2bcd54230ffeca298d03b40d0525"
+
+[build]
+script = '''
+./configure --prefix=/usr --disable-static
+make
+make DESTDIR="$PKG" install
+'''

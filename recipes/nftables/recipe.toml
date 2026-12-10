@@ -1,0 +1,51 @@
+# nftables, the firewall. Not in BLFS: its firewall chapter uses iptables,
+# built without nftables, while the kernel config (docs/kernel.md) has
+# nf_tables. The tarball's signature (.sig) was checked with the Netfilter
+# Core Team key 8C5F7146A1757A65E2422A94D70D1A666ACF2B21 (2026-12-10).
+#
+# Installs the ruleset /etc/nftables.conf (nothing comes in unless asked
+# for), /etc/nftables.d/ for openings, and nftables.service, enabled.
+# See docs/brandvagg.md.
+
+[package]
+name = "nftables"
+version = "1.1.7"
+description = "Firewall: nft and the default ruleset"
+
+[[source]]
+url = "https://www.netfilter.org/pub/nftables/nftables-{version}.tar.xz"
+sha256 = "a6fbf060d8d4fff001517a2b94f356bb4366bfbf0ba366366f9d27cc38caa58f"
+
+[depends]
+build = ["libmnl", "libnftnl"]
+run = ["libmnl", "libnftnl"]
+
+[build]
+# No man pages (they need asciidoc): nft(8) is at netfilter.org. The
+# interactive mode (nft -i) uses readline from LFS.
+script = '''
+./configure --prefix=/usr         \
+            --sysconfdir=/etc     \
+            --disable-static      \
+            --disable-debug       \
+            --disable-man-doc     \
+            --with-cli=readline
+make
+make DESTDIR="$PKG" install
+install -Dm644 "$RECIPE_DIR/nftables.conf"    "$PKG/etc/nftables.conf"
+install -dm755                                "$PKG/etc/nftables.d"
+install -Dm644 "$RECIPE_DIR/fallback.nft"     "$PKG/usr/share/nftables/fallback.nft"
+install -Dm644 "$RECIPE_DIR/nftables.service" "$PKG/usr/lib/systemd/system/nftables.service"
+install -dm755 "$PKG/usr/share/doc/nftables/ai-examples"
+install -m644 "$RECIPE_DIR"/examples/*.nft    "$PKG/usr/share/doc/nftables/ai-examples/"
+'''
+[hooks]
+# Enabled for the next boot. Not started here: on a running system that would
+# close ports you may be using right now. Start it after reading
+# docs/brandvagg.md: sudo systemctl start nftables
+post_install = '''
+systemctl --root="$LPKG_ROOT" enable nftables.service
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+fi
+'''

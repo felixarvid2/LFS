@@ -254,6 +254,18 @@ bash tools/provning/prova-backup.sh
 - [ ] Steg 2: alla btrfs-tester går igenom med Pop!_OS kernel, inga `SKIPPED`. Där skickas en kopia först helt och sedan inkrementellt till "disken", och en fil hämtas tillbaka ur en snapshot av /home
 - [ ] Inga loop-enheter kvar efteråt
 
+### A14. Brandväggen
+
+Kör som ditt vanliga konto. Regeluppsättningen från receptet laddas i två tillfälliga nätverksnamnrymder med en virtuell kabel emellan. Pop!_OS egen brandvägg rörs inte.
+
+```bash
+sudo apt install nftables iproute2
+bash tools/provning/prova-brandvagg.sh
+```
+
+- [ ] Alla rader säger `OK` (i containern 2026-12-10 med nft 1.0.9: alla utom ping, som saknades där)
+- [ ] Efteråt: `ip netns list` är tom
+
 ### B1. Start och filsystem
 
 - [ ] GRUB startar från btrfs-subvolymen `@`
@@ -308,6 +320,16 @@ bash tools/provning/prova-backup.sh
   - [ ] logga in i greetd och med `su -` efter shadow-uppdateringen. Byt lösenord med `passwd`
   - [ ] efter en omstart och `sudo systemctl start ai-advisories`: inga fynd kvar utom Python och glibc
   - [ ] be agenten om en uppdatering via *Ask the agent* på ett fynd: `install_package` frågar dig och bygger i `ai-lpkg-*.service`
+- [ ] Brandväggen:
+  - [ ] `lpkg install nftables` bygger libmnl, libnftnl och nftables. `sudo systemctl start nftables`, och `sudo nft list ruleset` visar reglerna
+  - [ ] efter en omstart är den igång före nätverket: `systemctl status nftables`, och `journalctl -b -u nftables -u NetworkManager` visar ordningen
+  - [ ] från en annan dator på nätet: ping svarar, men `ssh` och andra portar svarar inte (`nc -zv laptop 22`)
+  - [ ] wifi, DHCP (IPv4 och IPv6), DNS, webbläsare, Steam och skrivarutskrift fungerar som förut
+  - [ ] `ssh.nft` i `/etc/nftables.d/` och `sudo systemctl reload nftables`: ssh når datorn
+  - [ ] skriv ett fel i en fil och kör `reload`: felet syns i `journalctl -u nftables`, och de gamla reglerna gäller
+  - [ ] samma fel och en omstart: `nftables.service` är `failed`, `ai-health` säger det, och `sudo nft list ruleset` visar reservreglerna
+  - [ ] fråga agenten "vilka portar på datorn kan nås från nätet?": den använder `firewall`
+  - [ ] be agenten öppna en port: den föreslår en fil men kan inte skriva den (`changes` vägrar) eller starta om `nftables` (`actions` vägrar)
 - [ ] Snapshots av /home och säkerhetskopior:
   - [ ] `systemctl list-timers 'ai-*'` visar `ai-home-snapshot.timer` och `ai-backup.timer`. Efter en timme: `ai-backup` visar en snapshot av /home, och `sudo ai-backup list` listar den
   - [ ] `sudo ls /.snapshots/home` fungerar, men `ls /.snapshots/home` som du ger "Permission denied". Be agenten lista filer där: det går inte

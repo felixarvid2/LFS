@@ -26,6 +26,7 @@ var AI_DENIED_UNITS = [
     "user@*.service",
     "user-runtime-dir@*.service",
     "sshd*.service",
+    "nftables.service",
     "emergency.service",
     "rescue.service"
 ];
