@@ -501,6 +501,14 @@ def build(ctx: Context, recipe: Recipe, keep_work: bool = False,
             raise LpkgError(f"build of {recipe.full_name} failed (exit {exc.returncode}); "
                             f"work directory kept at {work}") from exc
 
+        # A build script that installed nothing (pip that found the module
+        # already on the host, a forgotten DESTDIR) is an error, except in a
+        # metapackage, whose script is only `true`.
+        if not any(pkg_dir.iterdir()) and recipe.build_script.strip() not in ("", "true", ":"):
+            keep_work = True
+            raise LpkgError(f"build of {recipe.full_name} installed nothing into $PKG; "
+                            f"work directory kept at {work}")
+
         installed = {r["name"]: r["version"] for r in db.packages()}
         manifest = {
             "name": recipe.name,
@@ -980,7 +988,9 @@ def upstream_versions(spec: dict) -> list[str]:
         pattern = re.compile(spec.get("tag", TAG_RE))
     elif spec.get("index"):
         found = re.findall(r"""href=["']([^"']+)["']""", _fetch_text(spec["index"]))
-        found = [urllib.parse.unquote(h.rstrip("/").rsplit("/", 1)[-1]) for h in found]
+        # PyPI's links end in #sha256=…; a query string is not part of the name either
+        found = [urllib.parse.unquote(re.split(r"[#?]", h)[0].rstrip("/").rsplit("/", 1)[-1])
+                 for h in found]
         pattern = re.compile("^" + spec.get("file", r"(\d+(?:\.\d+)*)") + "$")
     else:
         return []

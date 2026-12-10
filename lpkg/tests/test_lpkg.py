@@ -1,5 +1,6 @@
 import io
 import json
+import tempfile
 import sys
 import tarfile
 from pathlib import Path
@@ -40,6 +41,9 @@ def write_recipe(tmp: Path, name: str, version: str, source: Path | None,
 def env(tmp_path, monkeypatch):
     root = tmp_path / "root"
     root.mkdir()
+    # work directories kept after a failed build land here, not in /tmp
+    (tmp_path / "tmp").mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))
     args = ["--root", str(root), "--cache", str(tmp_path / "cache"),
             "--recipes", str(tmp_path / "recipes")]
     return tmp_path, root, args
@@ -356,6 +360,16 @@ def test_a_kept_config_file_stays_kept_on_the_next_upgrade(env):
     assert (root / "etc/hello.conf.lpkg-new").read_text() == "a=3.0\n"
 
 
+def test_a_build_that_installs_nothing_fails(env, capsys):
+    tmp, root, args = env
+    write_recipe(tmp, "forgot", "1", None, "echo built")
+    capsys.readouterr()
+    assert lpkg.main(args + ["build", "forgot"]) == 1
+    assert "installed nothing into $PKG" in capsys.readouterr().err
+    write_recipe(tmp, "meta", "1", None, "true")
+    assert lpkg.main(args + ["build", "meta"]) == 0
+
+
 def test_version_key():
     assert lpkg.version_key("2.42.4") > lpkg.version_key("2.42")
     assert lpkg.version_key("9.2.1434") > lpkg.version_key("9.1.1200")
@@ -497,6 +511,16 @@ def test_upstream_from_an_index_and_crates(tmp_path, monkeypatch):
     r = lpkg.check_upstream(upstream_recipe(tmp_path, "d-bus", "1.16.4", src,
                                             "[upstream]\nignore = '^1\\.\\d*[13579]\\.'\n"))
     assert (r["status"], r["newest"]) == ("newer", "1.16.6")
+    pages["https://pypi.org/simple/pyparsing/"] = (
+        '<a href="https://files.pythonhosted.org/packages/e4/11/x/pyparsing-3.3.3.tar.gz'
+        '#sha256=928a">x</a><a href="https://files.pythonhosted.org/packages/1/2/'
+        'pyparsing-3.3.3-py3-none-any.whl#sha256=ece8">x</a>'
+        '<a href="https://files.pythonhosted.org/p/pyparsing-3.4.0b1.tar.gz#sha256=1">x</a>')
+    pypi = ('[[source]]\nurl = "https://files.pythonhosted.org/packages/source/p/pyparsing/'
+            'pyparsing-{version}.tar.gz"\nsha256 = "0"')
+    r = lpkg.check_upstream(upstream_recipe(tmp_path, "pyparsing", "3.3.2", pypi,
+                                            '[upstream]\nindex = "https://pypi.org/simple/pyparsing/"\n'))
+    assert (r["status"], r["newest"]) == ("newer", "3.3.3")
     crate = '[[source]]\nurl = "https://static.crates.io/crates/just/just-{version}.crate"\nsha256 = "0"'
     r = lpkg.check_upstream(upstream_recipe(tmp_path, "just", "1.59.0", crate))
     assert (r["status"], r["newest"]) == ("up to date", "1.59.0")
