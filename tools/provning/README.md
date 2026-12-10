@@ -14,3 +14,6 @@ Skripten som användes för proven i [`docs/provbygge.md`](../../docs/provbygge.
 | `resultat-agent.txt` | Utdata från systemenhetsprovet 2026-12-10 |
 | `resultat-kernel.txt` | Utdata från starten av 7.3.8-ai 2026-12-10 |
 | `jamforelse-pop-7.1.5.txt` | Samma mätning under Pop!_OS egen kernel |
+| `installera-nvidia.sh` | Lägger till lpkg-byggda NVIDIA-moduler och firmware i provkerneln (tas bort av `ta-bort-kernel.sh`) |
+| `prova-kringutrustning.sh` | Frågar sig igenom det som kräver händer: hörlurar, mikrofoner, HDMI, USB-C, Bluetooth, mobil som modem, handkontroll, NTFS |
+| `resultat-mcp.txt`, `resultat-snapshot.txt` | Utdata från A3 och A4 i `docs/att-prova.md` (nätnamn och adresser maskade) |

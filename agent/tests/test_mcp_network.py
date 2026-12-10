@@ -105,3 +105,16 @@ def test_nmcli_missing(monkeypatch):
     monkeypatch.setattr(mn.subprocess, "run", boom)
     with pytest.raises(ToolError, match="NetworkManager"):
         mn.network_status()
+
+
+def test_mac_inside_a_value_is_masked():
+    """Seen on the laptop: the DHCP client identifier is "01:" + the MAC."""
+    text = ("DHCP4.OPTION[2]:dhcp_client_identifier = 01\\:14\\:b5\\:cd\\:63\\:86\\:05\n"
+            "IP6.ADDRESS[1]:fe80\\:\\:3d34\\:7636\\:f49f\\:cc8f/64\n"
+            "IP6.GATEWAY:fe80\\:\\:ba66\\:85ff\\:fe1b\\:d79f\n"
+            "IP4.ADDRESS[1]:192.168.0.204/24\n")
+    out = mn._key_values(text, ("DHCP4.", "IP6.", "IP4."))
+    assert out["DHCP4.OPTION[2]"] == "dhcp_client_identifier = [MAC]"
+    assert out["IP6.ADDRESS[1]"] == "fe80::3d34:7636:f49f:cc8f/64"
+    assert out["IP6.GATEWAY"] == "fe80::ba66:85ff:fe1b:d79f"
+    assert out["IP4.ADDRESS[1]"] == "192.168.0.204/24"
