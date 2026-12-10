@@ -101,3 +101,12 @@ def test_mcp_firewall(tmp_path, monkeypatch):
     assert {e["reachable_from"] for e in out["listening"] if not e["local_only"]} == {
         "the network (the firewall is not active)"}
 
+    monkeypatch.setattr(mcp_network, "firewall_state", lambda: "active")
+    ssh = [e for e in mcp_network.firewall()["listening"]
+           if e["port"] == 22 and not e["local_only"]]
+    assert ssh and {e["reachable_from"] for e in ssh} == {"the network (opened in /etc/nftables.d)"}
+    # failed: the closed fallback is loaded, so the opening in the files does not count
+    monkeypatch.setattr(mcp_network, "firewall_state", lambda: "failed")
+    out = mcp_network.firewall()
+    assert {e["reachable_from"] for e in out["listening"] if not e["local_only"]} == {
+        "blocked by the firewall"}

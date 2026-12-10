@@ -855,17 +855,36 @@ def upgrade(ctx: Context, plan: list[dict], snapshot: bool = True) -> list[str]:
     and the snapshot undoes them all."""
     done: list[str] = []
     snapshot_taken = False
-    for item in plan:
+    for n, item in enumerate(plan):
+        installing = False
         try:
             archive = build(ctx, item["recipe"])
             if not snapshot_taken:
                 snapshot_before(ctx.root, "upgrade " + " ".join(i["name"] for i in plan),
                                 snapshot)
                 snapshot_taken = True
+            installing = True
             install(ctx, archive)
-        except LpkgError as exc:
-            so_far = f"; upgraded before it: {', '.join(done)}" if done else ""
-            raise LpkgError(f"upgrade stopped at {item['name']}: {exc}{so_far}") from exc
+        except (LpkgError, subprocess.CalledProcessError) as exc:
+            if isinstance(exc, subprocess.CalledProcessError):
+                # install() ran the files in, then its post_install hook failed
+                why = (f"its post_install hook failed with exit code {exc.returncode} "
+                       f"({item['name']} {item['version']} is installed)" if installing
+                       else f"a command failed with exit code {exc.returncode}")
+                if installing:
+                    done.append(item["name"])
+            else:
+                why = str(exc)
+            parts = [f"upgrade stopped at {item['name']}: {why}"]
+            before = [d for d in done if d != item["name"]]
+            if before:
+                parts.append(f"upgraded before it: {', '.join(before)}")
+            left = [i["name"] for i in plan[n + 1:]]
+            if left:
+                parts.append(f"not done: {', '.join(left)}")
+            err = LpkgError("; ".join(parts))
+            err.done = done
+            raise err from exc
         done.append(item["name"])
     return done
 
@@ -984,6 +1003,21 @@ def _series(version: str) -> tuple[int, ...] | None:
     return key[:2] if len(key) > 2 else key[:1] if len(key) == 2 else None
 
 
+def _same_key(v: str) -> tuple:
+    """version_key without trailing zeros: 1.2 and 1.2.0 are the same release."""
+    k = list(version_key(v))
+    while k and k[-1] == 0:
+        k.pop()
+    return tuple(k)
+
+
+def _reason(exc: BaseException) -> str:
+    """An error from the network (git's stderr, an HTTP reason phrase) for
+    the report the agent reads: one line, plain characters, short."""
+    line = next((ln for ln in str(exc).splitlines() if ln.strip()), type(exc).__name__)
+    return re.sub(r"[^A-Za-z0-9 .,:;/()_'=-]", "?", line.strip())[:160]
+
+
 def check_upstream(recipe: Recipe) -> dict:
     """The recipe's version against the newest upstream release, and the
     newest in the same series (7.3.x for the kernel 7.3.8)."""
@@ -995,7 +1029,7 @@ def check_upstream(recipe: Recipe) -> dict:
     try:
         versions = upstream_versions(spec)
     except (LpkgError, subprocess.TimeoutExpired, ValueError) as exc:
-        return out | {"status": "unknown", "reason": str(exc)[:300]}
+        return out | {"status": "unknown", "reason": _reason(exc)}
     # Dates (20000512, an old tag) and version numbers are not comparable.
     dated = len(str((version_key(recipe.version) or (0,))[0])) >= 6
     versions = [v for v in versions if (len(str(version_key(v)[0])) >= 6) == dated]
@@ -1004,11 +1038,14 @@ def check_upstream(recipe: Recipe) -> dict:
     newest = versions[-1]
     series = _series(recipe.version)
     same = [v for v in versions if series and _series(v) == series]
-    out |= {"newest": newest, "newest_in_series": same[-1] if same else None}
-    mine = version_key(recipe.version)
-    if version_key(newest) > mine:
+    # A recipe written as the tag (llama.cpp's b13151): the same form upstream.
+    m = re.match(r"([A-Za-z]+)\d", recipe.version)
+    shown = (lambda v: v if v is None or not m or v.startswith(m[1]) else m[1] + v)
+    out |= {"newest": shown(newest), "newest_in_series": shown(same[-1] if same else None)}
+    mine = _same_key(recipe.version)
+    if _same_key(newest) > mine:
         out["status"] = "newer"
-    elif version_key(newest) < mine:
+    elif _same_key(newest) < mine:
         out["status"] = "ahead"     # e.g. a commit between releases
     else:
         out["status"] = "up to date"
@@ -1188,7 +1225,12 @@ def main(argv: list[str] | None = None) -> int:
                 _print(shown, args.json, text)
             else:
                 log("upgrading:\n" + text)
-                upgrade(ctx, plan, not args.no_snapshot)
+                try:
+                    upgrade(ctx, plan, not args.no_snapshot)
+                except LpkgError as exc:
+                    if getattr(exc, "done", None):   # something changed: say what still runs it
+                        restart_advice(root, quiet=True)
+                    raise
                 _print(shown, args.json, f"upgraded {len(plan)} package{'s' * (len(plan) > 1)}")
                 restart_advice(root, quiet=args.json)
     except LpkgError as exc:

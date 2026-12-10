@@ -435,8 +435,9 @@ def backups(state: Path | None = None, now: _dt.datetime | None = None) -> list[
     if not b:
         out.append(finding(
             "backup:never", "info", "No backup on an external disk yet",
-            f"Format a disk as btrfs with the label {backup.LABEL} (LUKS-encrypted is best) and "
-            "plug it in: the backup starts by itself. See docs/agent.md#säkerhetskopior.",
+            f"Format a disk as btrfs with the label {backup.LABEL} (LUKS-encrypted is best), "
+            "plug it in and run sudo ai-backup enroll: then the backup starts by itself "
+            "whenever it is plugged in. See docs/agent.md#säkerhetskopior.",
             "How do I set up the backup to an external disk?"))
         return out
     age = backup.age_days(b.get("time"), now)

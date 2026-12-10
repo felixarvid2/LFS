@@ -227,7 +227,9 @@ def firewall() -> dict:
                      "not installed": "lpkg install nftables"}.get(state, ""),
             "files": files,
             "openings": opened,
-            "listening": _firewall.reachability(_firewall.listening(), opened,
+            # failed: the closed fallback is loaded, the files' openings are not
+            "listening": _firewall.reachability(_firewall.listening(),
+                                                opened if state == "active" else [],
                                                 state in ("active", "failed"))}
 
 
