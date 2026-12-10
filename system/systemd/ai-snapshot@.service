@@ -1,0 +1,31 @@
+[Unit]
+Description=Snapshot helper for the AI agent (one request)
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+
+[Service]
+Type=oneshot
+# Root, because btrfs snapshots of / need it. It offers one operation,
+# "create", and asks polkit (pkcheck) whether the caller may.
+ExecStart=/opt/ai/venv/bin/ai-snapshotd
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=120
+
+# Sandbox. The file system is left writable (btrfs snapshot ioctls on a
+# read-only bind mount are untested); everything else is shut.
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native

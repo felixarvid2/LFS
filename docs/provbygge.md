@@ -148,6 +148,8 @@ Provljudet (en röst som säger "Front Center") hördes i laptopens högtalare.
 
 ### Kvar
 
+Allt som återstår att prova finns som checklista i [`att-prova.md`](att-prova.md).
+
 - Prova hörlurar, mikrofon och HDMI-ljud.
 - Prova USB-C med `USB_ROLE_SWITCH` i kerneln.
 - Bygg och prova `nvidia-open` mot 7.3.8-ai på laptopen.

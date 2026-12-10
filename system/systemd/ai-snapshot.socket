@@ -1,0 +1,16 @@
+[Unit]
+Description=Snapshot helper for the AI agent (socket)
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+
+[Socket]
+ListenStream=/run/ai-snapshot.sock
+# Only root and the agent's group can connect; polkit decides the rest.
+SocketUser=root
+SocketGroup=ai
+SocketMode=0660
+# One short-lived ai-snapshot@.service per connection.
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

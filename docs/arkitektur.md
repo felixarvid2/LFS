@@ -12,7 +12,7 @@ Agenten ska kunna felsöka, konfigurera och administrera datorn, men **aldrig sj
 │              Provider: Anthropic | OpenAI-kompatibel | lokal │
 ├──────────────────────────────────────────────────────────────┤
 │ Verktyg      MCP-servrar: systemd ✓ · packages ✓ ·           │
-│              network ✓ · hardware ✓ · snapshot (kommande)    │
+│              network ✓ · hardware ✓ · snapshot ✓             │
 ├──────────────────────────────────────────────────────────────┤
 │ Säkerhet     systemd-sandlåda · polkit · maskering av        │
 │              känslig data · btrfs-snapshots · journald       │

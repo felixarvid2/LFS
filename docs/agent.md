@@ -11,6 +11,9 @@
 | Verktyg | `ai-mcp-packages` (`agent/src/ai_agent/mcp_packages.py`) | Läser lpkg:s paketdatabas och recepten. Ändrar ingenting |
 | Verktyg | `ai-mcp-network` (`agent/src/ai_agent/mcp_network.py`) | Läser NetworkManagers status, enheter, anslutningar och wifi. Ändrar ingenting |
 | Verktyg | `ai-mcp-hardware` (`agent/src/ai_agent/mcp_hardware.py`) | Läser hårdvaran ur `/sys` och `/proc`. Ändrar ingenting |
+| Verktyg | `ai-mcp-snapshot` (`agent/src/ai_agent/mcp_snapshot.py`) | Listar och jämför snapshots, och skapar nya via `ai-snapshotd` |
+| Snapshot-hjälpare | `ai-snapshotd` (`snapshotd.py`), `ai-snapshot.socket` | Root-process som startas per anrop. Kan bara skapa snapshots, och frågar polkit först |
+| Snapshots för dig | `ai-snapshot` (`snapshot_cli.py`) | Lista, jämföra, skapa, ta bort och rulla tillbaka |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
 | Konfiguration | `/etc/ai/agent.toml` | Leverantör, modell, goose-läge och sekretessregler |
 | Klient | `ai` (`agent/src/ai_agent/cli.py`) | Frågar agenten från en terminal via ACP och frågar dig innan verktyg körs |
@@ -175,7 +178,51 @@ Allt läses direkt ur `/sys` och `/proc`. Program som `lsusb`, `sensors` och `nv
 
 Prova servrarna på riktig hårdvara med [`tools/provning/prova-mcp.py`](../tools/provning/prova-mcp.py).
 
-**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages`, `network` och `hardware` därifrån för hand.
+## Snapshots
+
+Snapshots tas av `/` (subvolymen `@`) och läggs i subvolymen `@snapshots`, monterad på `/.snapshots`:
+
+```
+/.snapshots/20261210-093034/snapshot     skrivskyddad kopia av /
+/.snapshots/20261210-093034/info.json    tid, beskrivning, vem (agent eller användarnamn), kernel
+```
+
+`@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte.
+
+**Kontrollera uppsättningen:** `sudo ai-snapshot check`. Fstab-raden finns i bygglistan fas 2.
+
+### Vad agenten får göra
+
+| Verktyg | Vad det gör |
+|---|---|
+| `list_snapshots` | Listar snapshots (läser) |
+| `snapshot_changes` | Visar filer under en katalog som lagts till, tagits bort eller ändrats sedan en snapshot. Jämför typ, storlek och tid, läser aldrig innehåll. Hoppar över `never_read`. Förval `/etc` (läser) |
+| `create_snapshot` | Tar en snapshot, med en beskrivning av varför (ändrar) |
+
+Agenten har inga rättigheter att ta snapshots själv. `create_snapshot` skickar därför en begäran till `ai-snapshotd` via `/run/ai-snapshot.sock`, och den hör bara till root och gruppen `ai`. Hjälparen gör följande:
+
+1. Tar reda på vilken process som ringer (`SO_PEERCRED`) och frågar polkit med `pkcheck` om den får utföra `lfs.ainative.snapshot.create`.
+2. Regeln `/etc/polkit-1/rules.d/50-ai-snapshot.rules` säger ja för användaren `ai` och bara för den åtgärden. Användaren `ai` har ingen inloggning och kan inte svara på en lösenordsfråga.
+3. Om polkit säger ja tas snapshoten. Agenten får ta högst en per minut, och bara agentens tio senaste sparas. Äldre agent-snapshots tas bort, men dina rörs aldrig.
+4. Varje anrop loggas: `journalctl -u 'ai-snapshot@*'`.
+
+Hjälparen kan inget annat än att skapa. **Ta bort och rulla tillbaka kan bara du.** Agenten är instruerad att i stället ge dig kommandot.
+
+I läget `approve` frågar `ai` dig innan `create_snapshot` körs, precis som för andra verktyg.
+
+### Kommandot `ai-snapshot`
+
+```bash
+ai-snapshot list
+ai-snapshot changes 20261210-093034 /etc     # + tillagd, - borttagen, ~ ändrad
+sudo ai-snapshot create "före byte av grafikdrivrutin"
+sudo ai-snapshot delete 20261210-093034
+sudo ai-snapshot rollback 20261210-093034    # gäller från nästa start
+```
+
+**Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB. Ta bort den gamla roten med `btrfs subvolume delete` när du är nöjd. GRUB behöver inte ändras, eftersom den startar subvolymen som heter `@`.
+
+**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages`, `network`, `hardware` och `snapshot` därifrån för hand.
 
 ## Verifierat mot goose 1.62.0
 
@@ -230,6 +277,11 @@ Provkört 2026-12-10 i en container. Där kördes goose 1.62.0 (`portable-defaul
 - Fel hemlighet gav HTTP 401.
 - Fake-servern i `agent/tests/test_acp_cli.py` efterliknar det här flödet.
 - Med `packages` tillagd erbjöds modellen båda servrarnas verktyg (`packages__list_packages` med flera). I läget `smart_approve` kördes `list_packages` utan fråga och modellen fick paketlistan från en riktig lpkg-databas.
+
+- **Snapshots, hela kedjan:** `ai` → goose → `ai-mcp-snapshot` → socket → hjälparen → en btrfs-volym på en loop-enhet, med samma upplägg som på laptopen. goose frågade, `ai` visade beskrivningen, och efter `y` fanns en skrivskyddad snapshot märkt `agent`. polkit-steget var här ersatt av en attrapp.
+- **polkit på riktigt** (polkitd 124 med egen D-Bus i containern, via `tools/provning/prova-snapshot.sh`):
+  - Regeln gav användaren `ai` ja och en annan användare nej, och nej för en annan åtgärd.
+  - Hjälparen, som root med riktig `pkcheck`, skapade en snapshot åt en process som körde som `ai`, nekade den andra användaren och vägrade `delete`.
 
 `goose serve` kräver att sessionens katalog (`/var/lib/ai`) finns. Annars svarar den `Invalid params: invalid directory path`.
 

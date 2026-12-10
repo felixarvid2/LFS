@@ -1,0 +1,9 @@
+// Installed to /etc/polkit-1/rules.d/ by system/install-agent.sh.
+// The AI agent (user "ai", which has no login session and so cannot
+// authenticate) may create snapshots without asking: a snapshot only adds,
+// and ai-snapshotd limits the agent to one a minute and its ten newest.
+polkit.addRule(function(action, subject) {
+    if (action.id == "lfs.ainative.snapshot.create" && subject.user == "ai") {
+        return polkit.Result.YES;
+    }
+});

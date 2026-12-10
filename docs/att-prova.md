@@ -1,0 +1,164 @@
+# Att prova på laptopen
+
+Allt som är byggt eller skrivet men **inte provat på riktig hårdvara** samlas här. Det som är provat i en container (Ubuntu 24.04, ingen GPU, ingen riktig systemd som PID 1) räknas inte som provat på laptopen.
+
+Bocka av en punkt när den har gått igenom. Utdata läggs i `tools/provning/resultat-*.txt`. Läs filen innan du pushar den: den kan innehålla nätverksnamn, IP-adresser och enhetslistor. Fungerar något inte, skriv vad som hände under punkten eller i [`provbygge.md`](provbygge.md).
+
+Den första delen går att göra nu under Pop!_OS. Den andra delen kräver att LFS-systemet finns.
+
+## Förberedelse
+
+Agenten behövs i en venv för flera av proven:
+
+```bash
+cd ~/LFS && git pull
+python3 -m venv /tmp/aivenv && /tmp/aivenv/bin/pip install './agent[test]'
+```
+
+## A. Nu, under Pop!_OS
+
+### A1. Kernel 7.3.8-ai med den senaste konfigurationen
+
+Kerneln startade 2026-12-10 (se [`provbygge.md`](provbygge.md)), men konfigurationen har ändrats sedan dess. Bygg om med `lpkg build linux`, installera med `tools/provning/installera-kernel.sh` och starta om en gång.
+
+- [ ] Wifi, Bluetooth och ljudkort hittas som förut (`resultat-kernel.txt` skrivs av sig själv)
+- [ ] Hörlurar: ljud ut, och byte mellan högtalare och hörlurar när kontakten sätts i
+- [ ] Inbyggd mikrofon och headsetmikrofon (`arecord -l`, spela in några sekunder)
+- [ ] HDMI-ljud till en extern skärm
+- [ ] USB-C: laddning, data och skärm (`USB_ROLE_SWITCH` med flera)
+- [ ] Bluetooth-tangentbord eller mus (HID)
+- [ ] Mobil som USB-modem (`rndis_host`, `cdc_ncm`)
+- [ ] Handkontroll (`xpad`, `hid_playstation` eller motsvarande)
+- [ ] USB-sticka med NTFS (`mount -t ntfs3`)
+- [ ] Tillbaka till Pop!_OS-kerneln efter nästa omstart; ta bort med `ta-bort-kernel.sh`
+
+### A2. NVIDIA mot 7.3.8-ai
+
+Bygg `nvidia-open` mot det kernelpaket du startar ([`nvidia-hybrid.md`](nvidia-hybrid.md)).
+
+- [ ] Modulerna laddas: `lsmod | grep -E '^(nvidia|amdgpu|nouveau)'` visar nvidia\* och amdgpu, ingen nouveau
+- [ ] `nvidia-smi` visar RTX 5060
+- [ ] Kortet sover när det inte används: `runtime_status` blir `suspended` efter någon minut
+- [ ] Ingen frysning med `nvidia_drm modeset=1 fbdev=1`
+
+### A3. MCP-servrarna mot riktig hårdvara
+
+```bash
+/tmp/aivenv/bin/python tools/provning/prova-mcp.py > tools/provning/resultat-mcp.txt
+```
+
+- [ ] `hardware`: alla PCI-enheter, båda GPU:erna med `runtime_status`, temperaturer, batteri, radio och `platform_profile`
+- [ ] `network`: wifi-gränssnittet, anslutningen och grannät, **utan** lösenord eller MAC-adresser i utdata
+- [ ] `packages`: svarar att lpkg-databasen saknas (Pop!_OS har ingen), utan att krascha
+
+### A4. Snapshots med riktig polkit
+
+```bash
+sudo bash tools/provning/prova-snapshot.sh
+```
+
+Skriptet rör inte roten. Det provar på en btrfs-fil på en loop-enhet och tar bort allt efteråt.
+
+- [ ] De 23 testerna går igenom som root
+- [ ] polkit svarar ja för `ai` och nej för dig
+- [ ] `ai-snapshotd` skapar en snapshot åt `ai`, nekar dig och nekar `delete`
+- [ ] `resultat-snapshot.txt` skrivs och inget ligger kvar (`id ai`, `/etc/polkit-1/rules.d/50-ai-snapshot.rules`, `losetup -a`)
+
+### A5. Agenten med riktig modell
+
+`prova-agent.sh` provade systemenheten med en låtsasmodell. Nu ska det göras med en riktig leverantör, med nyckeln sparad med `ai-set-key`.
+
+- [ ] `sudo system/install-agent.sh` går igenom, och du hamnar i gruppen `ai-users` (logga ut och in)
+- [ ] `ai "vilka tjänster har misslyckats?"` svarar, och verktygsanropen syns i `journalctl -u ai-goose`
+- [ ] En fråga som kräver ett skrivande verktyg frågar `Allow once? [y/N]`, och `n` stoppar den
+- [ ] Ctrl+C avbryter ett pågående svar
+- [ ] Utan gruppen `ai-users` får du ett tydligt fel och inte en stacktrace
+- [ ] Med `mode = "smart_approve"` i `/etc/ai/agent.toml`: `create_snapshot` frågar först, `list_snapshots` gör det inte
+- [ ] Avinstallera, eller låt den ligga kvar om allt fungerar
+
+### A6. Startprogrammet i Pop!_OS COSMIC
+
+Kräver A5: `ai` i `PATH` och hemligheten i `/etc/ai/client`.
+
+```bash
+mkdir -p ~/.local/share/pop-launcher/plugins/ai
+cp system/pop-launcher/ai/plugin.ron ~/.local/share/pop-launcher/plugins/ai/
+```
+
+- [ ] Super, skriv `ai hej`: en rad "Ask the AI agent" visas med frågan
+- [ ] Enter öppnar `cosmic-term` med frågan, och svaret kommer där
+- [ ] Vanliga sökningar påverkas inte
+
+### A7. COSMIC-recepten
+
+Recepten är provbyggda i en container (se [`cosmic.md`](cosmic.md#provbyggt)), men inte på laptopen.
+
+- [ ] `lpkg fetch cosmic-wallpapers` hämtar riktiga bilder via git-LFS från GitHub, inte pekarfiler
+- [ ] Minst `cosmic-comp` och `cosmic-greeter` byggs med lpkg på laptopen (tid och minne noteras)
+
+## B. På LFS-systemet
+
+### B1. Start och filsystem
+
+- [ ] GRUB startar från btrfs-subvolymen `@`
+- [ ] `findmnt /`, `/home` och `/.snapshots` visar `@`, `@home` och `@snapshots`
+- [ ] `sudo ai-snapshot check` säger att layouten är rätt
+- [ ] Wifi, ljud, Bluetooth och USB-C som i A1
+- [ ] Sleep och väckning (lock stängt och öppnat)
+
+### B2. TPM och hemligheter
+
+- [ ] `systemd-creds has-tpm2` svarar `yes` (systemd byggt med tpm2-tss)
+- [ ] Nycklarna krypteras om med `ai-set-key` och binds till TPM
+- [ ] `ai-goose.service` startar efter omstart utan att fråga efter något
+
+### B3. Agenten
+
+- [ ] goose byggt med lpkg och BLFS-rustc
+- [ ] `ai-goose.service` startar som `ai` med `LoadCredentialEncrypted` och `SupplementaryGroups=systemd-journal`
+- [ ] `systemd`-servern läser journalen inne i sandlådan
+- [ ] `network`-servern når NetworkManager över D-Bus som `ai`
+- [ ] `hardware`-servern läser `/sys` trots `PrivateDevices`
+- [ ] `packages`-servern läser lpkg-databasen skrivskyddat
+- [ ] Granskningsraderna (`ai-mcp-*: tool=…`) hamnar i journalen
+
+### B4. Snapshots på riktigt
+
+- [ ] `ai-snapshot.socket` är aktiv, och agenten skapar en snapshot via `create_snapshot`
+- [ ] `journalctl -u 'ai-snapshot@*'` visar `uid=` och `result=ok`
+- [ ] Sandlådan i `ai-snapshot@.service` stoppar inte `btrfs subvolume snapshot`
+- [ ] Gallringen: fler än 10 agent-snapshots tar bort de äldsta, och dina egna rörs aldrig
+- [ ] `ai-snapshot changes <id> /etc` visar en ändring du har gjort
+- [ ] **Återställning:**
+  1. `sudo ai-snapshot create "före prov"`
+  2. Ändra något i `/etc`
+  3. `sudo ai-snapshot rollback <id>`
+  4. Starta om
+  5. Kontrollera att ändringen är borta
+  6. Ta bort `@.pre-rollback-*` när allt är bra
+
+### B5. Grafik
+
+Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
+
+- [ ] Skärmen drivs av AMD: `glxinfo -B` visar Radeon
+- [ ] `prime-run glxinfo -B` visar RTX 5060
+- [ ] `vulkaninfo --summary` visar både RADV och NVIDIA
+- [ ] `prime-run vkcube` fungerar
+- [ ] `switcherooctl list` visar två GPU:er
+- [ ] `prime-run` fungerar med både Wayland-program och X11-program via Xwayland
+- [ ] Extern skärm via HDMI (reverse PRIME)
+- [ ] NVIDIA-kortet sover på batteri
+- [ ] `lpkg needs-rebuild` påminner om `nvidia-open` efter en kerneluppdatering
+
+### B6. COSMIC
+
+- [ ] `tools/cosmic/install-all.sh` går igenom
+- [ ] `cosmic-greeter` visas efter start, och inloggningen fungerar
+- [ ] gnome-keyring låses upp vid inloggning
+- [ ] polkit-dialogen visas via `cosmic-osd` (`pkexec true`)
+- [ ] "Kör på diskret grafikkort" startar program på NVIDIA
+- [ ] Panelens applets (nät, ljud, Bluetooth, batteri, ljusstyrka)
+- [ ] Skärmlåset, och skärmen släcks efter inaktivitet
+- [ ] Skärmdump, filhanteraren och inställningar
+- [ ] Startprogrammet med `ai` som i A6, men från `/usr/lib/pop-launcher/plugins/ai`

@@ -1,0 +1,290 @@
+"""btrfs snapshots of the root file system.
+
+Layout (docs/bygglista.md): the btrfs volume's top level holds the
+subvolumes @ (mounted at /), @home (/home) and @snapshots (/.snapshots).
+Each snapshot is
+
+    /.snapshots/<id>/snapshot     read-only snapshot of /
+    /.snapshots/<id>/info.json    id, time, description, who made it, kernel
+
+Keeping @snapshots beside @ instead of inside it means a rollback (replacing
+@) leaves every snapshot in place. /home and /boot/efi are not included.
+
+Creating, deleting and rolling back need root. The agent never calls this
+directly: it asks ai-snapshotd (snapshotd.py), which may only create.
+Listing and comparing work as any user who can read /.snapshots.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import fnmatch
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+SNAPSHOT_DIR = Path("/.snapshots")
+ID_RE = re.compile(r"^\d{8}-\d{6}(-\d{1,2})?$")
+MAX_DESCRIPTION = 200
+AGENT_KEEP = 10           # the agent's own snapshots kept; older ones are pruned
+AGENT_MIN_INTERVAL = 60   # seconds between two snapshots by the agent
+MAX_SCAN = 200_000        # entries per side in changes(): pick a narrower path
+
+
+class SnapshotError(Exception):
+    pass
+
+
+def _btrfs(*args: str) -> str:
+    try:
+        proc = subprocess.run(["btrfs", *args], capture_output=True, text=True, check=False,
+                              env={"PATH": "/usr/bin:/usr/sbin:/bin:/sbin", "LC_ALL": "C"})
+    except FileNotFoundError as exc:
+        raise SnapshotError("btrfs is not installed (btrfs-progs)") from exc
+    if proc.returncode != 0:
+        raise SnapshotError(f"btrfs {args[0]} {args[1]} failed: {proc.stderr.strip()}")
+    return proc.stdout
+
+
+def clean_description(text: str) -> str:
+    text = re.sub(r"[\x00-\x1f\x7f]+", " ", text or "").strip()
+    return text[:MAX_DESCRIPTION]
+
+
+def check_id(snap_id: str) -> str:
+    if not ID_RE.match(snap_id or ""):
+        raise SnapshotError(f"invalid snapshot id: {snap_id!r}")
+    return snap_id
+
+
+@dataclass
+class Mount:
+    mountpoint: str
+    root: str      # path of the mounted subvolume inside the volume, e.g. /@
+    fstype: str
+    source: str
+
+
+def mounts(mountinfo: Path = Path("/proc/self/mountinfo")) -> dict[str, Mount]:
+    """Mount points by path, from mountinfo (the last mount wins)."""
+    out = {}
+    for line in mountinfo.read_text().splitlines():
+        left, _, right = line.partition(" - ")
+        fields, rfields = left.split(), right.split()
+        if len(fields) < 5 or len(rfields) < 2:
+            continue
+        unescape = lambda s: re.sub(r"\\(\d{3})", lambda m: chr(int(m.group(1), 8)), s)  # noqa: E731
+        mp = unescape(fields[4])
+        out[mp] = Mount(mp, unescape(fields[3]), rfields[0], unescape(rfields[1]))
+    return out
+
+
+def check_layout(root: str = "/", snapdir: Path = SNAPSHOT_DIR,
+                 mountinfo: Path = Path("/proc/self/mountinfo")) -> tuple[Mount, Mount]:
+    """The mounts of / and /.snapshots, if they follow the layout above."""
+    m = mounts(mountinfo)
+    r, s = m.get(root), m.get(str(snapdir))
+    if r is None or r.fstype != "btrfs":
+        raise SnapshotError(f"{root} is not a btrfs file system")
+    if s is None or s.fstype != "btrfs" or s.source != r.source:
+        raise SnapshotError(
+            f"{snapdir} is not mounted. Add to /etc/fstab and mount it:\n"
+            f"  UUID=<root-uuid> {snapdir} btrfs subvol=@snapshots,compress=zstd 0 0")
+    if s.root.startswith(r.root.rstrip("/") + "/"):
+        raise SnapshotError(f"{snapdir} lies inside {r.root}: a rollback would lose it. "
+                            "Use a top-level subvolume such as @snapshots")
+    return r, s
+
+
+def _now() -> _dt.datetime:
+    return _dt.datetime.now().astimezone()
+
+
+def _read_info(d: Path) -> dict | None:
+    try:
+        info = json.loads((d / "info.json").read_text())
+    except (OSError, ValueError):
+        return None
+    info["id"] = d.name
+    info["path"] = str(d / "snapshot")
+    return info
+
+
+def list_snapshots(snapdir: Path = SNAPSHOT_DIR) -> list[dict]:
+    """All snapshots with their info, oldest first."""
+    if not snapdir.is_dir():
+        return []
+    infos = [_read_info(d) for d in snapdir.iterdir() if ID_RE.match(d.name) and d.is_dir()]
+    return sorted((i for i in infos if i), key=lambda i: i["id"])
+
+
+def get(snap_id: str, snapdir: Path = SNAPSHOT_DIR) -> dict:
+    info = _read_info(snapdir / check_id(snap_id))
+    if info is None:
+        raise SnapshotError(f"no snapshot {snap_id} (see list)")
+    return info
+
+
+def create(description: str, created_by: str, root: str = "/",
+           snapdir: Path = SNAPSHOT_DIR) -> dict:
+    """Take a read-only snapshot of root. Needs root privileges."""
+    stamp = _now()
+    base = stamp.strftime("%Y%m%d-%H%M%S")
+    snap_id, n = base, 1
+    while (snapdir / snap_id).exists():
+        snap_id, n = f"{base}-{n}", n + 1
+    d = snapdir / snap_id
+    d.mkdir(mode=0o755)
+    try:
+        _btrfs("subvolume", "snapshot", "-r", root, str(d / "snapshot"))
+    except SnapshotError:
+        d.rmdir()
+        raise
+    info = {"created": stamp.isoformat(timespec="seconds"),
+            "description": clean_description(description),
+            "created_by": created_by, "kernel": os.uname().release}
+    tmp = d / "info.json.tmp"
+    tmp.write_text(json.dumps(info, indent=1) + "\n")
+    tmp.chmod(0o644)
+    tmp.rename(d / "info.json")
+    return get(snap_id, snapdir)
+
+
+def delete(snap_id: str, snapdir: Path = SNAPSHOT_DIR) -> None:
+    """Delete a snapshot. Needs root privileges."""
+    d = snapdir / check_id(snap_id)
+    if not d.is_dir():
+        raise SnapshotError(f"no snapshot {snap_id}")
+    if (d / "snapshot").exists():
+        _btrfs("subvolume", "delete", str(d / "snapshot"))
+    shutil.rmtree(d)
+
+
+def agent_create(description: str, snapdir: Path = SNAPSHOT_DIR, root: str = "/",
+                 keep: int = AGENT_KEEP, min_interval: int = AGENT_MIN_INTERVAL,
+                 mountinfo: Path = Path("/proc/self/mountinfo")) -> dict:
+    """What the agent may do: create, at most once a minute, keeping only
+    its own `keep` newest snapshots. Snapshots made by people are never
+    touched."""
+    check_layout(root, snapdir, mountinfo)
+    mine = [s for s in list_snapshots(snapdir) if s.get("created_by") == "agent"]
+    if mine:
+        last = _dt.datetime.fromisoformat(mine[-1]["created"])
+        age = (_now() - last).total_seconds()
+        if 0 <= age < min_interval:
+            raise SnapshotError(f"the agent took a snapshot {int(age)} s ago "
+                                f"({mine[-1]['id']}); wait {min_interval} s between snapshots")
+    info = create(description, "agent", root, snapdir)
+    mine.append(info)
+    for old in mine[:-keep] if keep > 0 else []:
+        delete(old["id"], snapdir)
+    return info
+
+
+def _skipped(path: str, patterns: tuple[str, ...]) -> bool:
+    return any(path == p or path.startswith(p.rstrip("/") + "/") or
+               ("*" in p and (fnmatch.fnmatch(path, p) or fnmatch.fnmatch(path, p + "/*")))
+               for p in patterns)
+
+
+def _scan(top: Path, shown_prefix: str, skip: tuple[str, ...],
+          unreadable: set[str]) -> dict[str, tuple[int, int, int]]:
+    """{shown path: (file type, size, mtime)} for everything under top."""
+    entries: dict[str, tuple[int, int, int]] = {}
+
+    def onerror(err: OSError) -> None:
+        if err.filename:
+            sub = str(Path(err.filename).relative_to(top))
+            unreadable.add(shown_prefix if sub == "." else shown_prefix.rstrip("/") + "/" + sub)
+
+    for dirpath, dirnames, filenames in os.walk(top, onerror=onerror):
+        here = Path(dirpath)
+        walk_into = []
+        for name in dirnames + filenames:
+            p = here / name
+            shown = shown_prefix.rstrip("/") + "/" + str(p.relative_to(top))
+            if _skipped(shown, skip):
+                continue
+            try:
+                st = p.lstat()
+            except OSError:
+                continue
+            entries[shown] = (stat.S_IFMT(st.st_mode), st.st_size, st.st_mtime_ns)
+            if len(entries) > MAX_SCAN:
+                raise SnapshotError(f"more than {MAX_SCAN} files under {shown_prefix}: "
+                                    "compare a narrower path, e.g. /etc or /usr/lib/systemd")
+            if stat.S_ISDIR(st.st_mode):
+                walk_into.append(name)
+        dirnames[:] = [d for d in dirnames if d in walk_into]
+    return entries
+
+
+def changes(snap_id: str, path: str = "/etc", snapdir: Path = SNAPSHOT_DIR,
+            root: Path = Path("/"), skip: tuple[str, ...] = (), limit: int = 200) -> dict:
+    """Files under `path` that were added, removed or changed since the
+    snapshot. Compares type, size and modification time (a snapshot keeps
+    them), never content. Unreadable directories are skipped and listed."""
+    info = get(snap_id, snapdir)
+    rel = Path(os.path.normpath("/" + path.lstrip("/"))).relative_to("/")  # ".." cannot escape
+    shown = "/" + str(rel) if str(rel) != "." else "/"
+    unreadable: set[str] = set()
+    old = _scan(Path(info["path"]) / rel, shown, skip, unreadable)
+    new = _scan(root / rel, shown, skip, unreadable)
+    result: dict = {"snapshot": snap_id, "path": shown, "added": [], "removed": [],
+                    "changed": [], "unreadable": sorted(unreadable)}
+    count = 0
+    for name in sorted(old.keys() | new.keys()):
+        if name not in old:
+            kind = "added"
+        elif name not in new:
+            kind = "removed"
+        elif old[name][0] != new[name][0]:
+            kind = "changed"                       # e.g. a file became a symlink
+        elif stat.S_ISDIR(old[name][0]) or old[name] == new[name]:
+            continue                               # directory mtimes are just noise
+        else:
+            kind = "changed"
+        count += 1
+        if count <= limit:
+            result[kind].append(name)
+    if count > limit:
+        result["truncated_total"] = count
+    return result
+
+
+def rollback(snap_id: str, snapdir: Path = SNAPSHOT_DIR, root: str = "/",
+             mountinfo: Path = Path("/proc/self/mountinfo")) -> dict:
+    """Make the snapshot the root file system from the next boot. Needs root.
+
+    On the volume's top level: a writable snapshot of the snapshot becomes
+    the new @, and the current @ is renamed @.pre-rollback-<time>, so the
+    rollback itself can be undone the same way. Nothing changes in the
+    running system until the reboot."""
+    info = get(snap_id, snapdir)
+    r, s = check_layout(root, snapdir, mountinfo)
+    root_name = r.root.strip("/")
+    snaps_name = s.root.strip("/")
+    if not root_name or "/" in root_name:
+        raise SnapshotError(f"/ is mounted from {r.root!r}; expected a top-level subvolume like /@")
+    stamp = _now().strftime("%Y%m%d-%H%M%S")
+    old_name = f"{root_name}.pre-rollback-{stamp}"
+    with tempfile.TemporaryDirectory(prefix="ai-snapshot-") as top:
+        subprocess.run(["mount", "-o", "subvolid=5", r.source, top], check=True)
+        try:
+            src = Path(top) / snaps_name / snap_id / "snapshot"
+            new = Path(top) / f"{root_name}.rollback-{stamp}"
+            if not src.is_dir():
+                raise SnapshotError(f"{src} not found on the top level")
+            _btrfs("subvolume", "snapshot", str(src), str(new))
+            os.rename(Path(top) / root_name, Path(top) / old_name)
+            os.rename(new, Path(top) / root_name)
+        finally:
+            subprocess.run(["umount", top], check=False)
+    return {"rolled_back_to": snap_id, "description": info.get("description"),
+            "previous_root": old_name, "reboot_required": True}

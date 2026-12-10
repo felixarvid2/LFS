@@ -64,7 +64,7 @@ I kapitel 9 räcker systemd-networkd tills vidare, via kabel eller USB-delning f
 
 | LFS | Gör så här i stället / dessutom |
 |---|---|
-| 10.2 fstab | `UUID=<rot>  /  btrfs  subvol=@,compress=zstd  0 0`, `UUID=<rot> /home btrfs subvol=@home,compress=zstd 0 0` och `UUID=<esp> /boot/efi vfat umask=0077 0 2` |
+| 10.2 fstab | `UUID=<rot>  /  btrfs  subvol=@,compress=zstd  0 0`, `UUID=<rot> /home btrfs subvol=@home,compress=zstd 0 0`, `UUID=<rot> /.snapshots btrfs subvol=@snapshots,compress=zstd 0 0` (skapa katalogen med `mkdir /.snapshots`) och `UUID=<esp> /boot/efi vfat umask=0077 0 2` |
 | 10.3 Linux | **`lpkg install linux-firmware` och `lpkg install linux`** (7.3 med [`recipes/linux/ai-native.config`](../recipes/linux/ai-native.config)), se [kernel.md](kernel.md) |
 | 10.4 GRUB | Följ UEFI-delen i [10.4](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter10/grub.html). Kernelsökvägen blir `/@/boot/vmlinuz-7.3.8-ai` och raden `root=UUID=<rot> rootflags=subvol=@ ro`, se [kernel.md](kernel.md#grub-med-btrfs) |
 
@@ -133,9 +133,11 @@ Klart:
 - MCP-servern `packages`: agenten kan se installerade paket, ändrade filer, paket som behöver byggas om och nya recept, se [agent.md](agent.md#mcp-servern-packages).
 - MCP-servern `network`: NetworkManagers status, enheter, anslutningar och wifi, utan lösenord, se [agent.md](agent.md#mcp-servern-network).
 - MCP-servern `hardware`: drivrutiner, grafikkortens strömläge, temperaturer, batteri, radio och strömprofil, se [agent.md](agent.md#mcp-servern-hardware).
+- MCP-servern `snapshot` och kommandot `ai-snapshot`: btrfs-snapshots av `/`. Agenten får skapa snapshots via en root-hjälpare som frågar polkit. Ta bort och rulla tillbaka kan bara du, se [agent.md](agent.md#snapshots).
 
 Kommande:
 
 - Applet i COSMIC-panelen med chatt och status, som pratar med `goose serve` via ACP
 - Notiser med knapparna Godkänn och Neka
-- MCP-servern `snapshot` (btrfs), och skrivande verktyg bakom polkit
+- Skrivande verktyg bakom polkit (starta om tjänster, ansluta till wifi), som tar en snapshot först
+- lpkg tar en snapshot före varje installation

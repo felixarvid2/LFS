@@ -56,9 +56,21 @@ systemd-creds decrypt --name=goose-secret /etc/ai/credentials/goose-secret.cred 
 ln -sf "$venv/bin/ai" /usr/bin/ai
 install -Dm644 "$sys/pop-launcher/ai/plugin.ron" /usr/lib/pop-launcher/plugins/ai/plugin.ron
 
-echo "==> systemd unit"
+echo "==> snapshots: helper, polkit action and rule, ai-snapshot"
+ln -sf "$venv/bin/ai-snapshot" /usr/bin/ai-snapshot
+install -Dm644 "$sys/polkit/lfs.ainative.snapshot.policy" \
+    /usr/share/polkit-1/actions/lfs.ainative.snapshot.policy
+install -Dm644 "$sys/polkit/50-ai-snapshot.rules" /etc/polkit-1/rules.d/50-ai-snapshot.rules
+install -Dm644 "$sys/systemd/ai-snapshot.socket" /usr/lib/systemd/system/ai-snapshot.socket
+install -Dm644 "$sys/systemd/ai-snapshot@.service" /usr/lib/systemd/system/ai-snapshot@.service
+if ! ai-snapshot check; then
+    echo "    WARNING: snapshots will fail until /.snapshots is set up (docs/agent.md)"
+fi
+
+echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload
+systemctl enable --now ai-snapshot.socket
 
 command -v goose >/dev/null || echo "WARNING: goose is not installed yet (lpkg install goose)"
 
