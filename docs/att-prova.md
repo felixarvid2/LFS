@@ -108,6 +108,10 @@ cp system/pop-launcher/ai/plugin.ron ~/.local/share/pop-launcher/plugins/ai/
 - [ ] Super, skriv `ai hej`: en rad "Ask the AI agent" visas med frågan
 - [ ] Enter öppnar `cosmic-term` med frågan, och svaret kommer där
 - [ ] Vanliga sökningar påverkas inte
+- [ ] **Notisen:** när agenten vill köra ett verktyg visas en notis med *Allow once*, *Always allow* och *Deny*
+  - [ ] ett klick på en knapp svarar, och terminalen visar `(answered in the notification: …)`
+  - [ ] ett svar i terminalen stänger notisen
+  - [ ] visar COSMIC:s notiser knapparna? Om inte: anteckna det här
 
 ### A7. COSMIC-recepten
 

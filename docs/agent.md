@@ -62,7 +62,8 @@ ai -i varför går fläkten hela tiden?  # fråga och fortsätt samtalet
   - `y` tillåter bara den gången.
   - `a` ger ett **stående godkännande**: verktyget körs utan fråga från och med nu, också efter omstart. Se [Stående godkännanden](#stående-godkännanden).
   - Allt annat nekar.
-  - Utan terminal (stdin är en pipe) nekas alla anrop som skulle ha frågat.
+  - **Notis med knappar:** samma fråga visas också som en skrivbordsnotis med knapparna *Allow once*, *Always allow* och *Deny*. Det första svaret gäller, i notisen eller i terminalen, och den andra frågan stängs. Notisen kräver `notify-send` (libnotify), en grafisk session och en notisserver som visar knappar, som COSMIC:s. `AI_NOTIFY=0` stänger av den.
+  - Finns varken terminal eller notis nekas alla anrop som skulle ha frågat. Det gäller till exempel när stdin är en pipe och ingen grafisk session finns.
 - **Ctrl-C** avbryter svaret som pågår. I väntan på en ny fråga avslutar det `ai`.
 - **Launchern:** skriv `ai <fråga>` i COSMIC:s launcher (Super) och tryck Enter. Frågan öppnas i en terminal med `ai -i`, så att du kan godkänna verktyg och fortsätta samtalet där. Pluginet kontaktar inte agenten medan du skriver, och det har aldrig hemligheten. Terminalen är `cosmic-term`, eller det du anger i `AI_TERMINAL` (till exempel `foot`).
 - Klienten säger i `initialize` att den varken ger agenten filåtkomst eller terminal (`fs`, `terminal`). Agenten når bara datorn genom sina MCP-servrar.

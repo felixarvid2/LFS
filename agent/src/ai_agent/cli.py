@@ -5,9 +5,10 @@
     ai -i varför är det långsamt?          question, then keep talking
 
 The answer is streamed as it arrives. When goose wants to run a tool that
-needs approval, ai shows the tool and its arguments and asks. Without a
-terminal to ask on, every such request is refused. Ctrl-C stops the current
-answer.
+needs approval, ai shows the tool and its arguments and asks, in the
+terminal and in a desktop notification with buttons (AI_NOTIFY=0 turns that
+off); the first answer counts. With neither a terminal nor a notification
+to ask in, the request is refused. Ctrl-C stops the current answer.
 
 Needs membership in the group ai-users (for the ACP secret), see docs/agent.md.
 """
@@ -24,6 +25,7 @@ from typing import Any, TextIO
 
 from .acp_client import AcpClient, AcpError, option_id, read_client_secret
 from .config import ConfigError, load_config
+from .notify import Notifier
 
 MAX_ARGS_SHOWN = 600
 
@@ -37,12 +39,29 @@ class Terminal:
     """Renders session updates and asks permission questions."""
 
     def __init__(self, out: TextIO = sys.stdout, inp: TextIO = sys.stdin,
-                 interactive: bool | None = None):
+                 interactive: bool | None = None, notifier: Notifier | None = None):
         self.out = out
         self.inp = inp
         self.interactive = inp.isatty() if interactive is None else interactive
+        self.notifier = notifier
         self._tools: dict[str, str] = {}
         self._at_line_start = True
+        self._pending: asyncio.Future | None = None   # a line being read
+
+    def _line_future(self) -> asyncio.Future:
+        """The line being read from the terminal. A read cannot be taken back,
+        so one left over (the notification answered first) is reused."""
+        if self._pending is None:
+            self._pending = start_readline(self.inp)
+        return self._pending
+
+    async def read_line(self) -> str | None:
+        fut = self._line_future()
+        try:
+            return await fut
+        finally:
+            if fut.done():
+                self._pending = None
 
     def _write(self, text: str) -> None:
         if text:
@@ -81,19 +100,48 @@ class Terminal:
         allow = option_id(options, "allow_once")
         always = option_id(options, "allow_always")
         reject = option_id(options, "reject_once")
+        chosen = {"allow": allow, "always": always, "deny": reject}
+        asking = None
+        if self.notifier:
+            details = _short(call["rawInput"]) if call.get("rawInput") not in (None, {}) else ""
+            asking = asyncio.ensure_future(self.notifier.ask(title, details, always is not None))
         if not self.interactive:
-            self._line("  refused: no terminal to ask on")
-            return reject
+            if asking is None:
+                self._line("  refused: no terminal or notification to ask in")
+                return reject
+            self._line("  answer in the notification")
+            key = await asking
+            if key is None:
+                self._line("  refused: the notification was closed without an answer")
+                return reject
+            return self._decided(key, title, chosen)
         self._write("  Allow? [y] once, [a] always, [N] no: " if always
                     else "  Allow once? [y/N] ")
-        answer = (await readline(self.inp) or "").strip().lower()
-        self._at_line_start = True
-        if always and answer in ("a", "always", "alltid"):
-            name = tool_name(title)
+        line = self._line_future()
+        waiting = {line} | ({asking} if asking else set())
+        while True:
+            done, _ = await asyncio.wait(waiting, return_when=asyncio.FIRST_COMPLETED)
+            if line in done:
+                self._pending = None
+                if asking:
+                    asking.cancel()          # closes the notification
+                answer = (line.result() or "").strip().lower()
+                self._at_line_start = True
+                key = ("always" if always and answer in ("a", "always", "alltid") else
+                       "allow" if answer in ("y", "yes", "j", "ja") else "deny")
+                return self._decided(key, title, chosen, echo=False)
+            waiting.discard(asking)
+            if asking.result() is not None:   # else closed: keep waiting for the terminal
+                return self._decided(asking.result(), title, chosen)
+
+    def _decided(self, key: str, title: str, chosen: dict, echo: bool = True) -> str | None:
+        if echo:
+            self._line(f"(answered in the notification: {key})")
+        if key == "always" and chosen["always"]:
             self._line(f"  standing approval: {title} now runs without asking.\n"
-                       f"  Undo: sudo ai-approvals ask {name}")
-            return always
-        return allow if answer in ("y", "yes", "j", "ja") else reject
+                       f"  Undo: sudo ai-approvals ask {tool_name(title)}")
+            return chosen["always"]
+        return chosen["allow"] if key == "allow" else chosen["deny"]
 
 
 def tool_name(title: str) -> str:
@@ -104,6 +152,10 @@ def tool_name(title: str) -> str:
 
 
 async def readline(inp: TextIO) -> str:
+    return await start_readline(inp)
+
+
+def start_readline(inp: TextIO) -> asyncio.Future:
     """Read a line without blocking the event loop. A daemon thread, so that
     exiting never waits for a pending read (asyncio.to_thread would)."""
     loop = asyncio.get_running_loop()
@@ -111,14 +163,16 @@ async def readline(inp: TextIO) -> str:
 
     def worker():
         try:
-            line = inp.readline()
-        except Exception as exc:  # e.g. closed stdin
-            loop.call_soon_threadsafe(_set, fut, None, exc)
-        else:
-            loop.call_soon_threadsafe(_set, fut, line, None)
+            value, exc = inp.readline(), None
+        except Exception as e:  # e.g. closed stdin
+            value, exc = None, e
+        try:
+            loop.call_soon_threadsafe(_set, fut, value, exc)
+        except RuntimeError:     # the loop is gone (ai is exiting): nobody waits
+            pass
 
     threading.Thread(target=worker, daemon=True).start()
-    return await fut
+    return fut
 
 
 def _set(fut: asyncio.Future, value, exc) -> None:
@@ -168,7 +222,7 @@ async def run(question: str | None, keep_talking: bool, url: str, secret: str,
                     return 0
             while True:
                 term._write("\nai> ")
-                line = await readline(term.inp)
+                line = await term.read_line()
                 term._at_line_start = True
                 if not line:  # Ctrl-D
                     term._write("\n")
@@ -199,7 +253,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     url = f"ws://{cfg.goose.host}:{cfg.goose.port}/acp"
     question = " ".join(args.question) or None
-    term = Terminal()
+    term = Terminal(notifier=Notifier.from_env())
     try:
         return asyncio.run(run(question, args.interactive, url, secret, term))
     except AcpError as exc:
