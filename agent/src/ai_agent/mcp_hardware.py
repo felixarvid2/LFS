@@ -20,7 +20,9 @@ from .mcp_common import READ_ONLY, audit, setup_logging
 
 SYS = Path("/sys")
 PROC = Path("/proc")
-PCI_IDS = Path("/usr/share/hwdata/pci.ids")
+# hwdata's location (LFS/BLFS) first, then where Debian-based distros keep it.
+PCI_IDS = next((p for p in (Path("/usr/share/hwdata/pci.ids"), Path("/usr/share/misc/pci.ids"))
+                if p.is_file()), Path("/usr/share/hwdata/pci.ids"))
 DISK_MOUNTS = ("/", "/boot/efi")
 
 log = logging.getLogger("ai-mcp-hardware")

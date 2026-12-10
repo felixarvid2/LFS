@@ -8,7 +8,8 @@ KV=7.3.8-ai
 systemctl disable lfs-kerneltest.service >/dev/null 2>&1
 rm -f /etc/systemd/system/lfs-kerneltest.service
 systemctl daemon-reload
-rm -rf "/lib/modules/$KV" /boot/efi/EFI/lfs-test
+rm -rf "/lib/modules/$KV" "/usr/src/linux-$KV" /boot/efi/EFI/lfs-test
+[ -f /lib/firmware/nvidia/.lfs-provning ] && rm -rf "$(cat /lib/firmware/nvidia/.lfs-provning)" /lib/firmware/nvidia/.lfs-provning
 rm -f /boot/efi/loader/entries/lfs-test.conf
 bootctl set-oneshot "" >/dev/null 2>&1
 echo "borttaget"

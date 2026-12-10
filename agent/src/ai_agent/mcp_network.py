@@ -39,6 +39,14 @@ SENSITIVE_RE = re.compile(r"(?i)psk|password|passphrase|secret|wep-key|private-k
                           r"hwaddr|mac-address|bssid|cloned-mac")
 
 UNESCAPE_RE = re.compile(r"\\(.)")
+# A hardware address inside a value, e.g. the DHCP client identifier
+# ("01:" + MAC). Not an IPv6 address: those have no run of six 2-digit groups
+# delimited like this in practice.
+MAC_RE = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5,6}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
+
+
+def _clean(value: str) -> str:
+    return MAC_RE.sub("[MAC]", redact(value))
 
 log = logging.getLogger("ai-mcp-network")
 
@@ -97,7 +105,7 @@ def _rows(text: str, names: list[str]) -> list[dict]:
     for line in text.splitlines():
         if line:
             values = split_terse(line)
-            rows.append({n.lower().replace("-", "_"): redact(v)
+            rows.append({n.lower().replace("-", "_"): _clean(v)
                          for n, v in zip(names, values)})
     return rows
 
@@ -112,7 +120,7 @@ def _key_values(text: str, allowed: tuple[str, ...]) -> dict:
         value = UNESCAPE_RE.sub(r"\1", value)  # terse mode may escape ':' and '\\'
         if value in ("", "--"):
             continue
-        out[key] = redact(value)
+        out[key] = _clean(value)
     return out
 
 

@@ -1,0 +1,1155 @@
+== mcp_hardware.pci_devices()
+[
+ {
+  "slot": "0000:00:00.0",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14e8",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:00.2",
+  "class": "0806",
+  "vendor_id": "1022",
+  "device_id": "14e9",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:01.0",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14ea",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:01.1",
+  "class": "PCI bridge",
+  "vendor_id": "1022",
+  "device_id": "14ed",
+  "driver": "pcieport",
+  "runtime_pm": "suspended",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:01.2",
+  "class": "PCI bridge",
+  "vendor_id": "1022",
+  "device_id": "14ee",
+  "driver": "pcieport",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:01.3",
+  "class": "PCI bridge",
+  "vendor_id": "1022",
+  "device_id": "14ee",
+  "driver": "pcieport",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:02.0",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14ea",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:02.2",
+  "class": "PCI bridge",
+  "vendor_id": "1022",
+  "device_id": "14ee",
+  "driver": "pcieport",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:03.0",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14ea",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:03.1",
+  "class": "PCI bridge",
+  "vendor_id": "1022",
+  "device_id": "14ef",
+  "driver": "pcieport",
+  "runtime_pm": "suspended",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": "Family 19h USB4/Thunderbolt PCIe tunnel"
+ },
+ {
+  "slot": "0000:00:04.0",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14ea",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:08.0",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14ea",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:08.1",
+  "class": "PCI bridge",
+  "vendor_id": "1022",
+  "device_id": "14eb",
+  "driver": "pcieport",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:08.2",
+  "class": "PCI bridge",
+  "vendor_id": "1022",
+  "device_id": "14eb",
+  "driver": "pcieport",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:08.3",
+  "class": "PCI bridge",
+  "vendor_id": "1022",
+  "device_id": "14eb",
+  "driver": "pcieport",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:14.0",
+  "class": "SMBus",
+  "vendor_id": "1022",
+  "device_id": "790b",
+  "driver": "piix4_smbus",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": "FCH SMBus Controller"
+ },
+ {
+  "slot": "0000:00:14.3",
+  "class": "ISA bridge",
+  "vendor_id": "1022",
+  "device_id": "790e",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": "FCH LPC Bridge"
+ },
+ {
+  "slot": "0000:00:18.0",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14f0",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:18.1",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14f1",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:18.2",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14f2",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:18.3",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14f3",
+  "driver": "k10temp",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:18.4",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14f4",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:18.5",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14f5",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:18.6",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14f6",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:00:18.7",
+  "class": "host bridge",
+  "vendor_id": "1022",
+  "device_id": "14f7",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:01:00.0",
+  "class": "VGA",
+  "vendor_id": "10de",
+  "device_id": "2d19",
+  "driver": "nvidia",
+  "runtime_pm": "suspended",
+  "vendor": "NVIDIA Corporation",
+  "name": null
+ },
+ {
+  "slot": "0000:01:00.1",
+  "class": "audio",
+  "vendor_id": "10de",
+  "device_id": "22eb",
+  "driver": "snd_hda_intel",
+  "runtime_pm": "suspended",
+  "vendor": "NVIDIA Corporation",
+  "name": null
+ },
+ {
+  "slot": "0000:02:00.0",
+  "class": "NVMe",
+  "vendor_id": "15b7",
+  "device_id": "5044",
+  "driver": "nvme",
+  "runtime_pm": "active",
+  "vendor": "Sandisk Corp",
+  "name": null
+ },
+ {
+  "slot": "0000:03:00.0",
+  "class": "ethernet",
+  "vendor_id": "10ec",
+  "device_id": "8168",
+  "driver": "r8169",
+  "runtime_pm": "active",
+  "vendor": "Realtek Semiconductor Co., Ltd.",
+  "name": "RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller"
+ },
+ {
+  "slot": "0000:04:00.0",
+  "class": "network",
+  "vendor_id": "10ec",
+  "device_id": "b852",
+  "driver": "rtw89_8852be",
+  "runtime_pm": "active",
+  "vendor": "Realtek Semiconductor Co., Ltd.",
+  "name": "RTL8852BE PCIe 802.11ax Wireless Network Controller"
+ },
+ {
+  "slot": "0000:64:00.0",
+  "class": "VGA",
+  "vendor_id": "1002",
+  "device_id": "1900",
+  "driver": "amdgpu",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+  "name": "Phoenix3"
+ },
+ {
+  "slot": "0000:64:00.1",
+  "class": "audio",
+  "vendor_id": "1002",
+  "device_id": "1640",
+  "driver": "snd_hda_intel",
+  "runtime_pm": "suspended",
+  "vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+  "name": "Rembrandt Radeon High Definition Audio Controller"
+ },
+ {
+  "slot": "0000:64:00.2",
+  "class": "1080",
+  "vendor_id": "1022",
+  "device_id": "15c7",
+  "driver": "ccp",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": "Family 19h (Model 74h) CCP/PSP 3.0 Device"
+ },
+ {
+  "slot": "0000:64:00.3",
+  "class": "USB",
+  "vendor_id": "1022",
+  "device_id": "15b9",
+  "driver": "xhci_hcd",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:64:00.4",
+  "class": "USB",
+  "vendor_id": "1022",
+  "device_id": "15ba",
+  "driver": "xhci_hcd",
+  "runtime_pm": "suspended",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:64:00.5",
+  "class": "0480",
+  "vendor_id": "1022",
+  "device_id": "15e2",
+  "driver": "snd_pci_ps",
+  "runtime_pm": "suspended",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": "ACP/ACP3X/ACP6x Audio Coprocessor"
+ },
+ {
+  "slot": "0000:64:00.6",
+  "class": "audio",
+  "vendor_id": "1022",
+  "device_id": "15e3",
+  "driver": "snd_hda_intel",
+  "runtime_pm": "suspended",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": "Family 17h/19h HD Audio Controller"
+ },
+ {
+  "slot": "0000:65:00.0",
+  "class": "1300",
+  "vendor_id": "1022",
+  "device_id": "14ec",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:65:00.1",
+  "class": "signal processing",
+  "vendor_id": "1022",
+  "device_id": "1502",
+  "driver": "amdxdna",
+  "runtime_pm": "suspended",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": "AMD IPU Device"
+ },
+ {
+  "slot": "0000:66:00.0",
+  "class": "1300",
+  "vendor_id": "1022",
+  "device_id": "14ec",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:66:00.3",
+  "class": "USB",
+  "vendor_id": "1022",
+  "device_id": "15c0",
+  "driver": "xhci_hcd",
+  "runtime_pm": "suspended",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:66:00.4",
+  "class": "USB",
+  "vendor_id": "1022",
+  "device_id": "15c1",
+  "driver": "xhci_hcd",
+  "runtime_pm": "suspended",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:66:00.5",
+  "class": "USB",
+  "vendor_id": "1022",
+  "device_id": "1668",
+  "driver": "thunderbolt",
+  "runtime_pm": "suspended",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": "Pink Sardine USB4/Thunderbolt NHI controller #1"
+ }
+]
+== mcp_hardware.pci_devices({"only_without_driver": true})
+[
+ {
+  "slot": "0000:00:00.2",
+  "class": "0806",
+  "vendor_id": "1022",
+  "device_id": "14e9",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:65:00.0",
+  "class": "1300",
+  "vendor_id": "1022",
+  "device_id": "14ec",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ },
+ {
+  "slot": "0000:66:00.0",
+  "class": "1300",
+  "vendor_id": "1022",
+  "device_id": "14ec",
+  "driver": null,
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD]",
+  "name": null
+ }
+]
+== mcp_hardware.gpus()
+[
+ {
+  "slot": "0000:01:00.0",
+  "class": "VGA",
+  "vendor_id": "10de",
+  "device_id": "2d19",
+  "driver": "nvidia",
+  "runtime_pm": "suspended",
+  "vendor": "NVIDIA Corporation",
+  "name": null,
+  "boot_vga": false,
+  "runtime_suspended_ms": 927018,
+  "runtime_active_ms": 37639,
+  "d3cold_allowed": true
+ },
+ {
+  "slot": "0000:64:00.0",
+  "class": "VGA",
+  "vendor_id": "1002",
+  "device_id": "1900",
+  "driver": "amdgpu",
+  "runtime_pm": "active",
+  "vendor": "Advanced Micro Devices, Inc. [AMD/ATI]",
+  "name": "Phoenix3",
+  "boot_vga": true,
+  "runtime_suspended_ms": 0,
+  "runtime_active_ms": 964657,
+  "d3cold_allowed": true
+ }
+]
+== mcp_hardware.usb_devices()
+[
+ {
+  "bus_port": "1-3",
+  "vendor_id": "04f2",
+  "product_id": "b828",
+  "manufacturer": "Chicony Electronics Co.,Ltd.",
+  "product": "Integrated Camera",
+  "speed_mbps": "480",
+  "drivers": [
+   "uvcvideo"
+  ]
+ },
+ {
+  "bus_port": "1-4",
+  "vendor_id": "048d",
+  "product_id": "c195",
+  "manufacturer": "ITE Tech. Inc.",
+  "product": "ITE Device(8258)",
+  "speed_mbps": "12",
+  "drivers": [
+   "usbhid"
+  ]
+ },
+ {
+  "bus_port": "1-5",
+  "vendor_id": "0bda",
+  "product_id": "4853",
+  "manufacturer": "Realtek",
+  "product": "Bluetooth Radio",
+  "speed_mbps": "12",
+  "drivers": [
+   "btusb"
+  ]
+ },
+ {
+  "bus_port": "usb1",
+  "vendor_id": "1d6b",
+  "product_id": "0002",
+  "manufacturer": "Linux 7.2.15-76070215-generic xhci-hcd",
+  "product": "xHCI Host Controller",
+  "speed_mbps": "480",
+  "drivers": []
+ },
+ {
+  "bus_port": "usb2",
+  "vendor_id": "1d6b",
+  "product_id": "0003",
+  "manufacturer": "Linux 7.2.15-76070215-generic xhci-hcd",
+  "product": "xHCI Host Controller",
+  "speed_mbps": "10000",
+  "drivers": []
+ },
+ {
+  "bus_port": "usb3",
+  "vendor_id": "1d6b",
+  "product_id": "0002",
+  "manufacturer": "Linux 7.2.15-76070215-generic xhci-hcd",
+  "product": "xHCI Host Controller",
+  "speed_mbps": "480",
+  "drivers": []
+ },
+ {
+  "bus_port": "usb4",
+  "vendor_id": "1d6b",
+  "product_id": "0003",
+  "manufacturer": "Linux 7.2.15-76070215-generic xhci-hcd",
+  "product": "xHCI Host Controller",
+  "speed_mbps": "10000",
+  "drivers": []
+ },
+ {
+  "bus_port": "usb5",
+  "vendor_id": "1d6b",
+  "product_id": "0002",
+  "manufacturer": "Linux 7.2.15-76070215-generic xhci-hcd",
+  "product": "xHCI Host Controller",
+  "speed_mbps": "480",
+  "drivers": []
+ },
+ {
+  "bus_port": "usb6",
+  "vendor_id": "1d6b",
+  "product_id": "0003",
+  "manufacturer": "Linux 7.2.15-76070215-generic xhci-hcd",
+  "product": "xHCI Host Controller",
+  "speed_mbps": "10000",
+  "drivers": []
+ },
+ {
+  "bus_port": "usb7",
+  "vendor_id": "1d6b",
+  "product_id": "0002",
+  "manufacturer": "Linux 7.2.15-76070215-generic xhci-hcd",
+  "product": "xHCI Host Controller",
+  "speed_mbps": "480",
+  "drivers": []
+ },
+ {
+  "bus_port": "usb8",
+  "vendor_id": "1d6b",
+  "product_id": "0003",
+  "manufacturer": "Linux 7.2.15-76070215-generic xhci-hcd",
+  "product": "xHCI Host Controller",
+  "speed_mbps": "10000",
+  "drivers": []
+ }
+]
+== mcp_hardware.temperatures()
+[
+ {
+  "chip": "acpitz",
+  "sensor": "temp1",
+  "celsius": 44.0
+ },
+ {
+  "chip": "spd5118",
+  "sensor": "temp1",
+  "celsius": 31.5,
+  "critical_celsius": 85.0
+ },
+ {
+  "chip": "nvme",
+  "sensor": "Composite",
+  "celsius": 30.9,
+  "critical_celsius": 87.8
+ },
+ {
+  "chip": "nvme",
+  "sensor": "Sensor 1",
+  "celsius": 32.9
+ },
+ {
+  "chip": "nvme",
+  "sensor": "Sensor 2",
+  "celsius": 31.9
+ },
+ {
+  "chip": "amdgpu",
+  "sensor": "edge",
+  "celsius": 34.0
+ },
+ {
+  "chip": "k10temp",
+  "sensor": "Tctl",
+  "celsius": 47.2
+ },
+ {
+  "chip": "lenovo_wmi_other",
+  "sensor": "fan1",
+  "rpm": 0
+ },
+ {
+  "chip": "lenovo_wmi_other",
+  "sensor": "fan2",
+  "rpm": 0
+ },
+ {
+  "chip": "yogafan",
+  "sensor": "fan1",
+  "rpm": 0
+ },
+ {
+  "chip": "yogafan",
+  "sensor": "fan2",
+  "rpm": 0
+ }
+]
+== mcp_hardware.battery()
+{
+ "batteries": [
+  {
+   "name": "BAT0",
+   "status": "Discharging",
+   "capacity_percent": 96,
+   "health_percent": 101.7,
+   "cycle_count": 28,
+   "power_watts": 11.57,
+   "charge_limit_percent": null
+  }
+ ],
+ "ac_online": false
+}
+== mcp_hardware.radios()
+[
+ {
+  "name": "ideapad_wlan",
+  "type": "wlan",
+  "soft_blocked": false,
+  "hard_blocked": false
+ },
+ {
+  "name": "ideapad_bluetooth",
+  "type": "bluetooth",
+  "soft_blocked": false,
+  "hard_blocked": false
+ },
+ {
+  "name": "hci0",
+  "type": "bluetooth",
+  "soft_blocked": false,
+  "hard_blocked": false
+ },
+ {
+  "name": "phy0",
+  "type": "wlan",
+  "soft_blocked": false,
+  "hard_blocked": false
+ }
+]
+== mcp_hardware.power()
+{
+ "platform_profile": "balanced",
+ "platform_profile_choices": [
+  "low-power",
+  "balanced",
+  "performance"
+ ],
+ "cpu_driver": "amd-pstate-epp",
+ "cpu_governor": "powersave",
+ "cpu_energy_preference": "balance_performance",
+ "cpu_mhz_now": 4814
+}
+== mcp_hardware.memory_and_disk()
+{
+ "memory_gib": {
+  "MemTotal": 14.93,
+  "MemAvailable": 9.94,
+  "SwapTotal": 18.93,
+  "SwapFree": 18.93
+ },
+ "disks": [
+  {
+   "mount": "/",
+   "size_gib": 459.5,
+   "free_gib": 80.1
+  },
+  {
+   "mount": "/boot/efi",
+   "size_gib": 1.0,
+   "free_gib": 0.5
+  }
+ ]
+}
+== mcp_network.network_status()
+{
+ "general": {
+  "running": "running",
+  "state": "connected",
+  "connectivity": "full",
+  "networking": "enabled",
+  "wifi_hw": "enabled",
+  "wifi": "enabled"
+ },
+ "devices": [
+  {
+   "device": "wlp4s0",
+   "type": "wifi",
+   "state": "connected",
+   "connection": "<mitt-nät>"
+  },
+  {
+   "device": "lo",
+   "type": "loopback",
+   "state": "connected (externally)",
+   "connection": "lo"
+  },
+  {
+   "device": "p2p-dev-wlp4s0",
+   "type": "wifi-p2p",
+   "state": "disconnected",
+   "connection": ""
+  },
+  {
+   "device": "eno1",
+   "type": "ethernet",
+   "state": "unavailable",
+   "connection": ""
+  }
+ ]
+}
+== mcp_network.connections()
+[
+ {
+  "name": "<mitt-nät>",
+  "type": "802-11-wireless",
+  "device": "wlp4s0",
+  "autoconnect": "yes",
+  "active": "yes"
+ },
+ {
+  "name": "lo",
+  "type": "loopback",
+  "device": "lo",
+  "autoconnect": "no",
+  "active": "yes"
+ },
+ {
+  "name": "GoteborgGuest",
+  "type": "802-11-wireless",
+  "device": "",
+  "autoconnect": "yes",
+  "active": "no"
+ },
+ {
+  "name": "JENSEN-Guest",
+  "type": "802-11-wireless",
+  "device": "",
+  "autoconnect": "yes",
+  "active": "no"
+ },
+ {
+  "name": "POCO F7",
+  "type": "802-11-wireless",
+  "device": "",
+  "autoconnect": "yes",
+  "active": "no"
+ },
+ {
+  "name": "StadenGoteborg",
+  "type": "802-11-wireless",
+  "device": "",
+  "autoconnect": "yes",
+  "active": "no"
+ },
+ {
+  "name": "Wired connection 1",
+  "type": "802-3-ethernet",
+  "device": "",
+  "autoconnect": "yes",
+  "active": "no"
+ }
+]
+== mcp_network.wifi_networks()
+{
+ "connected": {
+  "ssid": "<mitt-nät>",
+  "signal": "63",
+  "security": "WPA2",
+  "chan": "56",
+  "rate": "540 Mbit/s"
+ },
+ "others": [
+  {
+   "signal": "89",
+   "security": "WPA2",
+   "chan": "6",
+   "rate": "260 Mbit/s"
+  },
+  {
+   "signal": "74",
+   "security": "WPA2",
+   "chan": "56",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "72",
+   "security": "WPA2",
+   "chan": "100",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "67",
+   "security": "WPA1 WPA2",
+   "chan": "13",
+   "rate": "270 Mbit/s"
+  },
+  {
+   "signal": "62",
+   "security": "WPA2",
+   "chan": "1",
+   "rate": "195 Mbit/s"
+  },
+  {
+   "signal": "59",
+   "security": "WPA2",
+   "chan": "1",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "55",
+   "security": "WPA2",
+   "chan": "1",
+   "rate": "195 Mbit/s"
+  },
+  {
+   "signal": "50",
+   "security": "WPA2",
+   "chan": "36",
+   "rate": "405 Mbit/s"
+  },
+  {
+   "signal": "49",
+   "security": "WPA2",
+   "chan": "2",
+   "rate": "270 Mbit/s"
+  },
+  {
+   "signal": "47",
+   "security": "WPA2",
+   "chan": "4",
+   "rate": "270 Mbit/s"
+  },
+  {
+   "signal": "45",
+   "security": "",
+   "chan": "2",
+   "rate": "0 Mbit/s"
+  },
+  {
+   "signal": "45",
+   "security": "WPA2",
+   "chan": "11",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "42",
+   "security": "WPA2",
+   "chan": "1",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "42",
+   "security": "WPA2",
+   "chan": "11",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "40",
+   "security": "WPA2",
+   "chan": "11",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "40",
+   "security": "WPA2",
+   "chan": "11",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "40",
+   "security": "WPA2",
+   "chan": "48",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "40",
+   "security": "WPA2",
+   "chan": "48",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "39",
+   "security": "WPA2",
+   "chan": "1",
+   "rate": "540 Mbit/s"
+  },
+  {
+   "signal": "37",
+   "security": "WPA2",
+   "chan": "36",
+   "rate": "540 Mbit/s"
+  }
+ ],
+ "others_total": 62
+}
+== mcp_packages.list_packages()
+ERROR: ToolError: no lpkg database at /var/lib/lpkg/db.sqlite: lpkg has not installed anything yet
+== mcp_packages.needs_rebuild()
+ERROR: ToolError: no lpkg database at /var/lib/lpkg/db.sqlite: lpkg has not installed anything yet
+== mcp_network.device_details({"device": "wlp4s0"})
+{
+ "GENERAL.DEVICE": "wlp4s0",
+ "GENERAL.TYPE": "wifi",
+ "GENERAL.NM-TYPE": "NMDeviceWifi",
+ "GENERAL.DBUS-PATH": "/org/freedesktop/NetworkManager/Devices/3",
+ "GENERAL.VENDOR": "Realtek Semiconductor Co., Ltd.",
+ "GENERAL.PRODUCT": "RTL8852BE PCIe 802.11ax Wireless Network Controller",
+ "GENERAL.DRIVER": "rtw89_8852be",
+ "GENERAL.DRIVER-VERSION": "7.2.15-76070215-generic",
+ "GENERAL.FIRMWARE-VERSION": "0.29.29.18",
+ "GENERAL.MTU": "1500",
+ "GENERAL.STATE": "100 (connected)",
+ "GENERAL.REASON": "0 (No reason given)",
+ "GENERAL.IP4-CONNECTIVITY": "4 (full)",
+ "GENERAL.IP6-CONNECTIVITY": "3 (limited)",
+ "GENERAL.UDI": "/sys/devices/pci0000:00/0000:00:02.2/0000:04:00.0/net/wlp4s0",
+ "GENERAL.PATH": "pci-0000:04:00.0",
+ "GENERAL.IP-IFACE": "wlp4s0",
+ "GENERAL.IS-SOFTWARE": "no",
+ "GENERAL.NM-MANAGED": "yes",
+ "GENERAL.AUTOCONNECT": "yes",
+ "GENERAL.FIRMWARE-MISSING": "no",
+ "GENERAL.NM-PLUGIN-MISSING": "no",
+ "GENERAL.CONNECTION": "<mitt-nät>",
+ "GENERAL.CON-UUID": "<uuid>",
+ "GENERAL.CON-PATH": "/org/freedesktop/NetworkManager/ActiveConnection/2",
+ "GENERAL.METERED": "no (guessed)",
+ "IP4.ADDRESS[1]": "192.168.x.x/24",
+ "IP4.GATEWAY": "192.168.x.x",
+ "IP4.ROUTE[1]": "dst = 192.168.x.x/24, nh = 0.0.0.0, mt = 600",
+ "IP4.ROUTE[2]": "dst = 0.0.0.0/0, nh = 192.168.x.x, mt = 600",
+ "IP4.DNS[1]": "<dns>",
+ "IP4.DNS[2]": "83.255.255.2",
+ "IP4.DOMAIN[1]": "home",
+ "IP6.ADDRESS[1]": "<ipv6>/64",
+ "IP6.ADDRESS[2]": "<ipv6>/64",
+ "IP6.ADDRESS[3]": "<ipv6>/64",
+ "IP6.ROUTE[1]": "dst = <ipv6>/64, nh = ::, mt = 1024",
+ "IP6.ROUTE[2]": "dst = <ipv6>/64, nh = ::, mt = 600",
+ "IP6.ROUTE[3]": "dst = <ipv6>/64, nh = <ipv6>, mt = 605",
+ "DHCP4.OPTION[1]": "broadcast_address = 192.168.x.x",
+ "DHCP4.OPTION[2]": "dhcp_client_identifier = [MAC]",
+ "DHCP4.OPTION[3]": "dhcp_lease_time = 3600",
+ "DHCP4.OPTION[4]": "dhcp_server_identifier = 192.168.x.x",
+ "DHCP4.OPTION[5]": "domain_name = home",
+ "DHCP4.OPTION[6]": "domain_name_servers = <dns> 83.255.255.2",
+ "DHCP4.OPTION[7]": "expiry = 1796898270",
+ "DHCP4.OPTION[8]": "ip_address = 192.168.x.x",
+ "DHCP4.OPTION[9]": "requested_broadcast_address = 1",
+ "DHCP4.OPTION[10]": "requested_domain_name = 1",
+ "DHCP4.OPTION[11]": "requested_domain_name_servers = 1",
+ "DHCP4.OPTION[12]": "requested_domain_search = 1",
+ "DHCP4.OPTION[13]": "requested_host_name = 1",
+ "DHCP4.OPTION[14]": "requested_interface_mtu = 1",
+ "DHCP4.OPTION[15]": "requested_ms_classless_static_routes = 1",
+ "DHCP4.OPTION[16]": "requested_nis_domain = 1",
+ "DHCP4.OPTION[17]": "requested_nis_servers = 1",
+ "DHCP4.OPTION[18]": "requested_ntp_servers = 1",
+ "DHCP4.OPTION[19]": "requested_rfc3442_classless_static_routes = 1",
+ "DHCP4.OPTION[20]": "requested_root_path = 1",
+ "DHCP4.OPTION[21]": "requested_routers = 1",
+ "DHCP4.OPTION[22]": "requested_static_routes = 1",
+ "DHCP4.OPTION[23]": "requested_subnet_mask = 1",
+ "DHCP4.OPTION[24]": "requested_time_offset = 1",
+ "DHCP4.OPTION[25]": "requested_wpad = 1",
+ "DHCP4.OPTION[26]": "routers = 192.168.x.x",
+ "DHCP4.OPTION[27]": "subnet_mask = 255.255.255.0"
+}
+== mcp_network.connection_details({"name": "<mitt-nät>"})
+{
+ "connection.id": "<mitt-nät>",
+ "connection.uuid": "<uuid>",
+ "connection.type": "802-11-wireless",
+ "connection.autoconnect": "yes",
+ "connection.autoconnect-priority": "0",
+ "connection.autoconnect-retries": "-1",
+ "connection.multi-connect": "0",
+ "connection.auth-retries": "-1",
+ "connection.timestamp": "1796894670",
+ "connection.autoconnect-slaves": "-1",
+ "connection.autoconnect-ports": "-1",
+ "connection.gateway-ping-timeout": "0",
+ "connection.metered": "unknown",
+ "connection.lldp": "default",
+ "connection.mdns": "-1",
+ "connection.llmnr": "-1",
+ "connection.dns-over-tls": "-1",
+ "connection.mptcp-flags": "0x0",
+ "connection.wait-device-timeout": "-1",
+ "connection.wait-activation-delay": "-1",
+ "802-11-wireless.ssid": "<mitt-nät>",
+ "802-11-wireless.mode": "infrastructure",
+ "802-11-wireless.channel": "0",
+ "802-11-wireless.mtu": "auto",
+ "802-11-wireless.hidden": "no",
+ "802-11-wireless.powersave": "default",
+ "802-11-wireless.wake-on-wlan": "0x1",
+ "802-11-wireless.ap-isolation": "-1",
+ "802-11-wireless-security.key-mgmt": "wpa-psk",
+ "ipv4.method": "auto",
+ "ipv4.dns-priority": "0",
+ "ipv4.route-metric": "-1",
+ "ipv4.route-table": "0",
+ "ipv4.replace-local-rule": "-1",
+ "ipv4.ignore-auto-routes": "no",
+ "ipv4.ignore-auto-dns": "no",
+ "ipv4.dhcp-timeout": "0",
+ "ipv4.dhcp-send-hostname": "yes",
+ "ipv4.dhcp-hostname-flags": "0x0",
+ "ipv4.never-default": "no",
+ "ipv4.may-fail": "yes",
+ "ipv4.required-timeout": "-1",
+ "ipv4.dad-timeout": "-1",
+ "ipv4.link-local": "0",
+ "ipv4.auto-route-ext-gw": "-1",
+ "ipv6.method": "auto",
+ "ipv6.dns-priority": "0",
+ "ipv6.route-metric": "-1",
+ "ipv6.route-table": "0",
+ "ipv6.replace-local-rule": "-1",
+ "ipv6.ignore-auto-routes": "no",
+ "ipv6.ignore-auto-dns": "no",
+ "ipv6.never-default": "no",
+ "ipv6.may-fail": "yes",
+ "ipv6.required-timeout": "-1",
+ "ipv6.ip6-privacy": "-1",
+ "ipv6.addr-gen-mode": "default",
+ "ipv6.ra-timeout": "0",
+ "ipv6.mtu": "auto",
+ "ipv6.dhcp-timeout": "0",
+ "ipv6.dhcp-send-hostname": "yes",
+ "ipv6.dhcp-hostname-flags": "0x0",
+ "ipv6.auto-route-ext-gw": "-1",
+ "proxy.method": "none",
+ "proxy.browser-only": "no",
+ "GENERAL.NAME": "<mitt-nät>",
+ "GENERAL.UUID": "<uuid>",
+ "GENERAL.DEVICES": "wlp4s0",
+ "GENERAL.IP-IFACE": "wlp4s0",
+ "GENERAL.STATE": "activated",
+ "GENERAL.DEFAULT": "yes",
+ "GENERAL.DEFAULT6": "no",
+ "GENERAL.SPEC-OBJECT": "/org/freedesktop/NetworkManager/AccessPoint/1",
+ "GENERAL.VPN": "no",
+ "GENERAL.DBUS-PATH": "/org/freedesktop/NetworkManager/ActiveConnection/2",
+ "GENERAL.CON-PATH": "/org/freedesktop/NetworkManager/Settings/3",
+ "IP4.ADDRESS[1]": "192.168.x.x/24",
+ "IP4.GATEWAY": "192.168.x.x",
+ "IP4.ROUTE[1]": "dst = 192.168.x.x/24, nh = 0.0.0.0, mt = 600",
+ "IP4.ROUTE[2]": "dst = 0.0.0.0/0, nh = 192.168.x.x, mt = 600",
+ "IP4.DNS[1]": "<dns>",
+ "IP4.DNS[2]": "83.255.255.2",
+ "IP4.DOMAIN[1]": "home",
+ "DHCP4.OPTION[1]": "broadcast_address = 192.168.x.x",
+ "DHCP4.OPTION[2]": "dhcp_client_identifier = [MAC]",
+ "DHCP4.OPTION[3]": "dhcp_lease_time = 3600",
+ "DHCP4.OPTION[4]": "dhcp_server_identifier = 192.168.x.x",
+ "DHCP4.OPTION[5]": "domain_name = home",
+ "DHCP4.OPTION[6]": "domain_name_servers = <dns> 83.255.255.2",
+ "DHCP4.OPTION[7]": "expiry = 1796898270",
+ "DHCP4.OPTION[8]": "ip_address = 192.168.x.x",
+ "DHCP4.OPTION[9]": "requested_broadcast_address = 1",
+ "DHCP4.OPTION[10]": "requested_domain_name = 1",
+ "DHCP4.OPTION[11]": "requested_domain_name_servers = 1",
+ "DHCP4.OPTION[12]": "requested_domain_search = 1",
+ "DHCP4.OPTION[13]": "requested_host_name = 1",
+ "DHCP4.OPTION[14]": "requested_interface_mtu = 1",
+ "DHCP4.OPTION[15]": "requested_ms_classless_static_routes = 1",
+ "DHCP4.OPTION[16]": "requested_nis_domain = 1",
+ "DHCP4.OPTION[17]": "requested_nis_servers = 1",
+ "DHCP4.OPTION[18]": "requested_ntp_servers = 1",
+ "DHCP4.OPTION[19]": "requested_rfc3442_classless_static_routes = 1",
+ "DHCP4.OPTION[20]": "requested_root_path = 1",
+ "DHCP4.OPTION[21]": "requested_routers = 1",
+ "DHCP4.OPTION[22]": "requested_static_routes = 1",
+ "DHCP4.OPTION[23]": "requested_subnet_mask = 1",
+ "DHCP4.OPTION[24]": "requested_time_offset = 1",
+ "DHCP4.OPTION[25]": "requested_wpad = 1",
+ "DHCP4.OPTION[26]": "routers = 192.168.x.x",
+ "DHCP4.OPTION[27]": "subnet_mask = 255.255.255.0",
+ "IP6.ADDRESS[1]": "<ipv6>/64",
+ "IP6.ADDRESS[2]": "<ipv6>/64",
+ "IP6.ADDRESS[3]": "<ipv6>/64",
+ "IP6.ROUTE[1]": "dst = <ipv6>/64, nh = ::, mt = 1024",
+ "IP6.ROUTE[2]": "dst = <ipv6>/64, nh = ::, mt = 600",
+ "IP6.ROUTE[3]": "dst = <ipv6>/64, nh = <ipv6>, mt = 605"
+}

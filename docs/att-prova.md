@@ -47,9 +47,11 @@ Bygg `nvidia-open` mot det kernelpaket du startar ([`nvidia-hybrid.md`](nvidia-h
 /tmp/aivenv/bin/python tools/provning/prova-mcp.py > tools/provning/resultat-mcp.txt
 ```
 
-- [ ] `hardware`: alla PCI-enheter, båda GPU:erna med `runtime_status`, temperaturer, batteri, radio och `platform_profile`
-- [ ] `network`: wifi-gränssnittet, anslutningen och grannät, **utan** lösenord eller MAC-adresser i utdata
-- [ ] `packages`: svarar att lpkg-databasen saknas (Pop!_OS har ingen), utan att krascha
+- [x] `hardware`: alla PCI-enheter, båda GPU:erna med `runtime_status`, temperaturer, batteri, radio och `platform_profile`
+  - 2026-12-10: 43 PCI-enheter, båda GPU:erna (NVIDIA `suspended`, AMD `active`), 8 temperaturgivare och fläktvarvtal, batteri, radio och `platform_profile`. Enhetsnamnen saknades först: `pci.ids` ligger i `/usr/share/misc` på Pop!_OS. Servern letar nu på båda ställena.
+- [x] `network`: wifi-gränssnittet, anslutningen och grannät, **utan** lösenord eller MAC-adresser i utdata
+  - 2026-12-10: fungerar, 62 grannät utan namn. **MAC-adressen läckte** via DHCP-klientidentifieraren (`01:` + MAC) i `device_details`. Rättat: hårdvaruadresser inne i värden maskas nu som `[MAC]`, med test. Grannlistan är tom om NetworkManager inte har skannat nyligen (servern startar ingen egen skanning).
+- [x] `packages`: svarar att lpkg-databasen saknas (Pop!_OS har ingen), utan att krascha
 
 ### A4. Snapshots med riktig polkit
 
@@ -59,10 +61,11 @@ sudo bash tools/provning/prova-snapshot.sh
 
 Skriptet rör inte roten. Det provar på en btrfs-fil på en loop-enhet och tar bort allt efteråt.
 
-- [ ] De 23 testerna går igenom som root
-- [ ] polkit svarar ja för `ai` och nej för dig
-- [ ] `ai-snapshotd` skapar en snapshot åt `ai`, nekar dig och nekar `delete`
-- [ ] `resultat-snapshot.txt` skrivs och inget ligger kvar (`id ai`, `/etc/polkit-1/rules.d/50-ai-snapshot.rules`, `losetup -a`)
+- [x] De 23 testerna går igenom som root
+- [x] polkit svarar ja för `ai` och nej för dig
+- [x] `ai-snapshotd` skapar en snapshot åt `ai`, nekar dig och nekar `delete`
+- [x] `resultat-snapshot.txt` skrivs och inget ligger kvar (`id ai`, `/etc/polkit-1/rules.d/50-ai-snapshot.rules`, `losetup -a`)
+  - 2026-12-10: Pop!_OS saknar `btrfs-progs`, och `apt install` bygger om startavbilden. Provet kördes därför med `btrfs` och `mkfs.btrfs` uppackade ur paketet och tillfälligt lagda i `/usr/sbin` (koden letar bara i systemkatalogerna).
 
 ### A5. Agenten med riktig modell
 
@@ -93,7 +96,8 @@ cp system/pop-launcher/ai/plugin.ron ~/.local/share/pop-launcher/plugins/ai/
 
 Recepten är provbyggda i en container (se [`cosmic.md`](cosmic.md#provbyggt)), men inte på laptopen.
 
-- [ ] `lpkg fetch cosmic-wallpapers` hämtar riktiga bilder via git-LFS från GitHub, inte pekarfiler
+- [x] `lpkg fetch cosmic-wallpapers` hämtar riktiga bilder via git-LFS från GitHub, inte pekarfiler
+  - 2026-12-10: `lpkg fetch` klonar bara repot (3 s). LFS-objekten hämtas vid `lpkg build`, som gav 7 JPEG och 4 PNG (16 MB), inga pekarfiler. Ett bygge utan nät efter `fetch` fungerar alltså inte för det här paketet.
 - [ ] Minst `cosmic-comp` och `cosmic-greeter` byggs med lpkg på laptopen (tid och minne noteras)
 
 ## B. På LFS-systemet
