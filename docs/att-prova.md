@@ -276,6 +276,19 @@ python3 lpkg/lpkg.py --recipes recipes upstream --all
 
 - [ ] Inga `unknown` (i containern 2026-12-10: inga, nio recept var efter uppströms)
 
+### A16. Skrivare
+
+Kräver CUPS. Pop!_OS har det från början.
+
+```bash
+tools/provning/prova-skrivare.sh
+```
+
+Skriptet lägger till en tillfällig kö mot en adress där ingen skrivare finns, stoppar den och tar bort den igen. Det rör inte dina riktiga skrivare, men det frågar efter sudo. Resultatet hamnar i `tools/provning/resultat-skrivare.txt` och innehåller namnen på dina skrivare.
+
+- [ ] Skriptet säger OK på båda raderna
+- [ ] `printers` (via `ai-mcp-hardware` eller agenten) listar dina riktiga skrivare med rätt läge
+
 ### B1. Start och filsystem
 
 - [ ] GRUB startar från btrfs-subvolymen `@`

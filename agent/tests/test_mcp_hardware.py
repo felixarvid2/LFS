@@ -96,7 +96,8 @@ def sysfs(tmp_path, monkeypatch):
 def test_tools_are_registered_read_only():
     tools = asyncio.run(mh.server.list_tools())
     assert {t.name for t in tools} == {"pci_devices", "gpus", "usb_devices", "temperatures",
-                                       "battery", "radios", "power", "memory_and_disk"}
+                                       "battery", "radios", "power", "memory_and_disk",
+                                       "printers"}
     assert all(t.annotations.read_only_hint for t in tools)
 
 

@@ -39,7 +39,8 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from . import advisories, backup, firewall as _firewall, restarts as _restarts, snapshot
+from . import advisories, backup, firewall as _firewall, printers as _printers
+from . import restarts as _restarts, snapshot
 from .config import DEFAULT_CONFIG_PATH, ConfigError, load_config
 from .launcher_plugin import terminal_command
 from .redact import redact
@@ -494,12 +495,48 @@ def upstream(path: Path | None = None, now: _dt.datetime | None = None) -> list[
         "Which recipes are behind upstream, and are any of the new versions important?")]
 
 
+PRINT_JOB_STUCK = 1       # hours a job may wait on a printer that is not stopped
+
+
+def printers(status: Callable[[], dict] = _printers.status,
+             now: _dt.datetime | None = None) -> list[dict]:
+    """A stopped printer (CUPS stops a queue when the printer fails), and jobs
+    that have waited a long time on one that is not stopped. A printer that
+    is stopped with nothing waiting is only info: the next job would wait."""
+    state = status()
+    if not state.get("running"):
+        return []
+    out = []
+    for p in state["printers"]:
+        name, jobs = p["name"], p["jobs"]
+        why = p["message"] or ", ".join(p["reasons"]) or "no reason given"
+        if p["state"] == "stopped":
+            waiting = f"{jobs} job{'s' if jobs != 1 else ''} waiting. " if jobs else ""
+            out.append(finding(
+                f"printer:stopped:{name}", "warning" if jobs else "info",
+                f"The printer {name} is stopped",
+                f"CUPS has stopped the queue ({why}). {waiting}Check the printer, then start "
+                f"the queue again: cupsenable {name} (as a member of lpadmin, or with sudo)",
+                f"Why did the printer {name} stop, and how do I get it printing again?"))
+            continue
+        old = [j for j in state["jobs"] if j["printer"] == name
+               and (_printers.age_hours(j["submitted"], now) or 0) > PRINT_JOB_STUCK]
+        if old:
+            out.append(finding(
+                f"printer:stuck:{name}", "warning", f"Print jobs are stuck on {name}",
+                f"{len(old)} job{'s have' if len(old) != 1 else ' has'} waited more than "
+                f"{PRINT_JOB_STUCK} hour ({why}). Is the printer on and connected? "
+                f"Cancel them with: cancel -a {name}",
+                f"Why are my print jobs stuck on {name}?"))
+    return out
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
     "battery": battery, "new_configs": new_configs, "local_model": local_model,
     "security": security, "restarts": restarts, "backups": backups,
-    "firewall": firewall, "upstream": upstream,
+    "firewall": firewall, "upstream": upstream, "printers": printers,
 }
 
 

@@ -147,6 +147,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Uppströms | Recept vars projekt har släppt en nyare version (`ai-upstream.timer`, en gång i veckan) | info |
 | Brandvägg | nftables är installerat men `nftables.service` körs inte. Ett fel i regelfilerna syns som en trasig unit | varning |
 | Säkerhetskopior | Ingen snapshot av `/home` på tre timmar är en varning. Ingen säkerhetskopia ännu, eller en okrypterad disk, är info. En säkerhetskopia äldre än en vecka är en varning, och påminnelsen kommer igen varje vecka | varning eller info |
+| Skrivare | En skrivare som CUPS har stoppat är en varning när jobb väntar, annars info. Jobb som väntat över en timme på en skrivare som inte är stoppad är en varning | varning eller info |
 | Omstarter | Tjänster som fortfarande kör ersatta filer efter en uppdatering. Ett fynd för tjänsterna, ett för sessionen eller datorn (se [Omstarter efter uppdateringar](#omstarter-efter-uppdateringar)) | varning eller info |
 
 Rapporten hamnar i `/var/lib/ai-health/report.json`. Allt i den har gått genom maskeringen, och den är läsbar för alla så att din session kan läsa den.
@@ -359,6 +360,7 @@ Integritet:
 | `radios` | Wifi och Bluetooth i rfkill: avstängda i mjukvara eller hårdvara |
 | `power` | Lenovos plattformsprofil (low-power, balanced, performance) och CPU:ns governor och energiläge |
 | `memory_and_disk` | Minne, swap och ledigt utrymme på `/` och `/boot/efi` |
+| `printers` | Skrivarna i CUPS: standardskrivaren, om varje skrivare är ledig, skriver ut eller är stoppad och varför (`media-empty`, `offline-report` …), om den tar emot jobb, och väntande jobb. Dokumentens namn visas aldrig |
 
 Allt läses direkt ur `/sys` och `/proc`. Program som `lsusb`, `sensors` och `nvidia-smi` öppnar enhetsfiler i `/dev`, och de döljs av sandlådan (`PrivateDevices=yes`). Serienummer och MAC-adresser läses aldrig. NVIDIA-kortets temperatur syns inte här, eftersom den bara går att läsa via NVIDIA:s egna verktyg.
 

@@ -3,7 +3,8 @@
 Everything is read straight from sysfs and procfs rather than through lspci,
 lsusb, sensors or nvidia-smi: the agent's sandbox has PrivateDevices=yes, so
 tools that open /dev nodes do not work there, while /sys and /proc stay
-readable. Serial numbers and MAC addresses are never read.
+readable. Serial numbers and MAC addresses are never read. Printers are the
+exception: they come from CUPS (lpstat over its socket).
 
 Run as a stdio MCP server:  ai-mcp-hardware
 """
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
+from . import printers as _printers
 from .mcp_common import READ_ONLY, audit, setup_logging
 
 SYS = Path("/sys")
@@ -35,7 +37,8 @@ server = MCPServer(
         "profile, PCI and USB devices with the kernel driver in use, whether "
         "each GPU is active or runtime-suspended, memory and disk space. Use "
         "it to diagnose drivers, overheating, battery drain and the hybrid "
-        "AMD/NVIDIA graphics. It cannot change anything."),
+        "AMD/NVIDIA graphics, and printers with their queued jobs (CUPS). It "
+        "cannot change anything."),
 )
 
 
@@ -257,6 +260,17 @@ def memory_and_disk() -> dict:
         disks.append({"mount": mount, "size_gib": round(st.f_blocks * gib, 1),
                       "free_gib": round(st.f_bavail * gib, 1)})
     return {"memory_gib": mem, "disks": disks}
+
+
+@server.tool(annotations=READ_ONLY)
+def printers() -> dict:
+    """Printers known to CUPS: the default, whether each is idle, printing or
+    stopped (and why: the printer's message and state reasons such as
+    media-empty or offline-report), whether it accepts jobs, and the jobs
+    waiting (id, owner, size, when; never the document's name). A stopped
+    printer is started again with cupsenable NAME by a member of lpadmin."""
+    audit(log, "printers")
+    return _printers.status()
 
 
 def main() -> None:

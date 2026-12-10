@@ -137,6 +137,14 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
    - [Firefox](https://www.linuxfromscratch.org/blfs/view/stable-systemd/xsoft/firefox.html). Firefox kräver Rust, LLVM/Clang, Node.js och cbindgen och är ett av de längsta byggena.
    - COSMIC har egen terminal, filhanterare, texteditor, bildvisare och mediaspelare.
 
+10. **Utskrift:**
+    - [GnuTLS](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/gnutls.html) (med Nettle), [libusb](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libusb.html) och [Avahi](https://www.linuxfromscratch.org/blfs/view/stable-systemd/basicnet/avahi.html). Avahi behövs för att hitta skrivare på nätet.
+    - [CUPS](https://www.linuxfromscratch.org/blfs/view/stable-systemd/pst/cups.html), med användaren `lp` och gruppen `lpadmin` som sidan beskriver. Lägg dig själv i `lpadmin`.
+    - Filtren: [Little CMS](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/lcms2.html), [Qpdf](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/qpdf.html), [Poppler](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/poppler.html), [pdfio](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/pdfio.html), [MuPDF](https://www.linuxfromscratch.org/blfs/view/stable-systemd/pst/mupdf.html), [ghostscript](https://www.linuxfromscratch.org/blfs/view/stable-systemd/pst/gs.html) (efter CUPS, för dess `cups`-enhet), [libcupsfilters](https://www.linuxfromscratch.org/blfs/view/stable-systemd/pst/libcupsfilters.html), [libppd](https://www.linuxfromscratch.org/blfs/view/stable-systemd/pst/libppd.html), [cups-filters](https://www.linuxfromscratch.org/blfs/view/stable-systemd/pst/cups-filters.html) och [cups-browsed](https://www.linuxfromscratch.org/blfs/view/stable-systemd/pst/cups-browsed.html). libcupsfilters bygger inte utan DejaVu-typsnitten.
+    - `systemctl enable cups avahi-daemon`. Skrivare på nätet hittas med mDNS, så brandväggen måste släppa in svaren: `install -m 644 /usr/share/doc/nftables/ai-examples/mdns.nft /etc/nftables.d/` och `systemctl reload nftables` (se [brandvagg.md](brandvagg.md)).
+    - De flesta skrivare från de senaste tio åren klarar IPP Everywhere och behöver ingen drivrutin: `lpadmin -p NAMN -E -v ipp://ADRESS/ipp/print -m everywhere`, eller lägg till dem i COSMIC:s inställningar. Äldre skrivare kan behöva [Gutenprint](https://www.linuxfromscratch.org/blfs/view/stable-systemd/pst/gutenprint.html).
+    - Agenten ser skrivarna och kön via `printers` och säger till när en skrivare har stannat (se [agent.md](agent.md#hälsokollen)).
+
 ## Fas 7 – AI i skrivbordet
 
 Klart:
