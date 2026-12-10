@@ -20,6 +20,7 @@
 | Snapshots för dig | `ai-snapshot` (`snapshot_cli.py`) | Lista, jämföra, skapa, ta bort och rulla tillbaka |
 | Hälsokollen | `ai-health` (`health.py`), `ai-health.timer`, `ai-health-notify` | Letar efter problem varje timme utan att fråga modellen och säger till med en notis |
 | Säkerhetsmeddelanden | `ai-advisories` (`advisories.py`), `ai-advisories.timer` | Hämtar LFS/BLFS:s säkerhetsmeddelanden varje dag och jämför dem med de installerade paketen |
+| Säkerhetskopior | `ai-backup` (`backup.py`), `ai-home-snapshot.timer`, `ai-backup.service` | Snapshots av `/home` varje timme, och kopior av `/` och `/home` till en extern disk |
 | Omstarter | `ai-restarts` (`restarts.py`), `ai-restarts.service` | Hittar tjänster och sessioner som fortfarande kör filer som en uppdatering har ersatt |
 | Lokal modell | `ai-local` (`local.py`), `ai-llm.service`, `llama-server` (`recipes/llama-cpp`) | Reserven när nätet ligger nere: en modell på RTX 5060 som agenten byter till med `sudo ai-local on` |
 | Stående godkännanden | `ai-approvals` (`approvals.py`) | Vilka verktyg goose kör utan att fråga, eller aldrig kör |
@@ -143,6 +144,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Batteri | Det rymmer under 70 % av ursprunglig kapacitet | info |
 | Nya konfigurationer | `install-agent.sh` lämnade `agent.toml.new` eller goose `config.yaml.new` | info |
 | Säkerhet | Installerade paket som LFS och BLFS säkerhetsmeddelanden gäller, ett fynd per paket (se [Säkerhetsmeddelanden](#säkerhetsmeddelanden)) | problem, varning eller info |
+| Säkerhetskopior | Ingen snapshot av `/home` på tre timmar är en varning. Ingen säkerhetskopia ännu, eller en okrypterad disk, är info. En säkerhetskopia äldre än en vecka är en varning, och påminnelsen kommer igen varje vecka | varning eller info |
 | Omstarter | Tjänster som fortfarande kör ersatta filer efter en uppdatering. Ett fynd för tjänsterna, ett för sessionen eller datorn (se [Omstarter efter uppdateringar](#omstarter-efter-uppdateringar)) | varning eller info |
 
 Rapporten hamnar i `/var/lib/ai-health/report.json`. Allt i den har gått genom maskeringen, och den är läsbar för alla så att din session kan läsa den.
@@ -473,7 +475,7 @@ Snapshots tas av `/` (subvolymen `@`) och läggs i subvolymen `@snapshots`, mont
 /.snapshots/20261210-093034/info.json    tid, beskrivning, vem (agent, lpkg eller användarnamn), kernel
 ```
 
-`@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte.
+`@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte. `/home` har egna snapshots varje timme, se [Säkerhetskopior](#säkerhetskopior).
 
 **Kontrollera uppsättningen:** `sudo ai-snapshot check`. Fstab-raden finns i bygglistan fas 2.
 
@@ -484,6 +486,7 @@ Snapshots tas av `/` (subvolymen `@`) och läggs i subvolymen `@snapshots`, mont
 | `list_snapshots` | Listar snapshots (läser) |
 | `snapshot_changes` | Visar filer under en katalog som lagts till, tagits bort eller ändrats sedan en snapshot. Jämför typ, storlek och tid, läser aldrig innehåll. Hoppar över `never_read`. Förval `/etc` (läser) |
 | `create_snapshot` | Tar en snapshot, med en beskrivning av varför (ändrar) |
+| `backup_status` | När `/home` senast fick en snapshot och när den senaste säkerhetskopian gjordes. Inga filnamn (läser) |
 
 Agenten har inga rättigheter att ta snapshots själv. `create_snapshot` skickar därför en begäran till `ai-snapshotd` via `/run/ai-snapshot.sock`, och den hör bara till root och gruppen `ai`. Hjälparen gör följande:
 
@@ -511,6 +514,77 @@ sudo ai-snapshot rollback 20261210-093034    # gäller från nästa start
 **Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB. Ta bort den gamla roten med `btrfs subvolume delete` när du är nöjd. GRUB behöver inte ändras, eftersom den startar subvolymen som heter `@`.
 
 **Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages`, `network`, `hardware`, `snapshot`, `actions` och `changes` därifrån för hand.
+
+## Säkerhetskopior
+
+Snapshots av `/` skyddar systemet mot dåliga ändringar. De skyddar inte dina filer, och inget på laptopens disk överlever att disken går sönder. `ai-backup` lägger till två saker.
+
+### Snapshots av `/home` varje timme
+
+`ai-home-snapshot.timer` tar en skrivskyddad snapshot av `/home` varje timme, i `/.snapshots/home/<id>/snapshot`. Den ligger i samma `@snapshots` som snapshots av `/`.
+
+- **Sparas:** en per timme det senaste dygnet, en per dag den senaste veckan och en per vecka den senaste månaden. Det blir högst omkring 35.
+- **Plats:** en snapshot kostar bara det som ändrats sedan dess. Men en stor fil som du tar bort ligger kvar i upp till en månad. Behöver du platsen: `sudo ai-backup list` och `sudo btrfs subvolume delete`, eller vänta.
+- **Undantag:** en underliggande subvolym kommer inte med. Gör `~/.cache` och spelbibliotek till subvolymer, så hamnar de varken i snapshots eller kopior:
+  ```bash
+  mv ~/.cache ~/.cache.old && btrfs subvolume create ~/.cache && cp -a ~/.cache.old/. ~/.cache/ && rm -rf ~/.cache.old
+  ```
+- **Bara root:** `/.snapshots/home` har läget 0700. Agentens tjänster döljer `/home` (`ProtectHome=`), och en läsbar kopia skulle ta bort det skyddet. `ai-goose.service` har dessutom `InaccessiblePaths=/.snapshots/home`.
+- **Hämta tillbaka en fil:** kopian hamnar bredvid originalet, med ägare och rättigheter. Ingenting skrivs över.
+  ```bash
+  sudo ai-backup list                                       # snapshots av /home
+  sudo ai-backup restore 20261211-090000 ~/Dokument/plan.txt
+  # → /home/du/Dokument/plan.txt.restored-20261211-090000
+  ```
+
+### Kopior till en extern disk
+
+En btrfs-disk med etiketten `ai-backup` får en kopia av `/` och `/home` med `btrfs send`/`receive`. Första gången kopieras allt, sedan bara det som ändrats. `ai-backup.service` startar när disken kopplas in (udev-regeln `90-ai-backup.rules`) och en gång om dagen om den sitter i (`ai-backup.timer`). Utan disken gör den ingenting.
+
+**Förbered disken en gång.** Kryptera den: kopian innehåller `/etc/shadow`, nycklar och alla dina filer.
+
+```bash
+sudo cryptsetup luksFormat /dev/sdX                  # HELA disken skrivs över
+sudo cryptsetup open /dev/sdX ai-backup
+sudo mkfs.btrfs -L ai-backup /dev/mapper/ai-backup
+sudo cryptsetup close ai-backup
+```
+
+Sedan: koppla in disken och lås upp den i skrivbordet (COSMIC frågar efter lösenordet). Då syns etiketten och kopian startar. Följ den med `journalctl -fu ai-backup`. När den är klar kör hälsokollen, och `ai-backup` visar resultatet:
+
+```
+Home snapshots: 31, newest 2026-12-11T09:00:02+01:00
+Last backup: 2026-12-11T09:12:40+01:00 to ai-backup: root 20261211-091240 (incremental), home 20261211-091241 (incremental), 812.5 GB free
+Backup disk: attached
+```
+
+- **På disken:** `<värdnamn>/root/<id>/snapshot` och `<värdnamn>/home/<id>/snapshot`, var och en med `info.json`. Flera datorer kan dela disk.
+- **Sparas på disken:** en per dag i två veckor, en per vecka i två månader och en per månad i ett år.
+- **Inkrementellt:** den senaste kopierade snapshoten av `/` och av `/home` ligger kvar på laptopen (märkt `backup`) som utgångspunkt för nästa gång. Saknas den på disken kopieras allt igen.
+- **Avbrutet:** en kopia utan `info.json` är ofullständig och tas bort nästa gång.
+- **Monteringen:** tjänsten monterar disken i sin egen namnrymd och avmonterar den efteråt. Har skrivbordet redan monterat den används den monteringen.
+- **Ingår inte:** `/boot/efi` (GRUB och kernelbilden finns också i `/boot` i `@`), underliggande subvolymer och snapshots av `/` som lpkg och agenten tagit.
+- **Agenten** ser bara tider, id:n och fel via `backup_status`. Den kan inte starta en kopia (`ai-*.service` är spärrade för `restart_service`).
+
+**Återställa allt från disken**, till exempel till en ny disk från en live-USB med btrfs-layouten från bygglistan:
+
+```bash
+cryptsetup open /dev/sdX ai-backup && mount /dev/mapper/ai-backup /mnt/backup
+mount /dev/<rot> /mnt/top                              # btrfs-volymens toppnivå
+btrfs send /mnt/backup/legion/root/<id>/snapshot | btrfs receive /mnt/top
+btrfs subvolume snapshot /mnt/top/snapshot /mnt/top/@  # skrivbar kopia blir /
+btrfs subvolume delete /mnt/top/snapshot
+# samma för home → @home
+```
+
+Lägg sedan in GRUB och `/boot/efi` igen (bygglistan fas 2).
+
+```bash
+ai-backup                       # status
+sudo ai-backup run              # kopiera nu, om disken sitter i
+sudo ai-backup snapshot-home    # en snapshot av /home nu
+systemctl list-timers 'ai-*'
+```
 
 ## Verifierat mot goose 1.62.0
 

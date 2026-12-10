@@ -39,7 +39,7 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from . import advisories, restarts as _restarts, snapshot
+from . import advisories, backup, restarts as _restarts, snapshot
 from .config import DEFAULT_CONFIG_PATH, ConfigError, load_config
 from .launcher_plugin import terminal_command
 from .redact import redact
@@ -410,11 +410,55 @@ def restarts(path: Path | None = None, now: _dt.datetime | None = None) -> list[
     return out
 
 
+BACKUP_WARN_DAYS = 7      # a backup older than this is a warning, again every week
+HOME_SNAPSHOT_STALE = 3   # hours without a home snapshot (the timer is hourly)
+
+
+def backups(state: Path | None = None, now: _dt.datetime | None = None) -> list[dict]:
+    """The hourly home snapshots and the backup to the external disk
+    (ai-backup), from /var/lib/ai-backup/state.json."""
+    path = state or backup.state_path()
+    if not path.parent.is_dir():
+        return []  # ai-backup is not installed
+    st = backup.load_state(path)
+    out = []
+    h = st.get("home_snapshot")
+    age = backup.age_days(h["time"], now) if h else None
+    if age is not None and age * 24 > HOME_SNAPSHOT_STALE:
+        out.append(finding(
+            "home-snapshots:stale", "warning",
+            f"No snapshot of /home for {int(age * 24)} hours",
+            "ai-home-snapshot.timer takes one every hour: see journalctl -u ai-home-snapshot.",
+            "The hourly snapshots of /home have stopped. Why does ai-home-snapshot.service fail?"))
+    b = st.get("last_backup")
+    if not b:
+        out.append(finding(
+            "backup:never", "info", "No backup on an external disk yet",
+            f"Format a disk as btrfs with the label {backup.LABEL} (LUKS-encrypted is best) and "
+            "plug it in: the backup starts by itself. See docs/agent.md#säkerhetskopior.",
+            "How do I set up the backup to an external disk?"))
+        return out
+    age = backup.age_days(b.get("time"), now)
+    if age is not None and age > BACKUP_WARN_DAYS:
+        out.append(finding(
+            f"backup:old:{int(age // BACKUP_WARN_DAYS)}", "warning",
+            f"The last backup is {int(age)} days old",
+            f"Plug in the disk labelled {b.get('label', backup.LABEL)}: the backup starts by itself.",
+            "When was my last backup, and what does it contain?"))
+    if not b.get("encrypted"):
+        out.append(finding(
+            "backup:unencrypted", "info", "The backup disk is not encrypted",
+            "It holds a copy of / and /home, /etc/shadow and your files included. Anyone with "
+            "the disk can read them. Use a LUKS-encrypted disk, see docs/agent.md#säkerhetskopior.",
+            "How do I move my backups to an encrypted disk?"))
+    return out
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
     "battery": battery, "new_configs": new_configs, "local_model": local_model,
-    "security": security, "restarts": restarts,
+    "security": security, "restarts": restarts, "backups": backups,
 }
 
 

@@ -1,0 +1,3 @@
+# Back up when a btrfs file system labelled "ai-backup" appears: a plugged-in
+# disk, or an opened LUKS volume on it. See docs/agent.md (Säkerhetskopior).
+ACTION!="remove", SUBSYSTEM=="block", ENV{ID_FS_TYPE}=="btrfs", ENV{ID_FS_LABEL}=="ai-backup", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ai-backup.service"

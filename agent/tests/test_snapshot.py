@@ -283,7 +283,8 @@ def test_mcp_create_without_helper(tmp_path, monkeypatch):
 def test_mcp_tools_and_annotations():
     import asyncio
     tools = {t.name: t for t in asyncio.run(mcp_snapshot.server.list_tools())}
-    assert set(tools) == {"list_snapshots", "snapshot_changes", "create_snapshot"}
+    assert set(tools) == {"list_snapshots", "snapshot_changes", "create_snapshot",
+                          "backup_status"}
     assert tools["list_snapshots"].annotations.read_only_hint
     assert tools["snapshot_changes"].annotations.read_only_hint
     assert not tools["create_snapshot"].annotations.read_only_hint

@@ -23,7 +23,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from . import snapshot, snapshotd
+from . import backup, snapshot, snapshotd
 from .config import ConfigError, load_config
 from .mcp_common import READ_ONLY, audit, setup_logging
 
@@ -46,7 +46,9 @@ server = MCPServer(
         "snapshot_changes shows which files changed since a snapshot, e.g. "
         "what an update did to /etc. You cannot delete snapshots or roll back: "
         "if a rollback is the fix, tell the user the exact command, "
-        "`sudo ai-snapshot rollback <id>`, and that it takes effect at the next boot."),
+        "`sudo ai-snapshot rollback <id>`, and that it takes effect at the next boot. "
+        "backup_status says when /home was last snapshotted and when the last "
+        "backup to the external disk was made; you cannot read either."),
 )
 
 
@@ -85,6 +87,16 @@ def snapshot_changes(snapshot_id: str, path: str = "/etc", limit: int = 200) -> 
                                 limit=max(1, min(limit, MAX_CHANGES)))
     except (snapshot.SnapshotError, ValueError) as exc:
         raise ToolError(str(exc)) from exc
+
+
+@server.tool(annotations=READ_ONLY)
+def backup_status() -> dict:
+    """The hourly snapshots of /home and the backups to the external disk
+    (label "ai-backup"): when the newest were made, their ids, whether the
+    backup was incremental and the disk encrypted, the free space on it and
+    the last error. No file names: you cannot read /home or its snapshots."""
+    audit(log, "backup_status")
+    return backup.status(by_label=None)
 
 
 @server.tool(annotations=CREATES)

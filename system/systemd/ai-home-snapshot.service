@@ -1,0 +1,38 @@
+[Unit]
+Description=Hourly read-only snapshot of /home
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+RequiresMountsFor=/home /.snapshots
+
+[Service]
+Type=oneshot
+# Root: btrfs snapshots of /home. Writes /.snapshots/home (0700) and the
+# state file, nothing else.
+ExecStart=/opt/ai/venv/bin/ai-backup snapshot-home
+StateDirectory=ai-backup
+StateDirectoryMode=0755
+RuntimeDirectory=ai-backup
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=5min
+
+# Sandbox. As ai-snapshot@.service: the file system stays writable (btrfs
+# snapshot ioctls on read-only bind mounts are untested); the rest is shut.
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

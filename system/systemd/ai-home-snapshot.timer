@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly read-only snapshot of /home
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

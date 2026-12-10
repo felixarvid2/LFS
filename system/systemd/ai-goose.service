@@ -30,6 +30,8 @@ RestartSec=5s
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
+# The hourly snapshots of /home are root-only (0700); this is belt and braces.
+InaccessiblePaths=-/.snapshots/home
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes

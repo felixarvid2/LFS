@@ -105,6 +105,15 @@ ln -sf "$venv/bin/ai-advisories" /usr/bin/ai-advisories
 install -Dm644 "$sys/systemd/ai-advisories.service" /usr/lib/systemd/system/ai-advisories.service
 install -Dm644 "$sys/systemd/ai-advisories.timer" /usr/lib/systemd/system/ai-advisories.timer
 
+echo "==> home snapshots and backups: ai-backup, hourly /home snapshots, disk labelled ai-backup"
+ln -sf "$venv/bin/ai-backup" /usr/bin/ai-backup
+install -d -m755 /var/lib/ai-backup
+for u in ai-home-snapshot.service ai-home-snapshot.timer ai-backup.service ai-backup.timer; do
+    install -Dm644 "$sys/systemd/$u" "/usr/lib/systemd/system/$u"
+done
+install -Dm644 "$sys/udev/90-ai-backup.rules" /usr/lib/udev/rules.d/90-ai-backup.rules
+udevadm control --reload 2>/dev/null || true
+
 echo "==> local model: ai-local, ai-llm.service (llama-server from lpkg install llama-cpp)"
 ln -sf "$venv/bin/ai-local" /usr/bin/ai-local
 install -Dm644 "$sys/systemd/ai-llm.service" /usr/lib/systemd/system/ai-llm.service
@@ -115,7 +124,7 @@ echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload
 systemctl enable --now ai-snapshot.socket ai-changes.socket ai-health.timer \
-    ai-advisories.timer
+    ai-advisories.timer ai-home-snapshot.timer ai-backup.timer
 
 command -v goose >/dev/null || echo "WARNING: goose is not installed yet (lpkg install goose)"
 
