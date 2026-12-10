@@ -42,7 +42,7 @@ LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 | Receptet för `libglvnd` | Byggt och installerat med `lpkg` (rökprov) |
 | Recepten för `linux`, `linux-firmware`, `nvidia-*` och `switcheroo-control` | Kontrollsummor verifierade. **Inte byggda på målhårdvaran än** |
 | Receptet för `goose` | Version 1.62.0. Byggt och installerat med `lpkg` på laptopen under Pop!_OS, se [`docs/provbygge.md`](docs/provbygge.md). Inte byggt på LFS |
-| COSMIC 1.12.0 (`tools/cosmic`, `cosmic-*`, `greetd`, `just`) | Recepten skapade ur cosmic-epoch. `just`, `greetd`, `cosmic-session`, `cosmic-comp` och `cosmic-greeter` är provbyggda med `lpkg`, se [`docs/cosmic.md`](docs/cosmic.md#provbyggt). **Resten och skrivbordet på laptopen är inte provade än** |
+| COSMIC 1.12.0 (`tools/cosmic`, `cosmic-*`, `greetd`, `just`) | Recepten skapade ur cosmic-epoch. Alla komponenter utom bakgrundsbilderna är provbyggda med `lpkg` i en container, och `just`, `cosmic-comp` och `cosmic-greeter` även på laptopen. Se [`docs/cosmic.md`](docs/cosmic.md#provbyggt). **Skrivbordet är inte startat än** |
 | goose-konfigurationen | Provkörd mot goose 1.62.0 (tillägg, godkännandelägen, loggning), se [`docs/agent.md`](docs/agent.md). `ai-goose.service` provad som riktig systemenhet under Pop!_OS |
 
 ## Kom igång (utveckling)

@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-edit"
 commit = "a741508e8465b2aea6a5496b93b329f148487aed"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "glib", "libxkbcommon"]
 
 [build]
 script = '''

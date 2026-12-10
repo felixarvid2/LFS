@@ -117,18 +117,36 @@ fi
 """,
 }
 
-# BLFS libraries found by test builds (register them with `lpkg adopt` under
-# these names; lpkg only warns when they are missing). The other components
-# have not been test-built yet; see docs/cosmic.md.
+# BLFS libraries each component links to directly (readelf NEEDED of the test
+# builds 2026-12-10; libudev, libdbus and libstdc++ come with LFS itself).
+# Register them with `lpkg adopt` under these names; lpkg only warns when a
+# build dependency is missing. Libraries loaded at run time are not listed:
+# libwayland-client, libEGL and libvulkan (Wayland, Mesa/libglvnd and
+# Vulkan-Loader in phase 4) are opened with dlopen by wgpu and friends.
+XKB = "libxkbcommon"
 BUILD_DEPENDS = {
+    "cosmic-app-library": [XKB],
+    "cosmic-applets": [XKB],
+    "cosmic-bg": ["dav1d"],                      # AVIF wallpapers
     "cosmic-comp": ["seatd", "libinput", "libdisplay-info", "mesa", "pixman",
-                    "libxkbcommon"],
-    # bindgen for PAM needs libclang (the BLFS LLVM page, with Clang);
-    # dav1d is for AVIF wallpapers.
-    "cosmic-greeter": ["linux-pam", "llvm", "dav1d"],
-    # Found by the test builds 2026-12-10: pkg-config fails without them.
-    "cosmic-player": ["gstreamer", "gst-plugins-base"],
+                    XKB],
+    "cosmic-edit": ["glib", XKB],
+    "cosmic-files": ["glib", XKB],
+    # bindgen for PAM needs libclang (the BLFS LLVM page, with Clang).
+    "cosmic-greeter": ["linux-pam", "llvm", "dav1d", XKB],
+    "cosmic-launcher": [XKB],
+    "cosmic-monitor": [XKB],
+    "cosmic-notifications": [XKB],
+    "cosmic-osd": [XKB],
+    "cosmic-osk": [XKB],
+    "cosmic-panel": [XKB],
+    "cosmic-player": ["glib", "gstreamer", "gst-plugins-base", XKB],
+    "cosmic-settings": ["dav1d", XKB],
     "cosmic-settings-daemon": ["pipewire"],
+    "cosmic-term": [XKB],
+    "cosmic-viewer": ["dav1d", XKB],
+    "cosmic-workspaces-epoch": ["mesa", XKB],
+    "xdg-desktop-portal-cosmic": ["glib", "mesa", "pipewire", XKB],
 }
 
 RUN_DEPENDS = {

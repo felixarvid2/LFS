@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-viewer"
 commit = "067c4fd0dba16a57a029aff40a0410af45bbe580"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "dav1d", "libxkbcommon"]
 
 [build]
 script = '''

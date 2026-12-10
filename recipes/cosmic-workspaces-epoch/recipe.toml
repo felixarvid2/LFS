@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-workspaces-epoch"
 commit = "f244ea6da0ce17076579d69a6379071c677f3fa7"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "mesa", "libxkbcommon"]
 
 [build]
 script = '''

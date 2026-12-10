@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-monitor"
 commit = "41302aae87edd69ae07de173cfa62d9e95278c86"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "libxkbcommon"]
 
 [build]
 script = '''

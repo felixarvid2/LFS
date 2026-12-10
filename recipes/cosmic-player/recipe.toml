@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-player"
 commit = "eb64fd13052930a41856369e9a0887045ae33948"
 
 [depends]
-build = ["rustc", "just", "gstreamer", "gst-plugins-base"]
+build = ["rustc", "just", "glib", "gstreamer", "gst-plugins-base", "libxkbcommon"]
 
 [build]
 script = '''

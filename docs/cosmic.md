@@ -77,14 +77,37 @@ lpkg håller en git-spegel per repo, så en uppgradering hämtar bara nya commit
 
 ## Provbyggt
 
-Provbyggena gjordes 2026-12-10 i en Ubuntu 24.04-container med 4 vCPU och rustc 1.97.0, med bibliotekens `-dev`-paket i stället för BLFS. Övriga komponenter är inte provbyggda än. De bygger på samma sätt, men kan behöva fler BLFS-bibliotek: lägg i så fall till dem i `BUILD_DEPENDS` i generatorn.
+### I container
 
-| Del | Resultat |
-|---|---|
-| `just` 1.59.0 | Byggt och installerat med lpkg (2 min, 4 vCPU) |
-| `cosmic-session` | Byggt och installerat med lpkg (1 min 19 s) |
-| `cosmic-comp` | Byggt och installerat med lpkg (10 min). Länkar mot libdisplay-info, gbm (Mesa), seatd, libinput, pixman, libxkbcommon, libdrm, expat och libsystemd |
-| `greetd` 0.10.3 | Byggt och installerat med lpkg (20 s) |
-| `cosmic-greeter` | Byggt och installerat med lpkg (7 min). Behövde dav1d och libclang, som nu finns som byggberoenden i receptet. `[Install]`-raderna i tjänsten återställs som de ska |
-| `cosmic-wallpapers` (git-LFS) | **Inte provat.** LFS-hämtningen är testad mot en lokal server och mot Hugging Face men inte mot GitHub |
-| Hela skrivbordet på laptopen | **Inte provat än** |
+Alla 28 komponenter utom `cosmic-wallpapers` är byggda och installerade med lpkg i en tom rot, 2026-12-10, i en Ubuntu 24.04-container med 4 vCPU och rustc 1.97.0. Bibliotekens `-dev`-paket användes i stället för BLFS.
+
+Byggberoendena i recepten kommer från vilka bibliotek varje program länkar mot direkt (`readelf -d`, `NEEDED`). Tre bibliotek öppnas i stället med `dlopen` när programmet körs: `libwayland-client`, `libEGL` och `libvulkan`. De ingår i fas 4.
+
+| Komponent | Tid | Länkar mot (utöver glibc) |
+|---|---|---|
+| `just` 1.59.0 | 2 min | – |
+| `greetd` 0.10.3 | 20 s | linux-pam |
+| `cosmic-comp` | 10 min | libdisplay-info, gbm (Mesa), libinput, pixman, seatd, libudev, libxkbcommon |
+| `cosmic-greeter` | 7 min | linux-pam, dav1d, libxkbcommon. Behöver också libclang för att bygga |
+| `cosmic-session` | 1 min 19 s | – |
+| `cosmic-applets` | 12 min 24 s | libdbus, libudev, libxkbcommon |
+| `cosmic-settings` | 11 min 41 s | dav1d, libudev, libxkbcommon |
+| `cosmic-files` | 12 min 1 s | GLib, libxkbcommon |
+| `cosmic-edit` | 9 min 26 s | GLib, libxkbcommon |
+| `cosmic-term` | 8 min 35 s | libxkbcommon |
+| `cosmic-viewer` | 8 min 36 s | dav1d, libstdc++, libxkbcommon |
+| `cosmic-player` | 6 min 50 s | GStreamer och gst-plugins-base, GLib, libxkbcommon |
+| `xdg-desktop-portal-cosmic` | 8 min 55 s | PipeWire, gbm (Mesa), GLib, libxkbcommon |
+| `cosmic-settings-daemon` | 5 min 19 s | PipeWire, libudev |
+| `cosmic-app-library`, `cosmic-launcher`, `cosmic-monitor`, `cosmic-notifications`, `cosmic-osd`, `cosmic-panel` | 4–7 min var (`cosmic-panel` 3 min 53 s) | libxkbcommon |
+| `cosmic-osk` | 5 min 13 s | libudev, libxkbcommon |
+| `cosmic-workspaces-epoch` | 5 min 21 s | gbm (Mesa), libxkbcommon |
+| `cosmic-bg` | 2 min 38 s | dav1d |
+| `cosmic-idle`, `cosmic-randr`, `cosmic-screenshot`, `pop-launcher` | under 3 min var | – |
+| `cosmic-icons`, `cosmic-sound-theme` | några sekunder | – (bara filer) |
+
+Två komponenter misslyckades först. `cosmic-player` saknade GStreamer och `cosmic-settings-daemon` saknade PipeWire. Båda står nu som byggberoenden. Det sammanlagda bygget tog drygt 2,5 timmar med 4 vCPU.
+
+### På laptopen
+
+Se [`att-prova.md`](att-prova.md), punkt A7. `just`, `cosmic-comp` och `cosmic-greeter` är byggda med lpkg under Pop!_OS, och `cosmic-wallpapers` är hämtade via git-LFS från GitHub. Inget av det är startat än, och hela skrivbordet är inte provat.

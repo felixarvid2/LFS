@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-panel"
 commit = "7e3dc12e50d80181b8f935a33e5896e3a76ec096"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "libxkbcommon"]
 
 [build]
 script = '''

@@ -94,7 +94,7 @@ cp system/pop-launcher/ai/plugin.ron ~/.local/share/pop-launcher/plugins/ai/
 
 ### A7. COSMIC-recepten
 
-Recepten är provbyggda i en container (se [`cosmic.md`](cosmic.md#provbyggt)), men inte på laptopen.
+Alla recept utom `cosmic-wallpapers` är provbyggda i en container (se [`cosmic.md`](cosmic.md#provbyggt)). På laptopen är bara de nedan provade.
 
 - [x] `lpkg fetch cosmic-wallpapers` hämtar riktiga bilder via git-LFS från GitHub, inte pekarfiler
   - 2026-12-10: `lpkg fetch` klonar bara repot (3 s). LFS-objekten hämtas vid `lpkg build`, som gav 7 JPEG och 4 PNG (16 MB), inga pekarfiler. Ett bygge utan nät efter `fetch` fungerar alltså inte för det här paketet.

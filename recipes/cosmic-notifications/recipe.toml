@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-notifications"
 commit = "ec04a74d4f68be668d4b4b1e8f6a78ea413e167c"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "libxkbcommon"]
 
 [build]
 script = '''

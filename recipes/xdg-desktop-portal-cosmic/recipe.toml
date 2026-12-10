@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/xdg-desktop-portal-cosmic"
 commit = "e046d1f29669e24d76fa7042e88e91dca8cdb782"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "glib", "mesa", "pipewire", "libxkbcommon"]
 
 [build]
 script = '''

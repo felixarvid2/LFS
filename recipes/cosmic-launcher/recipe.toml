@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-launcher"
 commit = "dc4be6132f74bab898e855372243576a270ac80d"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "libxkbcommon"]
 
 [build]
 script = '''

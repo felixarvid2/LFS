@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-files"
 commit = "f120c0cc6f994b577e88943f7cd98dd561561400"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "glib", "libxkbcommon"]
 
 [build]
 script = '''

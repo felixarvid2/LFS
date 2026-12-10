@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-bg"
 commit = "54c39c4f387b1bdc3aecd75071342026b7d8aef3"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "dav1d"]
 
 [build]
 script = '''
