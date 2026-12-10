@@ -1,0 +1,17 @@
+# PAM for cosmic-greeter (greetd), in BLFS layout (system-auth & co. from
+# the Linux-PAM page). Replaces upstream's Debian file (@include common-*).
+# greetd also uses this service for the greeter's own session (user
+# cosmic-greeter), without the auth step.
+auth      requisite  pam_nologin.so
+auth      required   pam_succeed_if.so user != root quiet_success
+auth      include    system-auth
+# Unlock gnome-keyring with the login password. The leading '-' skips the
+# line silently while gnome-keyring is not installed.
+-auth     optional   pam_gnome_keyring.so
+account   include    system-account
+password  include    system-password
+session   required   pam_loginuid.so
+session   optional   pam_keyinit.so force revoke
+session   required   pam_limits.so
+session   include    system-session
+-session  optional   pam_gnome_keyring.so auto_start

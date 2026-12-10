@@ -1,0 +1,28 @@
+# greetd: minimal login manager daemon. cosmic-greeter runs under it
+# (cosmic-greeter.service starts `greetd --config /etc/greetd/cosmic-greeter.toml`).
+# Not in BLFS. Tag 0.10.3 is an annotated tag; this is the commit it points to:
+#   git ls-remote --tags https://git.sr.ht/~kennylevinsen/greetd 'refs/tags/0.10.3*'
+
+[package]
+name = "greetd"
+version = "0.10.3"
+description = "Login manager daemon (used by cosmic-greeter)"
+
+[[source]]
+git = "https://git.sr.ht/~kennylevinsen/greetd"
+commit = "08efe60feceea8c81f9571c666880ff1e1c2e3ff"
+
+[depends]
+build = ["rustc", "linux-pam"]
+
+[build]
+# Man pages need scdoc, which BLFS does not have: skipped.
+# greetd.service is installed but not enabled; enable cosmic-greeter instead.
+script = '''
+cargo build --release --locked
+install -Dm755 target/release/greetd  "$PKG/usr/bin/greetd"
+install -Dm755 target/release/agreety "$PKG/usr/bin/agreety"
+install -Dm644 config.toml            "$PKG/etc/greetd/config.toml"
+install -Dm644 "$RECIPE_DIR/greetd.pam" "$PKG/etc/pam.d/greetd"
+install -Dm644 greetd.service         "$PKG/usr/lib/systemd/system/greetd.service"
+'''

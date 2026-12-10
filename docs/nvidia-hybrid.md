@@ -20,7 +20,7 @@
 2. `lpkg install libglvnd` (GLFS-recept med GLFS-patchen)
 3. Mesa (BLFS) med `-D glvnd=enabled`
 4. `lpkg install nvidia-open nvidia-utils`, med **samma version** på båda
-5. `lpkg install switcheroo-control`, som ger menyvalet "Kör med dedikerat grafikkort" i KDE och GNOME
+5. `lpkg install switcheroo-control`, som ger valet "Kör på" följt av grafikkortets namn i COSMIC:s appbibliotek (och motsvarande i KDE och GNOME)
 
 `nvidia-utils` installerar dessutom:
 

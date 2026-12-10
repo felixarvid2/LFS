@@ -5,7 +5,7 @@ Ett eget Linux-system byggt från källkod enligt **LFS 13.1-systemd** och **BLF
 Målhårdvara: laptop med AMD Ryzen 7 och Radeon iGPU, NVIDIA RTX 5060 Laptop (8 GB), 16 GB RAM och UEFI.
 
 ```
-KDE Plasma (Wayland): KRunner, widget, polkit-dialoger
+COSMIC (Wayland): launcher, panel-applet, polkit-dialoger
         │ ACP
 goose serve  ──►  provider: Anthropic / OpenAI-kompatibel / lokal llama.cpp (RTX 5060)
         │ MCP
@@ -23,22 +23,25 @@ LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 | [`docs/kernel.md`](docs/kernel.md) | Kernelval, konfiguration för laptopen, firmware och GRUB med btrfs |
 | [`docs/nvidia-hybrid.md`](docs/nvidia-hybrid.md) | AMD och NVIDIA: PRIME offload, strömsparläge, verifiering och felsökning |
 | [`docs/lpkg.md`](docs/lpkg.md) | Pakethanteraren `lpkg` och receptformatet |
+| [`docs/cosmic.md`](docs/cosmic.md) | Skrivbordet COSMIC: recept, inloggning, uppgradering |
 | [`docs/agent.md`](docs/agent.md) | Installera och konfigurera AI-agenten |
 | `lpkg/` | Pakethanteraren `lpkg` (Python, bara standardbiblioteket) och tester |
-| `recipes/` | Recept: `linux`, `linux-firmware`, `libglvnd`, `nvidia-open`, `nvidia-utils`, `switcheroo-control`, `goose` |
+| `recipes/` | Recept: `linux`, `linux-firmware`, `libglvnd`, `nvidia-open`, `nvidia-utils`, `switcheroo-control`, `goose`, `just`, `greetd` och COSMIC (`cosmic-*`, `pop-launcher`, `xdg-desktop-portal-cosmic`, metapaketet `cosmic-desktop`) |
 | `agent/` | Python-paketet `ai-agent`: MCP-servern för systemd, maskering av känslig data och startskriptet för goose |
+| `tools/cosmic/` | `gen-recipes.py` som skapar COSMIC-recepten ur cosmic-epoch, och `install-all.sh` som bygger allt |
 | `system/` | Systemd-enhet, goose-konfiguration, `agent.toml`, `ai-set-key` och `install-agent.sh` |
 
 ## Status
 
 | Del | Status |
 |---|---|
-| `lpkg` (bygga, installera, uppgradera, ta bort, beroenden, kernel-ombyggnad) | Fungerar, 10 automatiska tester |
+| `lpkg` (bygga, installera, uppgradera, ta bort, beroenden, kernel-ombyggnad, git- och git-LFS-källor) | Fungerar, 15 automatiska tester |
 | `ai-agent`: MCP-servern för systemd, maskering av känslig data, konfiguration, startskript för goose | Fungerar, 30 automatiska tester. MCP-servern är provkörd över stdio |
 | Kernel 7.3.8 | Byggd med `lpkg` och **startad på laptopen** (med Pop!_OS som användarland): wifi, ljudkort, Bluetooth, TPM och Lenovo-drivrutinerna fungerar. USB-C krävde en rad till i `hardware.config`. `nvidia-open` är provkompilerad på annan maskin men inte provad här. Se [`docs/provbygge.md`](docs/provbygge.md) |
 | Receptet för `libglvnd` | Byggt och installerat med `lpkg` (rökprov) |
 | Recepten för `linux`, `linux-firmware`, `nvidia-*` och `switcheroo-control` | Kontrollsummor verifierade. **Inte byggda på målhårdvaran än** |
 | Receptet för `goose` | Version 1.62.0. Byggt och installerat med `lpkg` på laptopen under Pop!_OS, se [`docs/provbygge.md`](docs/provbygge.md). Inte byggt på LFS |
+| COSMIC 1.12.0 (`tools/cosmic`, `cosmic-*`, `greetd`, `just`) | Recepten skapade ur cosmic-epoch. `just`, `greetd`, `cosmic-session`, `cosmic-comp` och `cosmic-greeter` är provbyggda med `lpkg`, se [`docs/cosmic.md`](docs/cosmic.md#provbyggt). **Resten och skrivbordet på laptopen är inte provade än** |
 | goose-konfigurationen | Provkörd mot goose 1.62.0 (tillägg, godkännandelägen, loggning), se [`docs/agent.md`](docs/agent.md). `ai-goose.service` provad som riktig systemenhet under Pop!_OS |
 
 ## Kom igång (utveckling)

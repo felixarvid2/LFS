@@ -111,26 +111,23 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
 
    Detaljer finns i [agent.md](agent.md).
 
-## Fas 6 – Skrivbord: KDE Plasma på Wayland
+## Fas 6 – Skrivbord: COSMIC på Wayland
+
+[COSMIC](https://github.com/pop-os/cosmic-epoch) är System76:s skrivbord, skrivet i Rust. Det finns inte i BLFS. Komponenterna byggs med lpkg från recept som genereras ur cosmic-epoch, där varje komponent är låst till en exakt commit (se [cosmic.md](cosmic.md)). BLFS behövs för biblioteken under.
 
 1. **Ljud:** [alsa-lib](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/alsa-lib.html), [alsa-utils](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/alsa-utils.html), [PipeWire](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/pipewire.html), [WirePlumber](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/wireplumber.html)
-2. **Typsnitt:** [FreeType](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/freetype2.html), [Fontconfig](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/fontconfig.html), [TTF and OTF fonts](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/TTF-and-OTF-fonts.html), till exempel Noto
-3. **[Qt 6](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/qt6.html).** Bygg med `-j6`–`-j8` med 16 GB RAM. Hoppa över QtWebEngine tills ett program kräver det.
-4. **KDE:**
-   1. [KDE Preliminaries](https://www.linuxfromscratch.org/blfs/view/stable-systemd/kde/kdeintro.html)
-   2. [Extra-CMake-Modules](https://www.linuxfromscratch.org/blfs/view/stable-systemd/kde/extra-cmake-modules.html)
-   3. [Phonon](https://www.linuxfromscratch.org/blfs/view/stable-systemd/kde/phonon.html)
-   4. [Polkit-Qt](https://www.linuxfromscratch.org/blfs/view/stable-systemd/kde/polkit-qt.html)
-   5. [plasma-wayland-protocols](https://www.linuxfromscratch.org/blfs/view/stable-systemd/kde/plasma-wayland-protocols.html)
-   6. [KF6, förberedelser](https://www.linuxfromscratch.org/blfs/view/stable-systemd/kde/kf6-intro.html)
-   7. [Bygga KF6](https://www.linuxfromscratch.org/blfs/view/stable-systemd/kde/frameworks6.html)
-   8. [Bygga Plasma](https://www.linuxfromscratch.org/blfs/view/stable-systemd/kde/plasma-all.html)
-5. **Inloggning och portaler:** [SDDM](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/sddm.html), [xdg-desktop-portal](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/xdg-desktop-portal.html)
-6. **Program:** [Konsole](https://www.linuxfromscratch.org/blfs/view/stable-systemd/kde/konsole.html), [Dolphin](https://www.linuxfromscratch.org/blfs/view/stable-systemd/kde/dolphin.html), [Firefox](https://www.linuxfromscratch.org/blfs/view/stable-systemd/xsoft/firefox.html). Firefox kräver Rust, LLVM/Clang, Node.js och cbindgen och är ett av de längsta byggena.
+2. **Typsnitt:** [FreeType](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/freetype2.html), [Fontconfig](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/fontconfig.html), [TTF and OTF fonts](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/TTF-and-OTF-fonts.html), till exempel Noto. COSMIC använder Open Sans och Noto Sans Mono som standard.
+3. **Inmatning och session:** [seatd](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/seatd.html), libevdev, mtdev och libinput från [Xorg Input Drivers](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/x7driver.html), [libdisplay-info](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libdisplay-info.html), [Pixman](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/pixman.html), [libei](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/libei.html)
+4. **Media:** [NASM](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/nasm.html), [dav1d](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/dav1d.html), [gstreamer](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/gstreamer10.html), [gst-plugins-base](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/gst10-plugins-base.html), [gst-plugins-good](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/gst10-plugins-good.html). GStreamer behövs av cosmic-player, dav1d av bland andra cosmic-greeter (AVIF-bakgrunder).
+5. **Skrivbordstjänster:** [AccountsService](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/accountsservice.html), [GeoClue](https://www.linuxfromscratch.org/blfs/view/stable-systemd/basicnet/geoclue2.html), [gnome-keyring](https://www.linuxfromscratch.org/blfs/view/stable-systemd/gnome/gnome-keyring.html), [ModemManager](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/ModemManager.html), [iso-codes](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/iso-codes.html), [desktop-file-utils](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/desktop-file-utils.html), [shared-mime-info](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/shared-mime-info.html)
+6. **Portaler:** [xdg-desktop-portal](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/xdg-desktop-portal.html), [libportal](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libportal.html). Portalen för COSMIC (`xdg-desktop-portal-cosmic`) byggs i nästa steg.
+7. **COSMIC:** kontrollera först att LLVM från fas 4 byggdes med Clang, som BLFS-sidan gör som standard: cosmic-greeter behöver `libclang.so` för att generera sina PAM-bindningar. Kör sedan `tools/cosmic/install-all.sh` som root. Skriptet bygger först `just` och `greetd` och sedan alla komponenter i `cosmic-desktop`. Det tar några timmar: ungefär 25 Rust-byggen som hämtar sina crates från crates.io. Kör om skriptet efter ett fel, så hoppas färdiga paket över.
+8. **Inloggning:** `systemctl enable cosmic-greeter`. Det ger greetd med COSMIC:s inloggningsskärm som `display-manager.service`. Starta om.
+9. **Program:** [Firefox](https://www.linuxfromscratch.org/blfs/view/stable-systemd/xsoft/firefox.html). Firefox kräver Rust, LLVM/Clang, Node.js och cbindgen och är ett av de längsta byggena. COSMIC har egen terminal, filhanterare, texteditor, bildvisare och mediaspelare.
 
 ## Fas 7 – AI i skrivbordet (kommande)
 
-- KRunner-plugin: `ai: …`
-- Plasma-widget med chatt och status, som pratar med `goose serve` via ACP
+- Plugin till COSMIC:s launcher (pop-launcher): `ai …`
+- Applet i COSMIC-panelen med chatt och status, som pratar med `goose serve` via ACP
 - Notiser med knapparna Godkänn och Neka
 - Fler MCP-servrar: `network` (NetworkManager), `packages` (`lpkg --json`), `hardware`, `snapshot` (btrfs), samt skrivande verktyg bakom polkit

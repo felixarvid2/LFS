@@ -1,0 +1,9 @@
+# PAM for greetd's own default service, in BLFS layout.
+auth      required   pam_succeed_if.so user != root quiet_success
+auth      include    system-auth
+account   include    system-account
+password  include    system-password
+session   required   pam_loginuid.so
+session   optional   pam_keyinit.so force revoke
+session   required   pam_limits.so
+session   include    system-session

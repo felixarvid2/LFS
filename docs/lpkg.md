@@ -65,6 +65,24 @@ post_install = '''systemctl --root="$LPKG_ROOT" enable exempel.service'''
 pre_remove = '''systemctl --root="$LPKG_ROOT" disable exempel.service'''
 ```
 
+### Git-källor
+
+Program som saknar release-tarballs, som COSMIC och greetd, hämtas med git i stället:
+
+```toml
+[[source]]
+git = "https://github.com/pop-os/cosmic-comp"
+commit = "0681eaf68324d2afd8cac175d1e10a22b7d34cdf"   # krävs, hela 40-teckens-hashen
+# filename = "…"                 # katalognamnet under $SRC, förval är repots namn
+# submodules = true              # checka ut git-submoduler
+# lfs = true                     # hämta git-LFS-filer (t.ex. bilder)
+```
+
+- **Commit i stället för kontrollsumma.** En commit-hash pekar ut exakt ett innehåll, på samma sätt som `sha256` för en tarball. Taggar och grenar godtas inte, eftersom de kan flyttas.
+- lpkg håller en spegel (`git clone --bare`) per repo i `$SOURCES/git/`. Nästa version hämtar bara nya commits.
+- Bygget får en egen utcheckning (`detached HEAD`) och lpkg kontrollerar att `HEAD` är den angivna commiten.
+- **Git-LFS** behöver inte programmet `git-lfs`. lpkg läser LFS-pekarfilerna, hämtar objekten via LFS-serverns batch-API och kontrollerar storlek och `sha256` för varje fil innan den ersätter pekaren. Objekten cachas i `$SOURCES/lfs/`.
+
 Skriptet körs med `bash -euo pipefail` i källkodens toppkatalog, och har tillgång till följande variabler:
 
 | Variabel | Innehåll |

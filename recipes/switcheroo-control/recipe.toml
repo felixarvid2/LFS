@@ -1,4 +1,4 @@
-# switcheroo-control: tells the desktop (KDE Plasma / GNOME) which GPU is
+# switcheroo-control: tells the desktop (COSMIC, KDE Plasma, GNOME) which GPU is
 # discrete, which enables "Run on discrete graphics card" in menus and
 # honours PrefersNonDefaultGPU in .desktop files. Not in BLFS.
 

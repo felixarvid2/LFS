@@ -1,0 +1,90 @@
+# COSMIC – skrivbordet
+
+[COSMIC](https://github.com/pop-os/cosmic-epoch) är System76:s skrivbordsmiljö för Wayland, skriven i Rust. Den består av drygt 30 separata repon:
+
+- kompositorn `cosmic-comp`
+- panelen, launchern och inloggningsskärmen
+- egna program som terminal, filhanterare och texteditor
+
+COSMIC finns inte i BLFS, så alla komponenterna byggs med lpkg. Biblioteken under kommer från BLFS, enligt [fas 6 i bygglistan](bygglista.md#fas-6--skrivbord-cosmic-på-wayland).
+
+## Recepten
+
+Repot [cosmic-epoch](https://github.com/pop-os/cosmic-epoch) samlar alla komponenter som git-submoduler. Varje submodul är låst till en exakt commit per release, till exempel taggen `epoch-1.12.0`. Recepten skapas därför ur cosmic-epoch i stället för att skrivas för hand:
+
+```sh
+tools/cosmic/gen-recipes.py epoch-1.12.0
+```
+
+Skriptet läser varje submoduls URL och commit och skriver `recipes/<komponent>/recipe.toml`. Varje recept har en [git-källa](lpkg.md#git-källor) låst till samma commit som cosmic-epoch. Skriptet skriver också metapaketet `recipes/cosmic-desktop`, som beror på alla komponenterna.
+
+- **Ändra i generatorn, inte i recepten.** Byggsteg som skiljer sig från standarden (`just build-release --locked` följt av `just … install`) finns i tabellen `BUILD` i `gen-recipes.py`.
+- `--locked` gör att Rust-beroendena tas exakt enligt `Cargo.lock` i varje repo.
+- **Två komponenter ingår inte i `cosmic-desktop`.** Deras recept skapas ändå.
+  - `cosmic-store` behöver libflatpak, som inte finns i BLFS.
+  - `cosmic-initial-setup` är en välkomstguide för färdiga distributioner.
+- `just` och `greetd` har egna, handskrivna recept. `just` byggs från crates.io. `greetd` byggs från git.sr.ht, låst till commiten för 0.10.3.
+
+## Installera
+
+```sh
+sudo tools/cosmic/install-all.sh
+sudo systemctl enable cosmic-greeter
+```
+
+`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sist `cosmic-desktop`. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
+
+Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämtar sina crates från crates.io.
+
+## Inloggning: greetd och cosmic-greeter
+
+Inloggningen sköts av [greetd](https://git.sr.ht/~kennylevinsen/greetd), en liten inloggningsdemon, med `cosmic-greeter` som grafiskt gränssnitt. Receptet för `cosmic-greeter` installerar:
+
+| Fil | Syfte |
+|---|---|
+| `/usr/lib/systemd/system/cosmic-greeter.service` | Startar greetd med `/etc/greetd/cosmic-greeter.toml`. Har `Alias=display-manager.service`, så `systemctl enable` gör den till inloggningshanterare |
+| `/usr/lib/systemd/system/cosmic-greeter-daemon.service` | Hjälptjänst som läser användarnas inställningar (bakgrund, tema) åt inloggningsskärmen |
+| `/etc/pam.d/cosmic-greeter` | PAM-filen, skriven för BLFS (`system-auth` med flera). Debians fil fungerar inte här |
+| `/usr/lib/sysusers.d/cosmic-greeter.conf` | Systemanvändaren `cosmic-greeter`, skapas vid installationen |
+
+Efter inloggningen startas `start-cosmic` från `/usr/share/wayland-sessions/cosmic.desktop`, och därefter `cosmic-session`.
+
+Om inloggningsskärmen inte kommer upp kan du växla till en textkonsol med Ctrl+Alt+F2 och läsa `journalctl -b -u cosmic-greeter`. Stäng av den med `systemctl disable cosmic-greeter` för att boota till textläge igen.
+
+## Polkit och agenten
+
+COSMIC:s polkit-agent finns i `cosmic-osd`. Den visar lösenordsdialogen när ett program, eller längre fram agentens skrivande verktyg, ber om behörighet via polkit (se [agent.md](agent.md)).
+
+## Grafikkort
+
+`cosmic-comp` ritar på AMD-grafiken, som har skärmen. Program körs på NVIDIA-kortet i två fall:
+
+- när du väljer **Kör på** följt av NVIDIA-kortets namn i appbiblioteket (Super+A), vilket kräver `switcheroo-control`
+- när programmets `.desktop`-fil har `PrefersNonDefaultGPU=true`
+
+Se [nvidia-hybrid.md](nvidia-hybrid.md).
+
+## Uppgradera
+
+```sh
+git ls-remote --tags https://github.com/pop-os/cosmic-epoch    # se nya epoch-taggar
+tools/cosmic/gen-recipes.py epoch-1.13.0                        # skriver om recepten
+git diff recipes/                                               # granska nya commits
+sudo tools/cosmic/install-all.sh                                # bygger det som ändrats
+```
+
+lpkg håller en git-spegel per repo, så en uppgradering hämtar bara nya commits.
+
+## Provbyggt
+
+Provbyggena gjordes 2026-12-10 i en Ubuntu 24.04-container med 4 vCPU och rustc 1.97.0, med bibliotekens `-dev`-paket i stället för BLFS. Övriga komponenter är inte provbyggda än. De bygger på samma sätt, men kan behöva fler BLFS-bibliotek: lägg i så fall till dem i `BUILD_DEPENDS` i generatorn.
+
+| Del | Resultat |
+|---|---|
+| `just` 1.59.0 | Byggt och installerat med lpkg (2 min, 4 vCPU) |
+| `cosmic-session` | Byggt och installerat med lpkg (1 min 19 s) |
+| `cosmic-comp` | Byggt och installerat med lpkg (10 min). Länkar mot libdisplay-info, gbm (Mesa), seatd, libinput, pixman, libxkbcommon, libdrm, expat och libsystemd |
+| `greetd` 0.10.3 | Byggt och installerat med lpkg (20 s) |
+| `cosmic-greeter` | Byggt och installerat med lpkg (7 min). Behövde dav1d och libclang, som nu finns som byggberoenden i receptet. `[Install]`-raderna i tjänsten återställs som de ska |
+| `cosmic-wallpapers` (git-LFS) | **Inte provat.** LFS-hämtningen är testad mot en lokal server och mot Hugging Face men inte mot GitHub |
+| Hela skrivbordet på laptopen | **Inte provat än** |

@@ -74,7 +74,7 @@ Harnessen räknas som **obetrodd**. En loggrad eller webbsida kan innehålla ins
    - agenten får bara skriva till `/var/lib/ai`
    - systemanrop filtreras
 2. **Läsande verktyg** (som `ai-mcp-systemd`) är markerade `readOnlyHint`. I läget `smart_approve` körs de utan att fråga, i `approve` frågar goose ändå (se nedan).
-3. **Skrivande verktyg** (kommande) går via polkit. Du godkänner i Plasmas egen dialog, och en btrfs-snapshot tas först.
+3. **Skrivande verktyg** (kommande) går via polkit. Du godkänner i COSMIC:s polkit-dialog (från `cosmic-osd`), och en btrfs-snapshot tas först.
 4. **Maskering av känslig data** sker i varje MCP-server innan utdata lämnar datorn.
 5. **Spårbarhet:** MCP-servrarna loggar varje verktygsanrop med namn och argument (`ai-mcp-systemd: tool=… args=…`) direkt till journalen. Läs dem med `journalctl -u ai-goose -t ai-mcp-systemd`.
 
@@ -110,7 +110,7 @@ Provkört 2026-12-09 på laptopen (Pop!_OS): den officiella binären startades s
 - Ett namn i `[goose] builtins` (alltså `--with-builtin`) laddas **alltid**, även om `config.yaml` stänger av det. Lämna listan tom.
 - goose slår också på andra inbyggda tillägg som förval: `analyze` (läser filer), `apps`, `Extension Manager` (låter modellen slå på tillägg, till exempel `developer`), `summon` (underagenter), `scheduler` och `tom`. De är nu avstängda i `system/goose/config.yaml`. Kvar blir systemd-verktygen och gooses eget `load_skill`.
 - Sessioner som skapas via ACP laddar tilläggen från `config.yaml` (systemd-servern startade och svarade).
-- **ACP-klienten är betrodd.** Enligt källkoden kan en klient skicka en egen tilläggslista i `session/new`, som då ersätter den i `config.yaml`, och byta läge för sessionen. Den som har `goose-secret` kan alltså slå på `developer`. Skyddet mot det är sandlådan och att hemligheten bara ges till Plasma-klienten.
+- **ACP-klienten är betrodd.** Enligt källkoden kan en klient skicka en egen tilläggslista i `session/new`, som då ersätter den i `config.yaml`, och byta läge för sessionen. Den som har `goose-secret` kan alltså slå på `developer`. Skyddet mot det är sandlådan och att hemligheten bara ges till skrivbordsklienten (COSMIC-appleten, kommande).
 
 ### Godkännandelägen
 

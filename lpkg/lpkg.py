@@ -18,6 +18,7 @@ import datetime as _dt
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -59,6 +60,18 @@ class Source:
     sha256: str
     filename: str
     extract: bool = True
+    # Git sources: `url` is the repository, `commit` a full commit id. The
+    # commit id is the integrity check; `filename` is the checkout directory.
+    commit: str = ""
+    lfs: bool = False
+    submodules: bool = False
+
+    @property
+    def is_git(self) -> bool:
+        return bool(self.commit)
+
+
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 @dataclass
@@ -111,6 +124,20 @@ def load_recipe(ref: str, recipes_dir: Path) -> Recipe:
 
     sources = []
     for i, src in enumerate(data.get("source", [])):
+        if "git" in src:
+            url = _expand(src["git"], name, version)
+            commit = str(src.get("commit", "")).lower()
+            if not COMMIT_RE.match(commit):
+                raise LpkgError(f"{recipe_file}: source #{i + 1} ({url}) needs "
+                                f"'commit' = a full 40-character commit id")
+            dirname = _expand(src.get("filename", ""), name, version) \
+                or Path(urllib.parse.urlparse(url).path).name.removesuffix(".git")
+            if not dirname or "/" in dirname or dirname.startswith("."):
+                raise LpkgError(f"{recipe_file}: cannot derive directory name from {url}")
+            sources.append(Source(url=url, sha256="", filename=dirname, extract=False,
+                                  commit=commit, lfs=bool(src.get("lfs", False)),
+                                  submodules=bool(src.get("submodules", False))))
+            continue
         url = src.get("url")
         sha = src.get("sha256", "")
         if not url:
@@ -263,10 +290,133 @@ class Context:
 # --------------------------------------------------------------------------
 
 
+def _git(*args: str, cwd: Path | None = None) -> str:
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    # Never let a smudge filter (git-lfs) run: LFS objects are fetched and
+    # verified by lpkg itself, see _lfs_fetch.
+    env["GIT_LFS_SKIP_SMUDGE"] = "1"
+    proc = subprocess.run(["git", *args], cwd=cwd, env=env, text=True,
+                          capture_output=True)
+    if proc.returncode != 0:
+        raise LpkgError(f"git {' '.join(args)} failed: {proc.stderr.strip()}")
+    return proc.stdout.strip()
+
+
+def _git_mirror(ctx: Context, src: Source) -> Path:
+    """Bare clone of the repository in the cache, containing src.commit."""
+    key = re.sub(r"[^A-Za-z0-9._-]+", "_", src.url.split("://", 1)[-1]).strip("_")
+    mirror = ctx.sources_dir / "git" / f"{key}.git"
+    if not mirror.exists():
+        log(f"cloning {src.url}")
+        mirror.parent.mkdir(parents=True, exist_ok=True)
+        tmp = mirror.with_name(mirror.name + ".part")
+        shutil.rmtree(tmp, ignore_errors=True)
+        _git("clone", "--quiet", "--bare", src.url, str(tmp))
+        tmp.rename(mirror)
+
+    def has_commit() -> bool:
+        return subprocess.run(["git", "cat-file", "-e", f"{src.commit}^{{commit}}"],
+                              cwd=mirror, capture_output=True).returncode == 0
+
+    if not has_commit():
+        log(f"fetching {src.commit[:12]} from {src.url}")
+        try:
+            _git("fetch", "--quiet", src.url, src.commit, cwd=mirror)
+        except LpkgError:
+            _git("fetch", "--quiet", src.url, "+refs/heads/*:refs/heads/*",
+                 "+refs/tags/*:refs/tags/*", cwd=mirror)
+    if not has_commit():
+        raise LpkgError(f"{src.url}: commit {src.commit} not found")
+    return mirror
+
+
+LFS_POINTER_RE = re.compile(
+    rb"^version https://git-lfs\.github\.com/spec/v1\n"
+    rb"oid sha256:([0-9a-f]{64})\nsize (\d+)\n$")
+
+
+def _lfs_fetch(ctx: Context, src: Source, checkout: Path) -> int:
+    """Replace git-lfs pointer files in a checkout by their objects.
+
+    Objects come from the repository's LFS batch API and are cached by oid.
+    Each one is checked against its sha256 oid and size, so an LFS object is
+    as well pinned as the commit that names it.
+    """
+    tracked = _git("ls-files", "-z", cwd=checkout).split("\0")
+    pointers: dict[str, list[tuple[Path, int]]] = {}
+    for relpath in filter(None, tracked):
+        path = checkout / relpath
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 1024:
+            continue
+        m = LFS_POINTER_RE.match(path.read_bytes())
+        if m:
+            pointers.setdefault(m.group(1).decode(), []).append((path, int(m.group(2))))
+    if not pointers:
+        return 0
+
+    store = ctx.sources_dir / "lfs"
+    store.mkdir(parents=True, exist_ok=True)
+    missing = {oid: files[0][1] for oid, files in pointers.items()
+               if not (store / oid).exists()}
+    if missing:
+        base = src.url.removesuffix("/").removesuffix(".git")
+        request = urllib.request.Request(
+            f"{base}.git/info/lfs/objects/batch",
+            data=json.dumps({"operation": "download", "transfers": ["basic"],
+                             "objects": [{"oid": o, "size": n} for o, n in missing.items()]}
+                            ).encode(),
+            headers={"Accept": "application/vnd.git-lfs+json",
+                     "Content-Type": "application/vnd.git-lfs+json"})
+        log(f"downloading {len(missing)} git-lfs objects for {src.filename}")
+        try:
+            with urllib.request.urlopen(request, timeout=60) as resp:
+                batch = json.load(resp)
+            for obj in batch.get("objects", []):
+                oid = obj["oid"]
+                if "error" in obj or oid not in missing:
+                    raise LpkgError(f"git-lfs object {oid}: {obj.get('error')}")
+                action = obj["actions"]["download"]
+                req = urllib.request.Request(action["href"], headers=action.get("header", {}))
+                tmp = store / f"{oid}.part"
+                h = hashlib.sha256()
+                with urllib.request.urlopen(req, timeout=120) as resp, open(tmp, "wb") as out:
+                    for chunk in iter(lambda: resp.read(1 << 20), b""):
+                        h.update(chunk)
+                        out.write(chunk)
+                if h.hexdigest() != oid or tmp.stat().st_size != missing[oid]:
+                    tmp.unlink()
+                    raise LpkgError(f"git-lfs object {oid}: checksum or size mismatch")
+                tmp.rename(store / oid)
+        except (urllib.error.URLError, OSError, KeyError, ValueError) as exc:
+            raise LpkgError(f"git-lfs download for {src.url} failed: {exc}") from exc
+    for oid, files in pointers.items():
+        for path, _size in files:
+            shutil.copyfile(store / oid, path)
+    return sum(len(f) for f in pointers.values())
+
+
+def _git_checkout(ctx: Context, src: Source, mirror: Path, dest: Path) -> None:
+    _git("clone", "--quiet", "--no-checkout", str(mirror), str(dest))
+    _git("checkout", "--quiet", "--detach", src.commit, cwd=dest)
+    head = _git("rev-parse", "HEAD", cwd=dest)
+    if head != src.commit:
+        raise LpkgError(f"{src.url}: checked out {head}, expected {src.commit}")
+    # Build scripts and submodules expect the real upstream as origin.
+    _git("remote", "set-url", "origin", src.url, cwd=dest)
+    if src.submodules:
+        _git("submodule", "update", "--quiet", "--init", "--recursive", cwd=dest)
+    if src.lfs:
+        _lfs_fetch(ctx, src, dest)
+
+
 def fetch(ctx: Context, recipe: Recipe, allow_unverified: bool = False) -> list[Path]:
     ctx.sources_dir.mkdir(parents=True, exist_ok=True)
     paths = []
     for src in recipe.sources:
+        if src.is_git:
+            paths.append(_git_mirror(ctx, src))
+            continue
         dest = ctx.sources_dir / src.filename
         if not dest.exists():
             log(f"downloading {src.url}")
@@ -318,7 +468,9 @@ def build(ctx: Context, recipe: Recipe, keep_work: bool = False,
         src_dir.mkdir()
         pkg_dir.mkdir()
         for src, path in zip(recipe.sources, source_paths):
-            if src.extract:
+            if src.is_git:
+                _git_checkout(ctx, src, path, src_dir / src.filename)
+            elif src.extract:
                 _extract_source(path, src_dir)
             else:
                 shutil.copy2(path, src_dir / src.filename)
