@@ -67,11 +67,28 @@ class ChangesConfig:
 
 
 @dataclass
+class LocalConfig:
+    # The local model (ai-llm.service, llama.cpp): a name from `ai-local
+    # models` or an absolute path to a .gguf file.
+    model: str = "qwen3.5-9b"
+    port: int = 8080
+    # Tokens of context. 32768 fits next to the 9B model in 8 GB.
+    context: int = 32768
+    # The Vulkan device whose name contains this (`ai-local devices`);
+    # "" lets llama.cpp use every device.
+    gpu: str = "NVIDIA"
+    # Seconds without a request before the model is unloaded, so that the
+    # GPU can sleep. The next request loads it again.
+    idle_unload: int = 600
+
+
+@dataclass
 class AgentConfig:
     provider: ProviderConfig = field(default_factory=ProviderConfig)
     goose: GooseConfig = field(default_factory=GooseConfig)
     privacy: PrivacyConfig = field(default_factory=PrivacyConfig)
     changes: ChangesConfig = field(default_factory=ChangesConfig)
+    local: LocalConfig = field(default_factory=LocalConfig)
 
 
 def _section(cls, data: dict, name: str):
@@ -83,7 +100,7 @@ def _section(cls, data: dict, name: str):
 
 
 def parse_config(data: dict) -> AgentConfig:
-    unknown = set(data) - {"provider", "goose", "privacy", "changes"}
+    unknown = set(data) - {"provider", "goose", "privacy", "changes", "local"}
     if unknown:
         raise ConfigError(f"unknown sections: {', '.join(sorted(unknown))}")
     cfg = AgentConfig(
@@ -91,7 +108,17 @@ def parse_config(data: dict) -> AgentConfig:
         goose=_section(GooseConfig, data.get("goose", {}), "goose"),
         privacy=_section(PrivacyConfig, data.get("privacy", {}), "privacy"),
         changes=_section(ChangesConfig, data.get("changes", {}), "changes"),
+        local=_section(LocalConfig, data.get("local", {}), "local"),
     )
+    for key, low, high in (("port", 1, 65535), ("context", 512, 1 << 20),
+                           ("idle_unload", -1, 1 << 30)):
+        value = getattr(cfg.local, key)
+        if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high \
+                or (key == "idle_unload" and value == 0):
+            raise ConfigError(f"[local] {key} must be a whole number {low}–{high}"
+                              + (" (not 0; -1 = never unload)" if key == "idle_unload" else ""))
+    if not isinstance(cfg.local.model, str) or not isinstance(cfg.local.gpu, str):
+        raise ConfigError("[local] model and gpu must be strings")
     if not isinstance(cfg.changes.require_snapshot, bool):
         raise ConfigError("[changes] require_snapshot must be true or false")
     if cfg.provider.type not in PROVIDER_TYPES:

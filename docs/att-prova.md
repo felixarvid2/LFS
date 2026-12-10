@@ -189,6 +189,32 @@ bash tools/provning/prova-health.sh
 - [ ] Med appleten (A8): appleten visar fynden överst i popupen och ikonen blir en varningstriangel. Starta en provenhet som misslyckas: `sudo systemd-run --unit=prov-fel false`, och sedan `sudo systemctl start ai-health`. Inom en minut visas den, och *Ask* skickar frågan. Ta bort den efteråt med `sudo systemctl reset-failed prov-fel`
 - [ ] Notisen kommer av sig själv efter `sudo systemctl start ai-health` (`ai-health-notify.path`). Kontrollera med `systemctl --user status ai-health-notify.path`
 
+### A10. Den lokala modellen på RTX 5060
+
+llama.cpp med Vulkan är provbyggt med lpkg i containern, men utan grafikkort. Skriptet bygger på samma commit som receptet, i `~/.cache/ai-prov`, och installerar ingenting i systemet.
+
+```bash
+sudo apt install cmake ninja-build glslc libvulkan-dev spirv-headers
+bash tools/provning/prova-local.sh            # Qwen3.5-9B, hämtar 5,7 GB första gången
+```
+
+- [ ] Bygget går igenom (cirka 5–15 minuter)
+- [ ] `ai-local` väljer NVIDIA-kortet (`Vulkan1` eller liknande), inte Radeon-iGPU:n
+- [ ] Modellen hämtas och sha256 stämmer
+- [ ] `llama-bench`: tokens per sekund. Skriv in siffrorna här: pp512 = …, tg128 = …
+- [ ] Svaret på svenska är begripligt
+- [ ] Verktygsanropet blir `unit_status({"unit": "bluetooth.service"})` eller liknande, och inte `INGET`
+- [ ] `nvidia-smi`: minnet räcker (under 8 GB med 32k kontext)
+- [ ] Efter stoppet står kortet i `suspended` (det kan ta en stund)
+- [ ] Med agenten installerad (A5), efter `install-agent.sh` igen:
+  - [ ] kopiera bygget, som är statiskt: `sudo install -m755 ~/.cache/ai-prov/llama/build/bin/llama-server /usr/bin/`
+  - [ ] `sudo install -Dm644 ~/.cache/ai-prov/models/Qwen3.5-9B-Q4_K_M.gguf /var/lib/ai-llm/models/Qwen3.5-9B-Q4_K_M.gguf`
+  - [ ] `sudo ai-local on`: `ai-llm.service` startar i sandlådan med kortet, och `ai-local status` säger `ok`
+  - [ ] `ai "vilka tjänster har misslyckats?"` svarar via den lokala modellen och använder verktygen
+  - [ ] slå av wifi och fråga igen: det fungerar fortfarande
+  - [ ] `sudo ai-local off`: tillbaka till Claude, och `ai-llm` är stoppad
+- [ ] Ta bort: `rm -rf ~/.cache/ai-prov`, och `/usr/bin/llama-server` om du kopierade den
+
 ## B. På LFS-systemet
 
 ### B1. Start och filsystem
@@ -224,6 +250,7 @@ bash tools/provning/prova-health.sh
   - [ ] `ai-changes undo <id>` lägger tillbaka filen
   - [ ] `install_package kladd` bygger i `ai-lpkg-kladd-*.service`, och lpkg tar sin egen snapshot före installationen
   - [ ] `ai-changes@.service` klarar sig med sin sandlåda: den skriver i `/etc`, tar snapshots och startar `systemd-run`
+- [ ] Den lokala modellen: `lpkg install shaderc llama-cpp` mot BLFS Vulkan och SPIRV-Headers, `sudo ai-local fetch` och `sudo ai-local on` som i A10
 - [ ] Hälsokollen:
   - [ ] `ai-health.timer` kör var timme, och `journalctl -u ai-health` visar inga misslyckade kontroller
   - [ ] `coredumpctl` fungerar i sandlådan, och en krasch syns (`sleep 100 & kill -SEGV $!`)

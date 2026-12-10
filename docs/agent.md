@@ -19,6 +19,7 @@
 | Snapshot-hjälpare | `ai-snapshotd` (`snapshotd.py`), `ai-snapshot.socket` | Root-process som startas per anrop. Kan bara skapa snapshots, och frågar polkit först |
 | Snapshots för dig | `ai-snapshot` (`snapshot_cli.py`) | Lista, jämföra, skapa, ta bort och rulla tillbaka |
 | Hälsokollen | `ai-health` (`health.py`), `ai-health.timer`, `ai-health-notify` | Letar efter problem varje timme utan att fråga modellen och säger till med en notis |
+| Lokal modell | `ai-local` (`local.py`), `ai-llm.service`, `llama-server` (`recipes/llama-cpp`) | Reserven när nätet ligger nere: en modell på RTX 5060 som agenten byter till med `sudo ai-local on` |
 | Stående godkännanden | `ai-approvals` (`approvals.py`) | Vilka verktyg goose kör utan att fråga, eller aldrig kör |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
 | Konfiguration | `/etc/ai/agent.toml` | Leverantör, modell, goose-läge och sekretessregler |
@@ -159,6 +160,35 @@ Rapporten hamnar i `/var/lib/ai-health/report.json`. Allt i den har gått genom 
   ```
 - Notiserna stängs av per användare med `systemctl --user disable ai-health-notify.path ai-health-notify.service`, och helt med `sudo systemctl disable --now ai-health.timer`.
 
+## Lokal modell
+
+Agenten behöver nätet för att nå Claude. Det är ett problem just när det är nätet som krånglar. Reserven är en egen modell på RTX 5060: llama.cpp:s `llama-server` med Vulkan, som fungerar med NVIDIA:s Vulkan-drivrutin och inte behöver CUDA.
+
+```bash
+lpkg install shaderc llama-cpp     # glslc för shaderna, sedan llama.cpp (Vulkan)
+sudo ai-local fetch                # modellen i [local], 5,7 GB, kontrolleras mot sha256
+sudo ai-local on                   # agenten byter till den lokala modellen
+ai-local status
+sudo ai-local off                  # tillbaka till leverantören i [provider]
+```
+
+- **Modellen** är Qwen3.5-9B i Q4_K_M (Apache-2.0). Den ryms i kortets 8 GB tillsammans med 32 000 tokens kontext och klarar verktygsanrop. Q4_K_M är den minsta kvantiseringen där verktygsanropen fortfarande håller. `ai-local models` listar modellerna som `fetch` känner till. De är låsta till en revision och en sha256, precis som recepten. En egen GGUF-fil anger du med sin sökväg i `[local] model`.
+- **Grafikkortet:** `ai-llm.service` kör `ai-local serve`. Den väljer Vulkan-enheten vars namn innehåller `[local] gpu` (`NVIDIA`), så att modellen inte hamnar på iGPU:n. `ai-local devices` visar enheterna. Hittas inget NVIDIA-kort startar tjänsten inte, i stället för att tyst bli långsam på processorn.
+- **Ström:** modellen laddas ur efter `idle_unload` sekunder utan frågor (600), så att kortet kan somna. Nästa fråga laddar den igen på några sekunder. `ai-local off` stoppar servern helt.
+- **`ai-local on`** gäller tills `ai-local off` eller nästa start. Flaggan ligger i `/run/ai-local`. Kommandot startar `ai-llm`, väntar tills modellen är laddad och startar sedan om `ai-goose` med den lokala modellen. Pågående samtal börjar om. [Hälsokollen](#hälsokollen) påminner om att den lokala modellen används. Om `ai` inte får något svar föreslår den `sudo ai-local on`.
+- **Alltid lokalt:** `[provider] type = "local"` och `systemctl enable --now ai-llm`.
+- **Sandlådan:** `llama-server` läser en stor binärfil och har ett HTTP-API. Den kör därför som en egen användare, `ai-llm`, utan åtkomst till agentens hemligheter. Den lyssnar bara på `127.0.0.1` och får inte nå nätet (`IPAddressDeny=any`). Den kommer bara åt grafikkortets enheter. Den är byggd utan HTTPS och startas med `--offline`, så den hämtar aldrig något själv.
+- **Begränsning:** en modell med 9 miljarder parametrar är mycket svagare än Claude. Den duger till att läsa loggar, se vad som är fel med nätverket och starta om en tjänst. Låt större ändringar vänta tills nätet är tillbaka.
+
+```toml
+[local]
+model = "qwen3.5-9b"     # eller en sökväg till en .gguf-fil
+port = 8080
+context = 32768
+gpu = "NVIDIA"           # "" = alla enheter
+idle_unload = 600        # -1 = ladda aldrig ur
+```
+
 ## Leverantörer
 
 ```toml
@@ -175,11 +205,10 @@ base_path = "v1/chat/completions"
 ```
 ```toml
 [provider]
-type = "local"                # llama-server på RTX 5060 (http://127.0.0.1:8080)
-model = "<gguf-modellens namn>"
+type = "local"                # alltid den lokala modellen, se nedan
 ```
 
-**Lokal leverantör utan API-nyckel.** Enheten kräver annars credential-filen `api-key`. Skapa en drop-in med `systemctl edit ai-goose`:
+**Lokal leverantör utan API-nyckel.** Med `type = "local"` används den lokala modellen i `[local]`. Enheten kräver annars credential-filen `api-key`. Skapa en drop-in med `systemctl edit ai-goose`:
 ```ini
 [Service]
 LoadCredentialEncrypted=
@@ -491,10 +520,22 @@ Provkört 2026-12-10 i en container. Där kördes goose 1.62.0 (`portable-defaul
 
 `goose serve` kräver att sessionens katalog (`/var/lib/ai`) finns. Annars svarar den `Invalid params: invalid directory path`.
 
+### Den lokala modellen, provad i en container
+
+Containern hade inget grafikkort, så det här säger inget om hastigheten eller om NVIDIA:s drivrutin fungerar (A10 i att-prova.md).
+
+- `lpkg install shaderc` (3 min) och `lpkg install llama-cpp` (6 min) byggde från recepten. `glslc` blev en statisk binär.
+- `ai-local fetch qwen3.5-2b` hämtade modellen och kontrollerade sha256.
+- `ai-local devices` och `ai-local serve` valde Vulkan-enheten efter `[local] gpu`. Det var Mesas lavapipe, alltså Vulkan på processorn.
+- `ai-goose-start` med `ai-local on` startade goose mot `llama-server` utan API-nyckel.
+- `ai "How much memory does this computer have?"` gick hela vägen: goose anropade `hardware: memory and disk` och svarade rätt. Det tog 9 minuter med Vulkan i processorn.
+- Med `llama-server` stoppad skrev `ai` felet och var man ska titta (`ai-local status`).
+
 ### Kvar att kontrollera på LFS-systemet
 
 - Samma sak på LFS, med LFS egen systemd och en rustc byggd enligt BLFS.
 - Att hemligheterna binds till TPM när systemd är byggt med tpm2-tss (`systemd-creds has-tpm2`).
 - `ai-changes@.service` med sandlådan: att den kan skriva i `/etc`, ta snapshots och starta `systemd-run` för paketinstallationer.
+- `ai-llm.service` med sandlådan: att NVIDIA:s Vulkan-drivrutin fungerar med `DevicePolicy=closed` och enhetslistan, och att kortet somnar (`cat /sys/bus/pci/devices/*/power/runtime_status`) när modellen har laddats ur.
 - `ai-health.service` med sandlådan: att `systemctl` och `coredumpctl` fungerar utan nätverk.
 - Att COSMIC-sessionen startar `graphical-session.target`, så att `ai-health-notify` startar. Om `WAYLAND_DISPLAY` saknas i användarens systemd-miljö sätter notifieraren `wayland-0`.

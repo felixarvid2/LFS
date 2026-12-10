@@ -262,3 +262,14 @@ def test_plugin_ron_points_at_installed_entry_point():
     from pathlib import Path
     ron = Path(__file__).resolve().parents[2] / "system/pop-launcher/ai/plugin.ron"
     assert 'bin: (path: "/opt/ai/venv/bin/ai-launcher-plugin")' in ron.read_text()
+
+
+def test_offline_hint(tmp_path, monkeypatch):
+    from ai_agent import cli, local
+    from ai_agent.config import AgentConfig, parse_config
+    assert "sudo ai-local on" in cli.offline_hint(AgentConfig())
+    assert "journalctl -u ai-llm" in cli.offline_hint(parse_config({"provider": {"type": "local"}}))
+    flag = tmp_path / "active"
+    flag.write_text("qwen3.5-9b\n")
+    monkeypatch.setattr(local, "FLAG", flag)
+    assert "ai-local status" in cli.offline_hint(AgentConfig())

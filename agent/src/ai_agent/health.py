@@ -295,10 +295,21 @@ def new_configs(paths: tuple[Path, ...] = NEW_CONFIGS) -> list[dict]:
         for p in paths if p.exists()]
 
 
+def local_model(flag: Path | None = None) -> list[dict]:
+    """`ai-local on` lasts until reboot: say so, in case it was forgotten."""
+    from . import local
+    if not local.active(flag):
+        return []
+    return [finding(
+        "local:on", "info", "The agent uses the local model",
+        "Switched with `sudo ai-local on`; `sudo ai-local off` goes back to the provider.",
+        "Is the network back, so that I can switch you back from the local model?")]
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
-    "battery": battery, "new_configs": new_configs,
+    "battery": battery, "new_configs": new_configs, "local_model": local_model,
 }
 
 

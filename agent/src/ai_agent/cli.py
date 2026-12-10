@@ -23,8 +23,9 @@ import sys
 import threading
 from typing import Any, TextIO
 
+from . import local
 from .acp_client import AcpClient, AcpError, option_id, read_client_secret
-from .config import ConfigError, load_config
+from .config import AgentConfig, ConfigError, load_config
 from .notify import Notifier
 
 MAX_ARGS_SHOWN = 600
@@ -185,14 +186,22 @@ class Session:
     """One goose session. Ctrl-C cancels the running answer, or quits while
     waiting for a question."""
 
-    def __init__(self, client: AcpClient, session_id: str, term: Terminal):
+    def __init__(self, client: AcpClient, session_id: str, term: Terminal,
+                 cfg: AgentConfig | None = None):
         self.client, self.id, self.term = client, session_id, term
+        self.cfg = cfg or AgentConfig()
         self.answering = False
 
-    async def ask(self, text: str) -> str:
+    async def ask(self, text: str) -> str | None:
+        """The stop reason; None when the model could not answer (said why)."""
         self.answering = True
         try:
             return await self.client.prompt(self.id, text)
+        except AcpError as exc:
+            self.term.end_answer()
+            self.term._line(f"ai: no answer: {exc}")
+            self.term._line(offline_hint(self.cfg))
+            return None
         finally:
             self.answering = False
             self.term.end_answer()
@@ -205,12 +214,19 @@ class Session:
             main.cancel()
 
 
+def offline_hint(cfg: AgentConfig) -> str:
+    if cfg.provider.type == "local" or local.active():
+        return "   (the local model: sudo ai-local status, journalctl -u ai-llm)"
+    return ("   (is the network or the provider down? The local model takes over "
+            "with: sudo ai-local on)")
+
+
 async def run(question: str | None, keep_talking: bool, url: str, secret: str,
-              term: Terminal) -> int:
+              term: Terminal, cfg: AgentConfig | None = None) -> int:
     client = await AcpClient.connect(url, secret, term.on_update, term.on_permission)
     async with client:
         await client.initialize()
-        session = Session(client, await client.new_session(), term)
+        session = Session(client, await client.new_session(), term, cfg)
         loop = asyncio.get_running_loop()
         try:
             loop.add_signal_handler(signal.SIGINT, session.on_sigint, asyncio.current_task())
@@ -218,9 +234,9 @@ async def run(question: str | None, keep_talking: bool, url: str, secret: str,
             pass  # not the main thread (tests)
         try:
             if question:
-                await session.ask(question)
+                answered = await session.ask(question)
                 if not keep_talking:
-                    return 0
+                    return 0 if answered is not None else 1
             while True:
                 term._write("\nai> ")
                 line = await term.read_line()
@@ -256,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
     question = " ".join(args.question) or None
     term = Terminal(notifier=Notifier.from_env())
     try:
-        return asyncio.run(run(question, args.interactive, url, secret, term))
+        return asyncio.run(run(question, args.interactive, url, secret, term, cfg))
     except AcpError as exc:
         print(f"ai: {exc}", file=sys.stderr)
         return 1

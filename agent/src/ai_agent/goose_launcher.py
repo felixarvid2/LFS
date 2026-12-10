@@ -13,10 +13,10 @@ import shutil
 import sys
 from pathlib import Path
 
+from . import local
 from .config import AgentConfig, ConfigError, load_config
 
 GOOSE_SECRET_CREDENTIAL = "goose-secret"
-LOCAL_DEFAULT_URL = "http://127.0.0.1:8080"
 
 
 class LaunchError(Exception):
@@ -36,9 +36,26 @@ def read_credential(name: str, required: bool = True) -> str | None:
     return path.read_text().strip()
 
 
-def provider_env(cfg: AgentConfig, api_key: str | None) -> dict[str, str]:
+def uses_local(cfg: AgentConfig, flag: Path | None = None) -> bool:
+    """[provider] type = "local", or `ai-local on` until off or reboot."""
+    return cfg.provider.type == "local" or local.active(flag)
+
+
+def provider_env(cfg: AgentConfig, api_key: str | None,
+                 flag: Path | None = None) -> dict[str, str]:
     """Environment variables that select goose's provider and model."""
     p = cfg.provider
+    if uses_local(cfg, flag):
+        # llama-server (ai-llm.service) speaks the OpenAI API. A base_url in
+        # [provider] still wins, for a llama-server of your own.
+        own = p.type == "local" and p.base_url
+        return {
+            "GOOSE_PROVIDER": "openai",
+            "GOOSE_MODEL": p.model if own else local.alias(cfg.local),
+            "OPENAI_HOST": p.base_url if own else f"http://127.0.0.1:{cfg.local.port}",
+            # llama-server ignores the key, but goose expects one to be set.
+            "OPENAI_API_KEY": "local",
+        }
     env = {"GOOSE_MODEL": p.model}
     if p.type == "anthropic":
         if not api_key:
@@ -46,12 +63,11 @@ def provider_env(cfg: AgentConfig, api_key: str | None) -> dict[str, str]:
         env |= {"GOOSE_PROVIDER": "anthropic", "ANTHROPIC_API_KEY": api_key}
         if p.base_url:
             env["ANTHROPIC_HOST"] = p.base_url
-    elif p.type in ("openai-compatible", "local"):
+    elif p.type == "openai-compatible":
         env |= {
             "GOOSE_PROVIDER": "openai",
-            "OPENAI_HOST": p.base_url or LOCAL_DEFAULT_URL,
-            # Local servers ignore the key but goose expects one to be set.
-            "OPENAI_API_KEY": api_key or "local",
+            "OPENAI_HOST": p.base_url,
+            "OPENAI_API_KEY": api_key,
         }
         if p.base_path:
             env["OPENAI_BASE_PATH"] = p.base_path
@@ -67,11 +83,12 @@ def build_command(cfg: AgentConfig, goose: str) -> list[str]:
     return argv
 
 
-def build_env(cfg: AgentConfig, base: dict[str, str]) -> dict[str, str]:
-    needs_key = cfg.provider.type != "local"
-    api_key = read_credential(cfg.provider.credential, required=needs_key)
+def build_env(cfg: AgentConfig, base: dict[str, str],
+              flag: Path | None = None) -> dict[str, str]:
+    on_local = uses_local(cfg, flag)
+    api_key = None if on_local else read_credential(cfg.provider.credential)
     env = dict(base)
-    env |= provider_env(cfg, api_key)
+    env |= provider_env(cfg, api_key, flag)
     env |= {
         "GOOSE_MODE": cfg.goose.mode,
         "GOOSE_DISABLE_KEYRING": "1",
@@ -91,7 +108,10 @@ def main() -> int:
     except (ConfigError, LaunchError) as exc:
         print(f"ai-goose-start: {exc}", file=sys.stderr)
         return 1
-    print(f"ai-goose-start: provider={cfg.provider.type} model={cfg.provider.model} "
+    which = (f"local model={env['GOOSE_MODEL']} at {env['OPENAI_HOST']}"
+             + (" (ai-local on)" if local.active() else "")) if uses_local(cfg) \
+        else f"{cfg.provider.type} model={cfg.provider.model}"
+    print(f"ai-goose-start: provider={which} "
           f"mode={cfg.goose.mode} listen={cfg.goose.host}:{cfg.goose.port}", file=sys.stderr)
     os.execve(goose, argv, env)
     return 0  # not reached

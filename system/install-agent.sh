@@ -97,6 +97,12 @@ install -Dm644 "$sys/systemd/user/ai-health-notify.service" \
 # For every user's graphical session; it does nothing outside group ai-users.
 systemctl --global enable ai-health-notify.path ai-health-notify.service
 
+echo "==> local model: ai-local, ai-llm.service (llama-server from lpkg install llama-cpp)"
+ln -sf "$venv/bin/ai-local" /usr/bin/ai-local
+install -Dm644 "$sys/systemd/ai-llm.service" /usr/lib/systemd/system/ai-llm.service
+command -v llama-server >/dev/null \
+    || echo "    llama-server is not installed yet: lpkg install llama-cpp, then sudo ai-local fetch"
+
 echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload

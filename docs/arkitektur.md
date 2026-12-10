@@ -11,6 +11,7 @@ Agenten ska kunna felsöka, konfigurera och administrera datorn, men **aldrig sj
 ├──────────────────────────────────────────────────────────────┤
 │ Harness      goose serve (ACP på 127.0.0.1:3284)             │
 │              Provider: Anthropic | OpenAI-kompatibel | lokal │
+│              lokal ✓ = llama.cpp/Vulkan på RTX 5060 (reserv) │
 ├──────────────────────────────────────────────────────────────┤
 │ Verktyg      MCP-servrar: systemd ✓ · packages ✓ ·           │
 │              network ✓ · hardware ✓ · snapshot ✓             │
@@ -47,9 +48,9 @@ Agenten ska kunna felsöka, konfigurera och administrera datorn, men **aldrig sj
 |---|---|---|
 | `anthropic` | `anthropic` | `ANTHROPIC_API_KEY` från credential |
 | `openai-compatible` | `openai` + `OPENAI_HOST`/`OPENAI_BASE_PATH` | `OPENAI_API_KEY` från credential |
-| `local` | `openai` mot `http://127.0.0.1:8080` | ingen |
+| `local` | `openai` mot `llama-server` på `127.0.0.1:8080` | ingen |
 
-Den lokala varianten (llama.cpp på RTX 5060) är reserven när nätet ligger nere. Den löser problemet att agenten annars inte kan felsöka nätverket utan nätverk.
+Den lokala varianten (llama.cpp med Vulkan på RTX 5060, `ai-llm.service`) är reserven när nätet ligger nere. Den löser problemet att agenten annars inte kan felsöka nätverket utan nätverk. `sudo ai-local on` byter till den tills nästa start, se [agent.md](agent.md#lokal-modell).
 
 ## Hemligheter
 

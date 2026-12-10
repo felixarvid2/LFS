@@ -135,6 +135,14 @@ def test_new_configs(tmp_path):
     assert f["title"] == "A new agent.toml is waiting"
 
 
+def test_local_model(tmp_path):
+    flag = tmp_path / "active"
+    assert health.local_model(flag) == []
+    flag.write_text("qwen3.5-9b\n")
+    [f] = health.local_model(flag)
+    assert f["id"] == "local:on" and f["severity"] == "info"
+
+
 def test_run_checks_sorts_and_survives_a_broken_check():
     def boom():
         raise RuntimeError("password=hunter2 broke")

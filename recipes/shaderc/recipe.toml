@@ -1,0 +1,55 @@
+# shaderc: only its glslc, the GLSL-to-SPIR-V compiler that llama.cpp's
+# Vulkan backend needs to build its shaders. Not in BLFS (which has glslang).
+# glslang, SPIRV-Tools and SPIRV-Headers are built statically from the
+# commits in shaderc's own DEPS file, so nothing else is installed and the
+# BLFS versions are not touched.
+#   git ls-remote https://github.com/google/shaderc refs/tags/v2026.5
+# To upgrade: the new tag's commit, and the four commits from its DEPS.
+
+[package]
+name = "shaderc"
+version = "2026.5"
+description = "glslc, the GLSL to SPIR-V compiler (build dependency of llama.cpp)"
+
+[[source]]
+git = "https://github.com/google/shaderc"
+commit = "a990be083b48bd2357fe0c2db553ca92ac125494"
+
+[[source]]
+git = "https://github.com/KhronosGroup/glslang"
+commit = "d1af4663be4afac702c852479b233a93272165b9"
+
+[[source]]
+git = "https://github.com/KhronosGroup/SPIRV-Tools"
+commit = "bae21b0eccf2959ae63addd37723403a30eb1070"
+filename = "spirv-tools"
+
+[[source]]
+git = "https://github.com/KhronosGroup/SPIRV-Headers"
+commit = "fb1379425b16e58dcbdda7be0f8604a7f5cdce78"
+filename = "spirv-headers"
+
+[depends]
+build = ["cmake", "python"]
+
+[build]
+script = '''
+cd shaderc
+mv ../glslang ../spirv-tools ../spirv-headers third_party/
+cmake -G Ninja -B build \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DBUILD_SHARED_LIBS=OFF \
+    -DSHADERC_SKIP_TESTS=ON \
+    -DSHADERC_SKIP_EXAMPLES=ON \
+    -DSHADERC_SKIP_COPYRIGHT_CHECK=ON \
+    -DSHADERC_ENABLE_WERROR_COMPILE=OFF \
+    -DSPIRV_SKIP_EXECUTABLES=ON \
+    -DSPIRV_SKIP_TESTS=ON \
+    -DSPIRV_WERROR=OFF \
+    -DENABLE_GLSLANG_BINARIES=OFF \
+    -DGLSLANG_TESTS=OFF
+ninja -C build glslc_exe
+install -Dm755 build/glslc/glslc "$PKG/usr/bin/glslc"
+"$PKG/usr/bin/glslc" --version
+'''

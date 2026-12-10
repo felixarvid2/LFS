@@ -1,0 +1,61 @@
+[Unit]
+Description=Local language model for the AI agent (llama.cpp llama-server)
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+# Started by `ai-local on`, or enabled when [provider] type = "local".
+
+[Service]
+Type=exec
+User=ai-llm
+Group=ai-llm
+# /dev/dri for Mesa (RADV), and NVIDIA's device nodes for its Vulkan driver.
+SupplementaryGroups=video render
+StateDirectory=ai-llm
+StateDirectoryMode=0755
+WorkingDirectory=/var/lib/ai-llm
+# Shader caches (Mesa, NVIDIA) go under $HOME.
+Environment=HOME=/var/lib/ai-llm
+Environment=AI_AGENT_CONFIG=/etc/ai/agent.toml
+# Picks the Vulkan device from [local] gpu, then execs llama-server.
+ExecStart=/opt/ai/venv/bin/ai-local serve
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=30s
+
+# --- Sandbox -------------------------------------------------------------
+# llama-server parses untrusted model files and serves an HTTP API: it gets
+# the GPU, its own directory and 127.0.0.1, nothing else. Not the agent's
+# secrets (another user), not the network (only localhost).
+DevicePolicy=closed
+DeviceAllow=char-drm rw
+DeviceAllow=/dev/nvidiactl rw
+DeviceAllow=/dev/nvidia0 rw
+DeviceAllow=/dev/nvidia-modeset rw
+DeviceAllow=/dev/nvidia-uvm rw
+DeviceAllow=/dev/nvidia-uvm-tools rw
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

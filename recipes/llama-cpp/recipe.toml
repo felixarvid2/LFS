@@ -1,0 +1,45 @@
+# llama.cpp: llama-server runs the agent's local model on the RTX 5060
+# (ai-llm.service, see docs/agent.md#lokal-modell). The Vulkan backend works
+# with NVIDIA's own Vulkan driver (nvidia-utils) and with Mesa (RADV on the
+# iGPU), so no CUDA toolkit is needed.
+#   git ls-remote https://github.com/ggml-org/llama.cpp refs/tags/b13151
+# To upgrade: the new tag as version and its commit, then
+# `lpkg install llama-cpp` and `sudo systemctl restart ai-llm`.
+
+[package]
+name = "llama-cpp"
+version = "b13151"
+description = "LLM inference in C/C++: llama-server for the agent's local model"
+
+[[source]]
+git = "https://github.com/ggml-org/llama.cpp"
+commit = "f7c9e791ea1695e3c3ae5912e387d707d37284d3"
+
+[depends]
+# vulkan-headers, vulkan-loader and spirv-headers: BLFS (phase 4).
+# glslc: recipes/shaderc.
+build = ["cmake", "shaderc", "vulkan-headers", "vulkan-loader", "spirv-headers"]
+run = ["vulkan-loader"]
+
+[build]
+# GGML_NATIVE: tuned for the CPU it is built on (the laptop).
+# No HTTPS (LLAMA_OPENSSL=OFF) and no web UI downloaded during the build:
+# the server never fetches anything; models come from `ai-local fetch`.
+script = '''
+cmake -G Ninja -B build \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DGGML_VULKAN=ON \
+    -DGGML_NATIVE=ON \
+    -DLLAMA_BUILD_IS_DEV=OFF \
+    -DLLAMA_BUILD_TESTS=OFF \
+    -DLLAMA_BUILD_EXAMPLES=OFF \
+    -DLLAMA_BUILD_SERVER=ON \
+    -DLLAMA_USE_PREBUILT_UI=OFF \
+    -DLLAMA_OPENSSL=OFF
+ninja -C build
+DESTDIR="$PKG" cmake --install build
+test -x "$PKG/usr/bin/llama-server"
+test -e "$PKG/usr/lib/libllama.so"
+'''

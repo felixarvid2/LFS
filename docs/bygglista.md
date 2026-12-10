@@ -110,6 +110,11 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
    - Kör `systemctl enable --now ai-goose`.
 
    Detaljer finns i [agent.md](agent.md).
+4. **Valfritt, den lokala modellen** som reserv när nätet ligger nere. Kräver Vulkan från fas 4, [SPIRV-Headers](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/spirv-headers.html) och [CMake](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/cmake.html):
+   - Kör `lpkg install shaderc llama-cpp`.
+   - Kör `sudo ai-local fetch` (5,7 GB) och prova med `sudo ai-local on`.
+
+   Se [agent.md](agent.md#lokal-modell).
 
 ## Fas 6 – Skrivbord: COSMIC på Wayland
 
@@ -147,3 +152,4 @@ Klart:
 - Appleten i COSMIC-panelen (`cosmic-applet-ai`): samtal med agenten, läget som ikon och knappar för godkännanden. Den installeras av `install-all.sh` och finns i standardpanelen, se [agent.md](agent.md#appleten-i-cosmic-panelen).
 - MCP-servern `changes`: agenten kan ändra konfigurationsfiler i `/etc` och installera paket med lpkg. Polkit-regeln `50-ai-changes.rules` säger vilka filer och paket. Root-hjälparen `ai-changesd` tar en snapshot först och sparar varje ändring, så att den kan ångras med `ai-changes undo`. Se [agent.md](agent.md#mcp-servern-changes).
 - Hälsokollen `ai-health`: varje timme letar en timer efter trasiga units, full disk, en kernel som kräver omstart, paket som behöver byggas om, snapshots som inte fungerar och krascher. Nya problem ger en notis med knappen *Ask the agent*, och appleten visar dem. Se [agent.md](agent.md#hälsokollen).
+- Den lokala modellen: llama.cpp med Vulkan på RTX 5060 (`recipes/shaderc`, `recipes/llama-cpp`), Qwen3.5-9B låst med sha256, `ai-llm.service` i en egen sandlåda och `sudo ai-local on|off` för att byta. Se [agent.md](agent.md#lokal-modell).

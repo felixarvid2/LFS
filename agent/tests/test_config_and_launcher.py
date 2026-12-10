@@ -16,6 +16,7 @@ def test_example_config_parses():
     example = Path(__file__).resolve().parents[2] / "system/ai/agent.toml"
     cfg = load_config(example)
     assert cfg.provider.type == "anthropic"
+    assert cfg.local.model == "qwen3.5-9b" and cfg.local.gpu == "NVIDIA"
 
 
 @pytest.mark.parametrize("data, message", [
@@ -56,11 +57,43 @@ def test_missing_api_key_is_explained(creds):
 
 
 def test_local_provider_needs_no_key(creds):
-    cfg = parse_config({"provider": {"type": "local", "model": "qwen"}})
+    cfg = parse_config({"provider": {"type": "local", "model": "ignored"},
+                        "local": {"port": 8099}})
     env = gl.build_env(cfg, {})
     assert env["GOOSE_PROVIDER"] == "openai"
-    assert env["OPENAI_HOST"] == "http://127.0.0.1:8080"
+    assert env["GOOSE_MODEL"] == "qwen3.5-9b"          # [local] model is the alias
+    assert env["OPENAI_HOST"] == "http://127.0.0.1:8099"
     assert env["OPENAI_API_KEY"] == "local"
+
+
+def test_local_provider_with_its_own_server(creds):
+    cfg = parse_config({"provider": {"type": "local", "model": "mine",
+                                     "base_url": "http://127.0.0.1:9000"}})
+    env = gl.build_env(cfg, {})
+    assert (env["GOOSE_MODEL"], env["OPENAI_HOST"]) == ("mine", "http://127.0.0.1:9000")
+
+
+def test_ai_local_on_overrides_the_provider(creds, tmp_path):
+    """`ai-local on` switches a cloud provider to llama-server, and the API
+    key is then neither needed nor handed to goose."""
+    flag = tmp_path / "active"
+    flag.write_text("qwen3.5-9b\n")
+    env = gl.build_env(AgentConfig(), {}, flag)
+    assert env["GOOSE_PROVIDER"] == "openai"
+    assert env["OPENAI_HOST"] == "http://127.0.0.1:8080"
+    assert "ANTHROPIC_API_KEY" not in env
+    flag.unlink()
+    with pytest.raises(gl.LaunchError, match="api-key"):
+        gl.build_env(AgentConfig(), {}, flag)
+
+
+@pytest.mark.parametrize("local, message", [
+    ({"port": 0}, "port"), ({"context": "big"}, "context"), ({"idle_unload": 0}, "not 0"),
+    ({"gpu": 5}, "strings"), ({"modell": "x"}, "unknown keys"),
+])
+def test_invalid_local_config(local, message):
+    with pytest.raises(ConfigError, match=message):
+        parse_config({"local": local})
 
 
 def test_openai_compatible(creds):
