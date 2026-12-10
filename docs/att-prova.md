@@ -98,7 +98,8 @@ Recepten är provbyggda i en container (se [`cosmic.md`](cosmic.md#provbyggt)), 
 
 - [x] `lpkg fetch cosmic-wallpapers` hämtar riktiga bilder via git-LFS från GitHub, inte pekarfiler
   - 2026-12-10: `lpkg fetch` klonar bara repot (3 s). LFS-objekten hämtas vid `lpkg build`, som gav 7 JPEG och 4 PNG (16 MB), inga pekarfiler. Ett bygge utan nät efter `fetch` fungerar alltså inte för det här paketet.
-- [ ] Minst `cosmic-comp` och `cosmic-greeter` byggs med lpkg på laptopen (tid och minne noteras)
+- [x] Minst `cosmic-comp` och `cosmic-greeter` byggs med lpkg på laptopen (tid och minne noteras)
+  - 2026-12-10, rustc 1.97.1, 16 trådar, Pop!_OS med 27 `-dev`-paket från apt i stället för BLFS-biblioteken. Alla tre byggde på första försöket och installerades med lpkg i en tom rot: `just` 52 s (0,8 GB), `cosmic-comp` 5 min 8 s (3,1 GB), `cosmic-greeter` 2 min 52 s (1,8 GB). Binärerna är inte startade.
 
 ## B. På LFS-systemet
 
