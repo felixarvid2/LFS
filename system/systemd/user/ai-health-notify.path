@@ -1,0 +1,11 @@
+[Unit]
+Description=Notify about the AI agent's health check
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Path]
+PathChanged=/var/lib/ai-health/report.json
+Unit=ai-health-notify.service
+
+[Install]
+WantedBy=graphical-session.target

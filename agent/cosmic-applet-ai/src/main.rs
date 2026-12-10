@@ -6,6 +6,7 @@
 mod acp;
 mod app;
 mod config;
+mod health;
 
 fn main() -> cosmic::iced::Result {
     tracing_subscriber::fmt()

@@ -145,5 +145,5 @@ Klart:
 - Godkännanden: `ai` frågar både i terminalen och i en notis med knappar. Ett svar med `a` eller *Always allow* ger ett stående godkännande, och listan sköter du med `ai-approvals`, se [agent.md](agent.md#stående-godkännanden).
 - lpkg tar en snapshot före varje `install` och `remove`, se [lpkg.md](lpkg.md#snapshot-före-ändringar).
 - Appleten i COSMIC-panelen (`cosmic-applet-ai`): samtal med agenten, läget som ikon och knappar för godkännanden. Den installeras av `install-all.sh` och finns i standardpanelen, se [agent.md](agent.md#appleten-i-cosmic-panelen).
-
 - MCP-servern `changes`: agenten kan ändra konfigurationsfiler i `/etc` och installera paket med lpkg. Polkit-regeln `50-ai-changes.rules` säger vilka filer och paket. Root-hjälparen `ai-changesd` tar en snapshot först och sparar varje ändring, så att den kan ångras med `ai-changes undo`. Se [agent.md](agent.md#mcp-servern-changes).
+- Hälsokollen `ai-health`: varje timme letar en timer efter trasiga units, full disk, en kernel som kräver omstart, paket som behöver byggas om, snapshots som inte fungerar och krascher. Nya problem ger en notis med knappen *Ask the agent*, och appleten visar dem. Se [agent.md](agent.md#hälsokollen).

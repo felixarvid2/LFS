@@ -1,0 +1,45 @@
+[Unit]
+Description=AI agent health check
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+
+[Service]
+Type=oneshot
+User=ai
+Group=ai
+# coredumpctl reads the journal.
+SupplementaryGroups=systemd-journal
+# The report is read by the desktop user's notifier and the panel applet.
+StateDirectory=ai-health
+StateDirectoryMode=0755
+Environment=AI_AGENT_CONFIG=/etc/ai/agent.toml
+Environment=AI_HEALTH_REPORT=/var/lib/ai-health/report.json
+ExecStart=/opt/ai/venv/bin/ai-health check --save
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=120
+
+# Only reads, like the agent's own MCP servers.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+UMask=0022

@@ -87,10 +87,20 @@ if ! cmp -s /etc/polkit-1/rules.d/50-ai-changes.rules /usr/share/ai/50-ai-change
     echo "    WARNING: the two copies of 50-ai-changes.rules differ"
 fi
 
+echo "==> health check: ai-health, hourly timer, notifications in the desktop"
+ln -sf "$venv/bin/ai-health" /usr/bin/ai-health
+install -Dm644 "$sys/systemd/ai-health.service" /usr/lib/systemd/system/ai-health.service
+install -Dm644 "$sys/systemd/ai-health.timer" /usr/lib/systemd/system/ai-health.timer
+install -Dm644 "$sys/systemd/user/ai-health-notify.path" /usr/lib/systemd/user/ai-health-notify.path
+install -Dm644 "$sys/systemd/user/ai-health-notify.service" \
+    /usr/lib/systemd/user/ai-health-notify.service
+# For every user's graphical session; it does nothing outside group ai-users.
+systemctl --global enable ai-health-notify.path ai-health-notify.service
+
 echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload
-systemctl enable --now ai-snapshot.socket ai-changes.socket
+systemctl enable --now ai-snapshot.socket ai-changes.socket ai-health.timer
 
 command -v goose >/dev/null || echo "WARNING: goose is not installed yet (lpkg install goose)"
 

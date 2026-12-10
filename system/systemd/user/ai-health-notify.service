@@ -1,0 +1,16 @@
+[Unit]
+Description=Notify about new findings of the AI agent's health check
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# Waits for the notification server, then while the notification is
+# shown (notify-send --wait, given up after an hour).
+Type=oneshot
+TimeoutStartSec=75min
+ExecStart=/opt/ai/venv/bin/ai-health notify
+
+[Install]
+# Also once at login, for what was found before.
+WantedBy=graphical-session.target

@@ -171,6 +171,24 @@ bash tools/provning/prova-applet.sh    # bygger, provar --check, installerar i /
 - [ ] Popupen hamnar på skärmen och följer temat (mörkt och ljust)
 - [ ] Ta bort: `bash tools/provning/prova-applet.sh --remove`, och ta bort appleten ur panelen
 
+### A9. Hälsokollen och dess notiser
+
+Kör som ditt vanliga konto i skrivbordet, med venv:en från Förberedelse. Notisdelen kräver att du är med i `ai-users` (A5). Skriptet sparar ingenting i systemet, och notisen kommer från en exempelrapport i en tillfällig katalog.
+
+```bash
+bash tools/provning/prova-health.sh
+```
+
+- [ ] Enhetstesterna går igenom
+- [ ] De riktiga kontrollerna ger inga `FEL`-rader. Stämmer fynden med laptopen? Jämför med `systemctl --failed` och `df -h /`. Batteriet: info-fyndet syns bara om det rymmer under 70 % av ursprunglig kapacitet
+- [ ] En notis "prova-health: a sample problem" visas med knapparna *Ask the agent* och *Dismiss*
+  - [ ] *Ask the agent* öppnar en terminal med `ai`, som får frågan (kräver A5 och A6)
+  - [ ] Info-fyndet gav ingen notis
+- [ ] Andra körningen säger `nothing new` och visar ingen notis
+- [ ] Med agenten installerad (A5): `sudo systemctl start ai-health` och sedan `ai-health`. `systemctl list-timers ai-health.timer` visar nästa körning
+- [ ] Med appleten (A8): appleten visar fynden överst i popupen och ikonen blir en varningstriangel. Starta en provenhet som misslyckas: `sudo systemd-run --unit=prov-fel false`, och sedan `sudo systemctl start ai-health`. Inom en minut visas den, och *Ask* skickar frågan. Ta bort den efteråt med `sudo systemctl reset-failed prov-fel`
+- [ ] Notisen kommer av sig själv efter `sudo systemctl start ai-health` (`ai-health-notify.path`). Kontrollera med `systemctl --user status ai-health-notify.path`
+
 ## B. På LFS-systemet
 
 ### B1. Start och filsystem
@@ -206,6 +224,11 @@ bash tools/provning/prova-applet.sh    # bygger, provar --check, installerar i /
   - [ ] `ai-changes undo <id>` lägger tillbaka filen
   - [ ] `install_package kladd` bygger i `ai-lpkg-kladd-*.service`, och lpkg tar sin egen snapshot före installationen
   - [ ] `ai-changes@.service` klarar sig med sin sandlåda: den skriver i `/etc`, tar snapshots och startar `systemd-run`
+- [ ] Hälsokollen:
+  - [ ] `ai-health.timer` kör var timme, och `journalctl -u ai-health` visar inga misslyckade kontroller
+  - [ ] `coredumpctl` fungerar i sandlådan, och en krasch syns (`sleep 100 & kill -SEGV $!`)
+  - [ ] efter en kerneluppdatering med lpkg kommer "Restart to use the new kernel"
+  - [ ] be `ai` "är något fel på datorn?": agenten använder `health_check`
 
 ### B4. Snapshots på riktigt
 
@@ -250,6 +273,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Skärmdump, filhanteraren och inställningar
 - [ ] Startprogrammet med `ai` som i A6, men från `/usr/lib/pop-launcher/plugins/ai`
 - [ ] Panel-appleten "AI agent" finns i panelen från början, före notiserna, och fungerar som i A8
+- [ ] `ai-health-notify` startar i COSMIC-sessionen (`systemctl --user status ai-health-notify.path`), och notiserna fungerar som i A9
 - [ ] Kladd (installerad av `install-all.sh`):
   - [ ] syns i startprogrammet med ikon
   - [ ] öppnar en `.md`, en `.docx` och en `.pdf` vid dubbelklick i filhanteraren (standardprogram via `/etc/xdg/mimeapps.list`)

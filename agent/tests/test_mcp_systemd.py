@@ -27,7 +27,7 @@ def test_tools_are_registered_read_only():
     tools = asyncio.run(ms.server.list_tools())
     names = {t.name for t in tools}
     assert names == {"list_units", "failed_units", "unit_status", "journal",
-                     "boot_performance", "system_state"}
+                     "boot_performance", "system_state", "health_check"}
     assert all(t.annotations.read_only_hint for t in tools)
 
 

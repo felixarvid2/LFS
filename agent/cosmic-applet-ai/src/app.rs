@@ -13,10 +13,13 @@ use cosmic::{
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::acp::{self, Command, Event, PermissionRequest};
+use crate::health::{self, Finding};
 
 const APP_ID: &str = "lfs.ainative.CosmicAppletAi";
 const WIDTH: f32 = 440.0;
 const TRANSCRIPT_HEIGHT: f32 = 380.0;
+/// How often the health report is read again (ai-health.timer writes it hourly).
+const HEALTH_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
 
 #[derive(Debug, Clone, PartialEq)]
 enum Status {
@@ -52,6 +55,8 @@ pub enum Message {
     Stop,
     NewConversation,
     Answer(Choice),
+    HealthTick,
+    AskAbout(usize),
 }
 
 pub struct AiApplet {
@@ -65,6 +70,8 @@ pub struct AiApplet {
     input: String,
     permission: Option<PermissionRequest>,
     input_id: widget::Id,
+    /// Problems and warnings from the health check.
+    health: Vec<Finding>,
 }
 
 impl AiApplet {
@@ -78,6 +85,7 @@ impl AiApplet {
         match (&self.status, &self.permission) {
             (_, Some(_)) => "dialog-question-symbolic",
             (Status::Working, None) => "emblem-synchronizing-symbolic",
+            (Status::Idle, None) if !self.health.is_empty() => "dialog-warning-symbolic",
             (Status::Idle, None) => "chat-symbolic",
             (Status::Connecting | Status::Disconnected(_), None) => "user-offline-symbolic",
         }
@@ -88,6 +96,10 @@ impl AiApplet {
             (_, Some(_)) => "Waiting for your approval".into(),
             (Status::Connecting, _) => "Connecting…".into(),
             (Status::Disconnected(_), _) => "Not connected".into(),
+            (Status::Idle, _) if self.health.len() == 1 => "Ready · 1 thing to look at".into(),
+            (Status::Idle, _) if !self.health.is_empty() => {
+                format!("Ready · {} things to look at", self.health.len())
+            }
             (Status::Idle, _) => "Ready".into(),
             (Status::Working, _) => "Working…".into(),
         }
@@ -99,6 +111,16 @@ impl AiApplet {
         } else {
             self.transcript.push(Entry::Agent(chunk.to_string()));
         }
+    }
+
+    fn ready(&self) -> bool {
+        self.status == Status::Idle && self.permission.is_none()
+    }
+
+    fn ask(&mut self, question: String) {
+        self.transcript.push(Entry::You(question.clone()));
+        self.status = Status::Working;
+        self.command(Command::Prompt(question));
     }
 
     fn answer(&mut self, choice: Choice) {
@@ -229,6 +251,38 @@ impl AiApplet {
         }
     }
 
+    fn health_view(&self, spacing: &Spacing) -> Element<'_, Message> {
+        let ready = self.ready();
+        let mut list = widget::column::with_capacity(health::SHOWN + 1).spacing(spacing.space_xs);
+        for (i, f) in self.health.iter().take(health::SHOWN).enumerate() {
+            let name = if f.problem { "dialog-error-symbolic" } else { "dialog-warning-symbolic" };
+            let mut words = column![text::body(f.title.as_str())];
+            if !f.detail.is_empty() {
+                words = words.push(text::caption(f.detail.as_str()));
+            }
+            list = list.push(
+                row![
+                    icon::from_name(name).size(16).symbolic(true).icon(),
+                    words.width(Length::Fill),
+                    button::standard("Ask").on_press_maybe(ready.then_some(Message::AskAbout(i))),
+                ]
+                .spacing(spacing.space_xs)
+                .align_y(Alignment::Center),
+            );
+        }
+        if self.health.len() > health::SHOWN {
+            list = list.push(text::caption(format!(
+                "and {} more: ai-health in a terminal",
+                self.health.len() - health::SHOWN
+            )));
+        }
+        container(list)
+            .padding(spacing.space_s)
+            .width(Length::Fill)
+            .class(theme::Container::Card)
+            .into()
+    }
+
     fn permission_view<'a>(&self, p: &'a PermissionRequest, spacing: &Spacing) -> Element<'a, Message> {
         let mut buttons = row![button::suggested("Allow once").on_press(Message::Answer(Choice::Once))]
             .spacing(spacing.space_xs);
@@ -279,6 +333,7 @@ impl cosmic::Application for AiApplet {
             input: String::new(),
             permission: None,
             input_id: widget::Id::unique(),
+            health: if cfg!(feature = "demo") { Vec::new() } else { health::load() },
         };
         #[cfg(feature = "demo")]
         return demo(applet);
@@ -337,9 +392,7 @@ impl cosmic::Application for AiApplet {
                     return Task::none();
                 }
                 self.input.clear();
-                self.transcript.push(Entry::You(question.clone()));
-                self.status = Status::Working;
-                self.command(Command::Prompt(question));
+                self.ask(question);
             }
             Message::Stop => {
                 if self.permission.is_some() {
@@ -359,6 +412,14 @@ impl cosmic::Application for AiApplet {
                 }
             }
             Message::Answer(choice) => self.answer(choice),
+            Message::HealthTick => self.health = health::load(),
+            Message::AskAbout(i) => {
+                if let Some(question) = self.health.get(i).map(|f| f.ask.clone()) {
+                    if self.ready() && !question.is_empty() {
+                        self.ask(question);
+                    }
+                }
+            }
         }
         Task::none()
     }
@@ -414,7 +475,7 @@ impl cosmic::Application for AiApplet {
             .into(),
         };
 
-        let ready = self.status == Status::Idle && self.permission.is_none();
+        let ready = self.ready();
         let field = text_input::text_input("Ask the agent…", self.input.as_str())
             .id(self.input_id.clone())
             .on_input(Message::Input)
@@ -427,9 +488,13 @@ impl cosmic::Application for AiApplet {
         };
         let input = row![field, action].spacing(space_xs).align_y(Alignment::Center);
 
-        let mut content = column![header, divider::horizontal::default(), body]
+        let mut content = column![header, divider::horizontal::default()]
             .spacing(space_s)
             .padding(space_s);
+        if !self.health.is_empty() {
+            content = content.push(self.health_view(&spacing));
+        }
+        content = content.push(body);
         if let Some(p) = &self.permission {
             content = content.push(self.permission_view(p, &spacing));
         }
@@ -446,7 +511,10 @@ impl cosmic::Application for AiApplet {
         if cfg!(feature = "demo") {
             return Subscription::none();
         }
-        acp::subscription().map(Message::Acp)
+        Subscription::batch([
+            acp::subscription().map(Message::Acp),
+            cosmic::iced::time::every(HEALTH_EVERY).map(|_| Message::HealthTick),
+        ])
     }
 
     fn style(&self) -> Option<cosmic::iced::theme::Style> {
@@ -457,6 +525,12 @@ impl cosmic::Application for AiApplet {
 #[cfg(feature = "demo")]
 fn demo(mut applet: AiApplet) -> (AiApplet, app::Task<Message>) {
     applet.status = Status::Working;
+    applet.health = health::parse(
+        r#"{"findings": [{"severity": "problem", "title": "cups.service has failed",
+            "detail": "CUPS Scheduler", "ask": "Why has cups.service failed?"},
+           {"severity": "warning", "title": "Restart to use the new kernel",
+            "detail": "Running 7.3.8-ai, installed 7.3.9-ai.", "ask": "Is a restart safe?"}]}"#,
+    );
     applet.transcript = vec![
         Entry::You("Varför fungerar inte skrivaren?".into()),
         Entry::Tool { title: "systemd: unit status".into(), failed: false },

@@ -1,0 +1,537 @@
+"""The health check: things on the system worth a look, found without a model.
+
+`ai-health check --save` runs every hour as the user "ai" (ai-health.timer)
+and writes /var/lib/ai-health/report.json. In the desktop session
+`ai-health notify` (a systemd user unit, started when the report changes)
+shows a notification for each new problem, with a button that asks the
+agent about it. The applet in COSMIC's panel shows the same report, and the
+agent can run the checks itself (health_check in the systemd MCP server).
+
+Every check only reads. A finding has a stable id, so the same problem is
+notified once, and again only if it went away and came back:
+
+    {"id": "failed-unit:cups.service", "severity": "problem",
+     "title": "cups.service has failed", "detail": "...", "ask": "..."}
+
+Severities: "problem" and "warning" are notified, "info" is only listed.
+
+    ai-health                 show the last report
+    ai-health check [--save]  run the checks now (and save the report)
+    ai-health notify          notify about new findings (desktop session)
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as _dt
+import grp
+import json
+import os
+import re
+import shlex
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+from collections.abc import Callable
+from pathlib import Path
+
+from . import snapshot
+from .config import DEFAULT_CONFIG_PATH, ConfigError, load_config
+from .launcher_plugin import terminal_command
+from .redact import redact
+
+REPORT = Path(os.environ.get("AI_HEALTH_REPORT", "/var/lib/ai-health/report.json"))
+LPKG_DB = Path(os.environ.get("LPKG_DB", "/var/lib/lpkg/db.sqlite"))
+RECIPES = Path(os.environ.get("LPKG_RECIPES", "/usr/src/ai-native-lfs/recipes"))
+MODULES = (Path("/usr/lib/modules"), Path("/lib/modules"))
+DISKS = ("/", "/boot/efi")
+SYS = Path("/sys")
+NEW_CONFIGS = (Path("/etc/ai/agent.toml.new"),
+               Path("/var/lib/ai/.config/goose/config.yaml.new"))
+
+SEVERITIES = ("problem", "warning", "info")
+NOTIFIED = ("problem", "warning")
+DISK_PROBLEM = 5          # percent free
+DISK_WARNING = 10
+BATTERY_INFO = 70         # percent of design capacity
+CRASH_WINDOW = "-24h"
+STALE_HOURS = 3           # an older report is shown as stale
+MAX_TEXT = 400
+RUN_TIMEOUT = 20
+ENV = {"PATH": "/usr/bin:/usr/sbin:/bin:/sbin", "LC_ALL": "C.UTF-8",
+       "SYSTEMD_COLORS": "0", "SYSTEMD_PAGER": "", "SYSTEMD_URLIFY": "0"}
+
+Run = Callable[[list[str]], subprocess.CompletedProcess]
+
+
+def run(argv: list[str]) -> subprocess.CompletedProcess:
+    return subprocess.run(argv, capture_output=True, text=True, timeout=RUN_TIMEOUT,
+                          env=ENV, check=False)
+
+
+def run_in_session(argv: list[str]) -> subprocess.CompletedProcess:
+    """With the session's environment (its D-Bus address)."""
+    return subprocess.run(argv, capture_output=True, text=True, timeout=RUN_TIMEOUT,
+                          check=False)
+
+
+def finding(id: str, severity: str, title: str, detail: str = "", ask: str = "") -> dict:
+    assert severity in SEVERITIES
+    return {"id": id, "severity": severity, "title": redact(title)[:MAX_TEXT],
+            "detail": redact(detail)[:MAX_TEXT], "ask": redact(ask)[:MAX_TEXT]}
+
+
+# --- checks ------------------------------------------------------------------
+
+def failed_units(run: Run = run) -> list[dict]:
+    """Units in the failed state. A failed package job of the agent's
+    (ai-lpkg-<name>-<time>.service, see changesd.py) is named as such."""
+    proc = run(["systemctl", "list-units", "--failed", "--all", "--plain",
+                "--no-legend", "--no-pager"])
+    if proc.returncode != 0 and not proc.stdout.strip():
+        raise RuntimeError(proc.stderr.strip() or f"systemctl failed ({proc.returncode})")
+    out = []
+    for line in proc.stdout.splitlines():
+        parts = line.strip().lstrip("●*").split(None, 4)
+        if len(parts) < 4:
+            continue
+        unit, description = parts[0], parts[4] if len(parts) > 4 else ""
+        job = re.match(r"^ai-lpkg-(.+)-\d{8}-\d{6}\.service$", unit)
+        if job:
+            package = job.group(1).replace("_", "+")
+            out.append(finding(
+                f"failed-unit:{unit}", "problem", f"Installing {package} failed",
+                f"The package job {unit} failed.",
+                f"The package job {unit} (installing {package}) failed. "
+                "Find out why with package_job and tell me how to fix it."))
+        else:
+            out.append(finding(
+                f"failed-unit:{unit}", "problem", f"{unit} has failed", description,
+                f"Why has {unit} failed, and how can it be fixed?"))
+    return out
+
+
+def disk_space(mounts: tuple[str, ...] = DISKS,
+               statvfs: Callable[[str], os.statvfs_result] = os.statvfs) -> list[dict]:
+    out = []
+    for mount in mounts:
+        try:
+            st = statvfs(mount)
+        except OSError:
+            continue
+        if not st.f_blocks:
+            continue
+        free = 100 * st.f_bavail / st.f_blocks
+        gib = st.f_bavail * st.f_frsize / 1024 ** 3
+        severity = ("problem" if free < DISK_PROBLEM else
+                    "warning" if free < DISK_WARNING else None)
+        if severity:
+            out.append(finding(
+                f"disk:{mount}", severity, f"{mount} is almost full",
+                f"{gib:.1f} GiB ({free:.0f} %) free.",
+                f"{mount} has only {free:.0f} % free. What takes up the space, and "
+                "what can safely be removed? Old snapshots count too."))
+    return out
+
+
+def _version_key(release: str) -> tuple:
+    return tuple(int(n) for n in re.findall(r"\d+", release.split("-")[0]))
+
+
+def kernel(release: str | None = None, modules: tuple[Path, ...] = MODULES) -> list[dict]:
+    """A restart is needed when the running kernel's modules are gone (lpkg
+    removed them with the old kernel) or a newer kernel is installed."""
+    release = release or os.uname().release
+    installed: set[str] = set()
+    for d in modules:
+        try:
+            installed.update(p.name for p in d.iterdir() if p.is_dir())
+        except OSError:
+            continue
+    if not installed:
+        return []
+    if release not in installed:
+        return [finding(
+            "kernel:modules-gone", "problem", "Restart the computer",
+            f"The running kernel {release} has no modules installed any more, so "
+            "new hardware and drivers cannot load. A newer kernel is installed.",
+            "The running kernel's modules are gone after a kernel update. What "
+            "should I check before I restart?")]
+    newest = max(installed, key=_version_key)
+    if _version_key(newest) > _version_key(release):
+        return [finding(
+            f"kernel:newer:{newest}", "warning", "Restart to use the new kernel",
+            f"Running {release}, installed {newest}.",
+            f"Kernel {newest} is installed but {release} is running. Is everything "
+            "ready for a restart (e.g. nvidia-open rebuilt for the new kernel)?")]
+    return []
+
+
+def _lpkg_rows(db: Path) -> list[sqlite3.Row]:
+    if not db.is_file():
+        return []
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        return conn.execute(
+            "SELECT name, version, adopted, rebuild_with FROM packages ORDER BY name").fetchall()
+    finally:
+        conn.close()
+
+
+def packages(db: Path = LPKG_DB, recipes: Path = RECIPES) -> list[dict]:
+    """Packages that need a rebuild (as `lpkg needs-rebuild`), and one info
+    finding for newer recipes (as available_updates in ai-mcp-packages)."""
+    rows = _lpkg_rows(db)
+    installed = {r["name"]: r["version"] for r in rows}
+    out = []
+    for r in rows:
+        for dep, built in json.loads(r["rebuild_with"] or "{}").items():
+            if installed.get(dep) != built:
+                out.append(finding(
+                    f"rebuild:{r['name']}:{dep}={installed.get(dep)}", "warning",
+                    f"{r['name']} needs a rebuild",
+                    f"Built against {dep} {built}, installed is {installed.get(dep)}.",
+                    f"{r['name']} was built against {dep} {built}, but {dep} "
+                    f"{installed.get(dep)} is installed. Rebuild it."))
+    updates = []
+    for r in rows:
+        if r["adopted"]:
+            continue
+        try:
+            text = (recipes / r["name"] / "recipe.toml").read_text()
+            version = tomllib.loads(text)["package"]["version"]
+        except (OSError, tomllib.TOMLDecodeError, KeyError):
+            continue
+        if version != r["version"]:
+            updates.append(f"{r['name']} {r['version']} → {version}")
+    if updates:
+        out.append(finding(
+            "updates:" + ",".join(sorted(u.split()[0] for u in updates)), "info",
+            f"{len(updates)} package(s) have a newer recipe", ", ".join(updates),
+            "Which packages have newer recipes, and which updates matter?"))
+    return out
+
+
+def snapshots(config: Path = Path(os.environ.get("AI_AGENT_CONFIG", DEFAULT_CONFIG_PATH)),
+              check: Callable[[], object] = snapshot.check_layout) -> list[dict]:
+    """With the agent installed and require_snapshot on, a broken snapshot
+    layout stops every change the agent and lpkg make."""
+    if not config.exists():
+        return []
+    try:
+        if not load_config(config).changes.require_snapshot:
+            return []
+    except ConfigError as exc:
+        return [finding("config:agent", "problem", "agent.toml has an error", str(exc),
+                        "My /etc/ai/agent.toml has an error. What is wrong with it?")]
+    try:
+        check()
+    except snapshot.SnapshotError as exc:
+        return [finding(
+            "snapshots:layout", "warning", "Snapshots do not work",
+            f"{exc} Until they do, the agent and lpkg change nothing.",
+            "Snapshots of / do not work. Help me set up /.snapshots.")]
+    return []
+
+
+def crashes(run: Run = run, since: str = CRASH_WINDOW) -> list[dict]:
+    """Programs that dumped core in the last day, one finding per program."""
+    try:
+        proc = run(["coredumpctl", "--no-pager", "--json=short", f"--since={since}", "list"])
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return []
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return []     # 1: no coredumps
+    try:
+        dumps = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return []
+    count: dict[str, int] = {}
+    for d in dumps:
+        exe = d.get("exe") or "?"
+        count[exe] = count.get(exe, 0) + 1
+    return [finding(
+        f"crash:{exe}", "warning", f"{os.path.basename(exe)} crashed",
+        f"{exe} crashed {n} time(s) in the last day.",
+        f"{exe} crashed {n} time(s) in the last day. Look at the coredump "
+        "messages in the journal and tell me why.")
+        for exe, n in sorted(count.items())]
+
+
+def battery(sys_dir: Path = SYS) -> list[dict]:
+    out = []
+    for ps in sorted((sys_dir / "class/power_supply").glob("*")):
+        try:
+            if (ps / "type").read_text().strip() != "Battery":
+                continue
+            full = design = None
+            for a, b in (("energy_full", "energy_full_design"),
+                         ("charge_full", "charge_full_design")):
+                if (ps / a).exists() and (ps / b).exists():
+                    full, design = int((ps / a).read_text()), int((ps / b).read_text())
+                    break
+        except (OSError, ValueError):
+            continue
+        if full and design and 100 * full / design < BATTERY_INFO:
+            health = round(100 * full / design)
+            out.append(finding(
+                f"battery:{ps.name}:{health // 10}", "info", "The battery has worn",
+                f"It holds {health} % of its design capacity.",
+                "My battery holds much less than it did. What can I do to make "
+                "it last (e.g. a charge limit)?"))
+    return out
+
+
+def new_configs(paths: tuple[Path, ...] = NEW_CONFIGS) -> list[dict]:
+    return [finding(
+        f"new-config:{p}", "info", f"A new {p.name.removesuffix('.new')} is waiting",
+        f"install-agent.sh left the repository's version in {p}.",
+        f"Compare {p} with the file in use and tell me what is new.")
+        for p in paths if p.exists()]
+
+
+CHECKS: dict[str, Callable[[], list[dict]]] = {
+    "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
+    "packages": packages, "snapshots": snapshots, "crashes": crashes,
+    "battery": battery, "new_configs": new_configs,
+}
+
+
+def _now() -> _dt.datetime:
+    return _dt.datetime.now(_dt.timezone.utc).astimezone()
+
+
+def run_checks(checks: dict[str, Callable[[], list[dict]]] | None = None) -> dict:
+    findings, errors = [], []
+    for name, check in (checks or CHECKS).items():
+        try:
+            findings.extend(check())
+        except Exception as exc:  # one broken check must not hide the others
+            errors.append({"check": name, "error": redact(f"{type(exc).__name__}: {exc}")})
+    findings.sort(key=lambda f: (SEVERITIES.index(f["severity"]), f["id"]))
+    return {"checked": _now().isoformat(timespec="seconds"),
+            "findings": findings, "errors": errors}
+
+
+def save(report: dict, path: Path | None = None) -> None:
+    """Atomically, readable by everyone (the desktop user's notifier and the
+    applet read it). Findings carry no secrets: everything passed redact()."""
+    path = path or REPORT
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".report.")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(report, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
+def load(path: Path | None = None) -> dict | None:
+    try:
+        report = json.loads((path or REPORT).read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    return report if isinstance(report, dict) and isinstance(report.get("findings"), list) else None
+
+
+def age_hours(report: dict, now: _dt.datetime | None = None) -> float | None:
+    try:
+        checked = _dt.datetime.fromisoformat(report["checked"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return ((now or _now()) - checked).total_seconds() / 3600
+
+
+# --- notifications -------------------------------------------------------------
+
+STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "ai-health"
+SERVER_WAIT = 120         # seconds to wait for the notification server at login
+ANSWER_WAIT = 3600        # an unanswered notification is given up after this
+
+
+def server_ready(wait: int = SERVER_WAIT, run: Run = run_in_session,
+                 sleep: Callable[[float], None] | None = None) -> bool:
+    """Whether a notification server is on the session bus, waiting for one
+    to start (the notifier can start before COSMIC's). Without one,
+    notify-send --wait would wait for ever."""
+    argv = ["busctl", "--user", "--no-pager", "call", "org.freedesktop.DBus",
+            "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", "s",
+            "org.freedesktop.Notifications"]
+    for i in range(max(wait // 5, 0) + 1):
+        try:
+            if run(argv).stdout.strip() == "b true":
+                return True
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            return False
+        if i < wait // 5:
+            (sleep or time.sleep)(5)
+    return False
+
+
+def new_findings(report: dict, state: Path) -> list[dict]:
+    """The notifiable findings not notified before. Remembers exactly the
+    current ones, so a problem that goes away and comes back is new again."""
+    current = [f for f in report["findings"] if f.get("severity") in NOTIFIED]
+    seen_file = state / "notified.json"
+    try:
+        seen = set(json.loads(seen_file.read_text()))
+    except (OSError, json.JSONDecodeError, TypeError):
+        seen = set()
+    state.mkdir(parents=True, exist_ok=True)
+    tmp = seen_file.with_suffix(".tmp")
+    tmp.write_text(json.dumps(sorted(f["id"] for f in current)))
+    os.replace(tmp, seen_file)
+    return [f for f in current if f["id"] not in seen]
+
+
+def message(findings: list[dict]) -> tuple[str, str, str, str]:
+    """(icon, title, body, question for the agent) for one notification."""
+    icon = "dialog-error" if any(f["severity"] == "problem" for f in findings) else "dialog-warning"
+    if len(findings) == 1:
+        f = findings[0]
+        return icon, f["title"], f["detail"], f["ask"]
+    titles = [f["title"] for f in findings]
+    return (icon, f"The health check found {len(findings)} things",
+            "\n".join(f"• {t}" for t in titles),
+            "The health check found: " + "; ".join(titles) +
+            ". Look into them, the most important first.")
+
+
+def may_notify(groups: Callable[[], list[int]] = os.getgroups) -> bool:
+    """Only for members of ai-users (who can talk to the agent)."""
+    try:
+        gid = grp.getgrnam("ai-users").gr_gid
+    except KeyError:
+        return False
+    return os.geteuid() == 0 or gid in groups() or gid == os.getegid()
+
+
+def _wayland_env() -> dict:
+    """A user service may lack WAYLAND_DISPLAY, which the terminal needs."""
+    env = dict(os.environ)
+    runtime = env.get("XDG_RUNTIME_DIR")
+    if not env.get("WAYLAND_DISPLAY") and runtime and Path(runtime, "wayland-0").exists():
+        env["WAYLAND_DISPLAY"] = "wayland-0"
+    return env
+
+
+def notify(report: dict | None, state: Path = STATE,
+           send: Callable[[list[str]], str] | None = None,
+           spawn: Callable[[list[str]], None] | None = None,
+           ready: Callable[[], bool] = server_ready) -> str:
+    """Show one notification for the new findings; start `ai` about them in
+    a terminal if asked. Returns what happened (for the journal)."""
+    if report is None:
+        return "no report"
+    hours = age_hours(report)
+    if hours is None or hours > STALE_HOURS:
+        return "report is stale"
+    if not ready():
+        return "no notification server"
+    fresh = new_findings(report, state)
+    if not fresh:
+        return "nothing new"
+    exe = shutil.which("notify-send")
+    if send is None and exe is None:
+        return "notify-send is not installed"
+    icon, title, body, ask = message(fresh)
+    argv = [exe or "notify-send", "--app-name=AI agent", f"--icon={icon}", "--wait",
+            "--action=ask=Ask the agent", "--action=dismiss=Dismiss", title, body]
+
+    def _send(argv: list[str]) -> str:
+        try:
+            proc = subprocess.run(argv, capture_output=True, text=True, check=False,
+                                  timeout=ANSWER_WAIT)
+        except subprocess.TimeoutExpired:
+            return ""
+        return proc.stdout.strip().split()[-1] if proc.stdout.strip() else ""
+
+    def _spawn(argv: list[str]) -> None:
+        subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True,
+                         cwd=Path.home(), env=_wayland_env())
+
+    answer = (send or _send)(argv)
+    if answer != "ask":
+        return f"notified {len(fresh)}"
+    term = terminal_command()        # the same terminal as the launcher's
+    if term is None:
+        return f"notified {len(fresh)}; no terminal for the question"
+    (spawn or _spawn)([*term, "ai", "-i", "--", ask])
+    return f"notified {len(fresh)}; asked the agent"
+
+
+# --- command line ---------------------------------------------------------------
+
+MARK = {"problem": "✗", "warning": "!", "info": "·"}
+
+
+def show(report: dict | None, out=None) -> int:
+    out = out or sys.stdout
+    if report is None:
+        print(f"no report in {REPORT}: is ai-health.timer running? "
+              "(or run: ai-health check)", file=out)
+        return 1
+    hours = age_hours(report)
+    stale = " (old: is ai-health.timer running?)" if hours is None or hours > STALE_HOURS else ""
+    print(f"checked {report.get('checked', '?')}{stale}", file=out)
+    if not report["findings"]:
+        print("nothing to look at", file=out)
+    for f in report["findings"]:
+        print(f"{MARK.get(f.get('severity'), '?')} {f.get('title')}", file=out)
+        if f.get("detail"):
+            print(f"    {f['detail']}", file=out)
+        if f.get("ask"):
+            print(f"    ask: ai {shlex.quote(f['ask'])}", file=out)
+    for e in report.get("errors", []):
+        print(f"? the check {e.get('check')} failed: {e.get('error')}", file=out)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="ai-health", description=__doc__.split("\n")[0])
+    sub = p.add_subparsers(dest="cmd")
+    s = sub.add_parser("show", help="show the last report (the default)")
+    s.add_argument("--json", action="store_true")
+    c = sub.add_parser("check", help="run the checks now")
+    c.add_argument("--save", action="store_true", help=f"save the report to {REPORT}")
+    c.add_argument("--json", action="store_true")
+    sub.add_parser("notify", help="notify about new findings (desktop session)")
+    args = p.parse_args(argv)
+
+    if args.cmd == "check":
+        report = run_checks()
+        if args.save:
+            save(report)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=1))
+        elif not args.save:
+            show(report)
+        else:
+            print(f"ai-health: {len(report['findings'])} finding(s), "
+                  f"{len(report['errors'])} failed check(s)")
+        return 0
+    if args.cmd == "notify":
+        if not may_notify():
+            print("ai-health: not in the group ai-users; nothing to do")
+            return 0
+        print(f"ai-health: {notify(load())}")
+        return 0
+    report = load()
+    if getattr(args, "json", False):
+        print(json.dumps(report, ensure_ascii=False, indent=1))
+        return 0 if report else 1
+    return show(report)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

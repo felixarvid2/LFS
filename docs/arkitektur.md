@@ -7,6 +7,7 @@ Agenten ska kunna felsöka, konfigurera och administrera datorn, men **aldrig sj
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ Gränssnitt   ai ✓ · COSMIC-launcher ✓ · panel-applet ✓       │
+│              notiser ✓ · hälsokoll varje timme ✓             │
 ├──────────────────────────────────────────────────────────────┤
 │ Harness      goose serve (ACP på 127.0.0.1:3284)             │
 │              Provider: Anthropic | OpenAI-kompatibel | lokal │

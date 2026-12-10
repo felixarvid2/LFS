@@ -18,6 +18,7 @@
 | Ändringsloggen | `ai-changes` (`changes.py`), `/var/lib/ai-changes` | Varje ändring agenten gjort, med diff, och ångra |
 | Snapshot-hjälpare | `ai-snapshotd` (`snapshotd.py`), `ai-snapshot.socket` | Root-process som startas per anrop. Kan bara skapa snapshots, och frågar polkit först |
 | Snapshots för dig | `ai-snapshot` (`snapshot_cli.py`) | Lista, jämföra, skapa, ta bort och rulla tillbaka |
+| Hälsokollen | `ai-health` (`health.py`), `ai-health.timer`, `ai-health-notify` | Letar efter problem varje timme utan att fråga modellen och säger till med en notis |
 | Stående godkännanden | `ai-approvals` (`approvals.py`) | Vilka verktyg goose kör utan att fråga, eller aldrig kör |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
 | Konfiguration | `/etc/ai/agent.toml` | Leverantör, modell, goose-läge och sekretessregler |
@@ -45,7 +46,7 @@ Skriptet `install-agent.sh` gör följande:
 - installerar `ai-agent` i `/opt/ai/venv`
 - lägger konfigurationen i `/etc/ai/` och goose-konfigurationen i `/var/lib/ai/.config/goose/`
 - skapar ACP-hemligheten (`goose-secret`)
-- installerar enheten
+- installerar enheterna, däribland hälsokollens timer och notiser
 
 ## Fråga agenten: `ai` och launchern
 
@@ -94,7 +95,7 @@ sudo ai-approvals reset                    # ta bort alla stående val
 
 ## Appleten i COSMIC-panelen
 
-![Appleten med ett samtal och en fråga om godkännande](bilder/cosmic-applet-ai.png)
+![Appleten med två fynd från hälsokollen, ett samtal och en fråga om godkännande](bilder/cosmic-applet-ai.png)
 
 *Demobygge (`--features demo`) i en weston-kompositor utan skärm, alltså inte på laptopen. I panelen flyttar COSMIC in popupen på skärmen.*
 
@@ -104,7 +105,9 @@ sudo ai-approvals reset                    # ta bort alla stående val
   - pratbubbla: redo
   - snurrande pilar: agenten arbetar
   - frågetecken: agenten väntar på ditt godkännande
+  - varningstriangel: redo, men [hälsokollen](#hälsokollen) har hittat något
   - utloggad användare: ingen kontakt med `goose serve`
+- **Hälsokollen:** överst i popupen visas upp till tre problem och varningar från [hälsokollen](#hälsokollen). *Ask* bredvid ett fynd skickar frågan om det till agenten. Appleten läser rapporten en gång i minuten.
 - **Popupen** visar samtalet: dina frågor, agentens svar medan det skrivs och verktygsanropen. Ett misslyckat anrop får en varningsikon.
 - **Fältet längst ned** skickar en fråga med Enter eller *Send*. Medan agenten svarar blir knappen *Stop*, som avbryter svaret.
 - **Ny konversation** (ikonen uppe till höger) stänger sessionen och öppnar en ny.
@@ -121,6 +124,40 @@ sudo ai-approvals reset                    # ta bort alla stående val
   - `cosmic-applet-ai --check "fråga"` skriver också ut svaret. Godkännanden nekas alltid i det läget.
   - Loggning: `RUST_LOG=debug`.
 - Appleten är en separat ACP-klient. Den ser bara sina egna sessioner, inte samtal i `ai`.
+
+## Hälsokollen
+
+Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efter start, letar `ai-health.timer` efter sådant som är värt att titta på. Kollen frågar inte modellen. Den läser bara, och kör som användaren `ai` i en sandlåda utan nätverk.
+
+| Kontroll | Fynd | Grad |
+|---|---|---|
+| Trasiga units | En unit i läget failed. En misslyckad paketinstallation från agenten (`ai-lpkg-*`) visas som "Installing … failed" | problem |
+| Disk | Under 10 % ledigt på `/` eller `/boot/efi`. Under 5 % är det ett problem | varning eller problem |
+| Kerneln | Den körande kernelns moduler är borta efter en uppdatering. Det är ett problem. Är en nyare kernel installerad är det en varning: starta om | problem eller varning |
+| Paket | Paket som behöver byggas om, som `lpkg needs-rebuild`. Paket med nyare recept listas bara | varning, info |
+| Snapshots | `require_snapshot = true` men snapshots fungerar inte. Då ändrar varken agenten eller lpkg något | varning |
+| Krascher | Program som har dumpat core det senaste dygnet, ett fynd per program (`coredumpctl`) | varning |
+| Batteri | Det rymmer under 70 % av ursprunglig kapacitet | info |
+| Nya konfigurationer | `install-agent.sh` lämnade `agent.toml.new` eller goose `config.yaml.new` | info |
+
+Rapporten hamnar i `/var/lib/ai-health/report.json`. Allt i den har gått genom maskeringen, och den är läsbar för alla så att din session kan läsa den.
+
+- **Notiser:** `ai-health-notify` är en systemd-enhet för användare och startas i varje grafisk session. Den startar när rapporten ändras och en gång vid inloggning.
+  - Problem och varningar som är nya ger en notis. *Ask the agent* öppnar en terminal med `ai`, som får frågan om fyndet.
+  - Ett fynd notifieras en gång. Försvinner det och kommer tillbaka blir det en ny notis.
+  - Info-fynd ger ingen notis.
+  - Bara användare i `ai-users` får notiser.
+  - Notifieraren väntar upp till två minuter på att notisservern startar.
+- **Appleten** visar samma fynd överst i popupen, och ikonen blir en varningstriangel.
+- **Agenten** kan köra kollen själv med `health_check` i `systemd`-servern. Fråga till exempel `ai är något fel på datorn?`.
+- **Kommandot:**
+  ```bash
+  ai-health                  # den senaste rapporten, med en föreslagen fråga per fynd
+  ai-health check            # kör kollen nu (som du själv, utan att spara)
+  sudo systemctl start ai-health   # kör kollen nu och spara rapporten
+  journalctl -u ai-health          # om en kontroll misslyckas syns det här och i rapporten
+  ```
+- Notiserna stängs av per användare med `systemctl --user disable ai-health-notify.path ai-health-notify.service`, och helt med `sudo systemctl disable --now ai-health.timer`.
 
 ## Leverantörer
 
@@ -188,6 +225,7 @@ Riskklasser:
 | `unit_status` | Egenskaper, exitstatus, beroenden och senaste loggrader |
 | `journal` | Filtrera på unit, prioritet, tid (`-2h`, `today`), boot (0, -1), regex, eller bara kernelmeddelanden |
 | `boot_performance` | Hur lång tid boot tog, och de långsammaste units |
+| `health_check` | Kör [hälsokollen](#hälsokollen) nu och ger fynden med allvarlighetsgrad och en föreslagen fråga |
 
 Den kan testas fristående, till exempel med `npx @modelcontextprotocol/inspector /opt/ai/venv/bin/ai-mcp-systemd`.
 
@@ -458,3 +496,5 @@ Provkört 2026-12-10 i en container. Där kördes goose 1.62.0 (`portable-defaul
 - Samma sak på LFS, med LFS egen systemd och en rustc byggd enligt BLFS.
 - Att hemligheterna binds till TPM när systemd är byggt med tpm2-tss (`systemd-creds has-tpm2`).
 - `ai-changes@.service` med sandlådan: att den kan skriva i `/etc`, ta snapshots och starta `systemd-run` för paketinstallationer.
+- `ai-health.service` med sandlådan: att `systemctl` och `coredumpctl` fungerar utan nätverk.
+- Att COSMIC-sessionen startar `graphical-session.target`, så att `ai-health-notify` startar. Om `WAYLAND_DISPLAY` saknas i användarens systemd-miljö sätter notifieraren `wayland-0`.

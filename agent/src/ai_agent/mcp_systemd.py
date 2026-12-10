@@ -23,6 +23,7 @@ from typing import Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
+from . import health
 from .mcp_common import READ_ONLY, audit, setup_logging
 from .redact import redact
 
@@ -247,6 +248,17 @@ def system_state() -> dict:
         "hostname": uname.nodename,
         "kernel": uname.release,
     }
+
+
+@server.tool(annotations=READ_ONLY)
+def health_check() -> dict:
+    """Run the health check now: failed units, almost full disks, a restart
+    needed after a kernel update, packages that need a rebuild, snapshots
+    that do not work, programs that crashed in the last day, battery wear.
+    The same checks run every hour and notify the user (ai-health). Each
+    finding has a severity (problem, warning, info) and a suggested question."""
+    _audit("health_check")
+    return health.run_checks()
 
 
 def _setup_logging(syslog_socket: str = "/dev/log") -> None:
