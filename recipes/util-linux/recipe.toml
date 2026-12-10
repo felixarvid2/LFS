@@ -45,3 +45,7 @@ for f in wall write; do
     fi
 done
 '''
+
+[upstream]
+# The download directory has one series (v2.42); the tags have all.
+git = "https://github.com/util-linux/util-linux"

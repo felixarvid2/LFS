@@ -144,6 +144,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Batteri | Det rymmer under 70 % av ursprunglig kapacitet | info |
 | Nya konfigurationer | `install-agent.sh` lämnade `agent.toml.new` eller goose `config.yaml.new` | info |
 | Säkerhet | Installerade paket som LFS och BLFS säkerhetsmeddelanden gäller, ett fynd per paket (se [Säkerhetsmeddelanden](#säkerhetsmeddelanden)) | problem, varning eller info |
+| Uppströms | Recept vars projekt har släppt en nyare version (`ai-upstream.timer`, en gång i veckan) | info |
 | Brandvägg | nftables är installerat men `nftables.service` körs inte. Ett fel i regelfilerna syns som en trasig unit | varning |
 | Säkerhetskopior | Ingen snapshot av `/home` på tre timmar är en varning. Ingen säkerhetskopia ännu, eller en okrypterad disk, är info. En säkerhetskopia äldre än en vecka är en varning, och påminnelsen kommer igen varje vecka | varning eller info |
 | Omstarter | Tjänster som fortfarande kör ersatta filer efter en uppdatering. Ett fynd för tjänsterna, ett för sessionen eller datorn (se [Omstarter efter uppdateringar](#omstarter-efter-uppdateringar)) | varning eller info |

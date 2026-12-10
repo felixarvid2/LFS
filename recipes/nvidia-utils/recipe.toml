@@ -88,3 +88,9 @@ pre_remove = '''
 systemctl --root="$LPKG_ROOT" disable nvidia-suspend.service nvidia-resume.service \
     nvidia-hibernate.service 2>/dev/null || true
 '''
+
+[upstream]
+# One directory per driver version. Beta drivers are listed too: check
+# https://www.nvidia.com/en-us/drivers/unix/ before updating.
+index = "https://download.nvidia.com/XFree86/Linux-x86_64/"
+file = '(\d+\.\d+(?:\.\d+)?)'

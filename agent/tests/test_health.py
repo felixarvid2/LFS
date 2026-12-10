@@ -275,3 +275,24 @@ def test_cli_show_and_check(tmp_path, monkeypatch, capsys):
     assert health.load(path)["findings"] == [W]
     assert health.main(["show", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["findings"] == [W]
+
+
+def test_upstream(tmp_path, monkeypatch):
+    from ai_agent import mcp_packages
+    path = tmp_path / "upstream.json"
+    now = dt.datetime(2026, 12, 11, 8, 0, tzinfo=dt.timezone.utc)
+    assert health.upstream(path, now) == []
+    data = {"checked": "2026-12-10T23:00:00+00:00", "recipes": [
+        {"name": "openssl", "version": "4.1.0", "newest": "4.1.1", "status": "newer"},
+        {"name": "zlib", "version": "1.4", "newest": "1.4", "status": "up to date"},
+        {"name": "pcre2", "version": "10.49", "status": "unknown", "reason": "offline"}]}
+    path.write_text(json.dumps(data))
+    [f] = health.upstream(path, now)
+    assert (f["id"], f["severity"]) == ("upstream:openssl-4.1.1", "info")
+    assert f["title"] == "1 recipe behind upstream" and "openssl 4.1.0 → 4.1.1" in f["detail"]
+    assert health.upstream(path, now + dt.timedelta(days=20)) == []    # too old to say
+
+    monkeypatch.setattr(mcp_packages, "UPSTREAM", path)
+    out = mcp_packages.upstream_versions()
+    assert [r["name"] for r in out["newer"]] == ["openssl"] and out["up_to_date"] == 1
+    assert out["unknown"] == [{"name": "pcre2", "reason": "offline"}]

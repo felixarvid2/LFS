@@ -39,3 +39,9 @@ for dir in "$LPKG_ROOT"/usr/lib/modules/*/extra/nvidia; do
     depmod -b "$LPKG_ROOT" "$(basename "$(dirname "$(dirname "$dir")")")"
 done
 '''
+
+[upstream]
+# One directory per driver version. Beta drivers are listed too: check
+# https://www.nvidia.com/en-us/drivers/unix/ before updating.
+index = "https://download.nvidia.com/XFree86/Linux-x86_64/"
+file = '(\d+\.\d+(?:\.\d+)?)'

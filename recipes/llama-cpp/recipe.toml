@@ -43,3 +43,7 @@ DESTDIR="$PKG" cmake --install build
 test -x "$PKG/usr/bin/llama-server"
 test -e "$PKG/usr/lib/libllama.so"
 '''
+
+[upstream]
+# Every build is tagged bNNNNN; the vX.Y tags are a separate scheme.
+tag = '^b(\d+)$'

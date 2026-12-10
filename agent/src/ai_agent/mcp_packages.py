@@ -212,6 +212,35 @@ def available_updates() -> list[dict]:
     return out
 
 
+UPSTREAM = Path(os.environ.get("AI_UPSTREAM", "/var/cache/ai-upstream/upstream.json"))
+
+
+def load_upstream(path: Path | None = None) -> dict | None:
+    """The last `lpkg upstream` run of ai-upstream.timer (weekly)."""
+    try:
+        return json.loads((path or UPSTREAM).read_text())
+    except (OSError, ValueError):
+        return None
+
+
+@server.tool(annotations=READ_ONLY)
+def upstream_versions() -> dict:
+    """Recipes whose upstream project has released a newer version than the
+    recipe builds (checked weekly with `lpkg upstream` against git tags and
+    download pages). Not an installable update: someone has to update the
+    recipe first. Security fixes show up in security_advisories instead."""
+    audit(log, "upstream_versions")
+    data = load_upstream()
+    if data is None:
+        raise ToolError("not checked yet: ai-upstream.timer runs `lpkg upstream` weekly")
+    recipes = data.get("recipes", [])
+    return {"checked": data.get("checked"),
+            "newer": [r for r in recipes if r.get("status") == "newer"],
+            "unknown": [{"name": r["name"], "reason": r.get("reason")}
+                        for r in recipes if r.get("status") == "unknown"],
+            "up_to_date": len([r for r in recipes if r.get("status") == "up to date"])}
+
+
 @server.tool(annotations=READ_ONLY)
 def security_advisories(advisory_id: str | None = None) -> dict:
     """LFS/BLFS security advisories that concern installed packages. An LFS

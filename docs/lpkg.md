@@ -24,6 +24,7 @@ lpkg list | info <namn> | files <namn> | owner <sökväg>
 lpkg needs-rebuild             # t.ex. nvidia-open efter en ny kernel
 lpkg upgrade [namn …]          # alla installerade paket med nyare recept, se nedan
 lpkg upgrade --dry-run         # visa bara vad som skulle göras
+lpkg upstream [namn …]         # recepten mot de senaste uppströmsversionerna, se nedan
 lpkg --json list               # maskinläsbart, för skript
 lpkg install --no-snapshot …   # utan snapshot först, se nedan
 ```
@@ -59,6 +60,47 @@ upgraded 11 packages
 sshd.service: sshd uses /usr/lib/libcrypto.so.4
     → sudo systemctl restart sshd.service
 ```
+
+### Uppströmsversioner
+
+`lpkg upstream` jämför varje recept med de senaste versionerna uppströms. Förhandsversioner (rc, beta, alpha, dev) räknas inte. Var lpkg tittar avgörs av receptets första källa:
+
+| Källa | Hur |
+|---|---|
+| git-källa, eller en tarboll från GitHub, GitLab eller sourcehut | förrådets taggar (`git ls-remote --tags`). `v1.2.3`, `openssl-4.1.1`, `epoch-1.12.0` och `R_2_11_0` läses som versioner |
+| `static.crates.io` | crates.io:s lista över versioner |
+| annan tarboll | katalogen den ligger i, till exempel `https://zlib.net/fossils/`, och filerna `namn-1.2.3.tar.*` där |
+
+Räcker inte det skriver receptet var lpkg ska titta:
+
+```toml
+[upstream]
+git = "https://github.com/util-linux/util-linux"   # i stället för nedladdningskatalogen
+tag = '^b(\d+)$'                                    # llama.cpp: taggarna b13151 …
+ignore = '^1\.\d*[13579]\.'                        # d-bus: udda mindre versioner är utvecklingsversioner
+index = "https://download.nvidia.com/XFree86/Linux-x86_64/"
+file = '(\d+\.\d+(?:\.\d+)?)'                     # namnen i index, med versionen som grupp
+```
+
+Så här såg det ut i containern 2026-12-10:
+
+```
+$ lpkg upstream
+d-bus                        1.16.4         1.16.6         newer
+goose                        1.62.0         1.63.0         newer  (in its series: 1.62.0)
+kladd                        2.21.0         2.21.1         newer
+libffi                       3.8.2          3.8.3          newer
+llama-cpp                    b13151         13156          newer
+nvidia-open                  620.73.04      620.85.02      newer  (in its series: 620.73.04)
+nvidia-utils                 620.73.04      620.85.02      newer  (in its series: 620.73.04)
+openssl                      4.1.0          4.1.1          newer
+vim                          9.2.1434       9.2.1514       newer
+9 of 58 recipes have a newer upstream release
+```
+
+*In its series* är den senaste versionen med samma två första siffror, till exempel en ny 7.3.x-kernel. Uppströms nvidia-katalog listar också betaversioner: kontrollera på <https://www.nvidia.com/en-us/drivers/unix/> innan du byter. `--all` visar också recepten som är aktuella, och `--json` ger allt maskinläsbart. Recept som byggs ur repot självt (`cosmic-applet-ai`) får läget `local`.
+
+`ai-upstream.timer` kör kontrollen en gång i veckan som användaren `ai`. Hälsokollen visar resultatet som info, och agenten läser det med `upstream_versions`. En nyare version uppströms går inte att installera förrän receptet uppdaterats: `git pull` i `/usr/src/ai-native-lfs`, eller ändra receptet själv (version, `sha256` eller `commit`), och sedan `sudo lpkg upgrade`.
 
 ### Snapshot före ändringar
 

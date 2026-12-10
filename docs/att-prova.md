@@ -266,6 +266,16 @@ bash tools/provning/prova-brandvagg.sh
 - [ ] Alla rader säger `OK` (i containern 2026-12-10 med nft 1.0.9: alla utom ping, som saknades där)
 - [ ] Efteråt: `ip netns list` är tom
 
+### A15. Recepten mot uppströms
+
+Kör var som helst, utan sudo. Det hämtar bara taggar och kataloglistor.
+
+```bash
+python3 lpkg/lpkg.py --recipes recipes upstream --all
+```
+
+- [ ] Inga `unknown` (i containern 2026-12-10: inga, nio recept var efter uppströms)
+
 ### B1. Start och filsystem
 
 - [ ] GRUB startar från btrfs-subvolymen `@`
@@ -320,6 +330,7 @@ bash tools/provning/prova-brandvagg.sh
   - [ ] logga in i greetd och med `su -` efter shadow-uppdateringen. Byt lösenord med `passwd`
   - [ ] efter en omstart och `sudo systemctl start ai-advisories`: inga fynd kvar utom Python och glibc
   - [ ] be agenten om en uppdatering via *Ask the agent* på ett fynd: `install_package` frågar dig och bygger i `ai-lpkg-*.service`
+- [ ] Uppströmsversioner: `sudo systemctl start ai-upstream` hämtar i sandlådan som `ai`, och `ai-health` visar info-fyndet "… recipes behind upstream". Fråga agenten "vilka recept ligger efter?": den använder `upstream_versions`
 - [ ] Brandväggen:
   - [ ] `lpkg install nftables` bygger libmnl, libnftnl och nftables. `sudo systemctl start nftables`, och `sudo nft list ruleset` visar reglerna
   - [ ] efter en omstart är den igång före nätverket: `systemctl status nftables`, och `journalctl -b -u nftables -u NetworkManager` visar ordningen

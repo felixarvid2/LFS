@@ -882,6 +882,162 @@ def restart_advice(root: Path, quiet: bool = False) -> None:
 
 
 # --------------------------------------------------------------------------
+# Upstream versions
+# --------------------------------------------------------------------------
+
+# A tag or file name is a release when the version is only numbers: no rc,
+# beta, alpha or dev. "R_2_11_0" is 2.11.0, "openssl-4.1.1" is 4.1.1.
+TAG_RE = r"^(?:[A-Za-z][A-Za-z0-9]*[_-])?v?(\d+(?:[._]\d+)*)$"
+PRERELEASE_RE = re.compile(r"(?i)(rc|alpha|beta|pre|dev|test)")
+UPSTREAM_TIMEOUT = 30
+UPSTREAM_MAX_INDEX = 4_000_000
+FORGES = (r"^(https://github\.com/[^/]+/[^/]+?)(?:\.git)?(?:/|$)",
+          r"^(https://gitlab\.[^/]+/(?:[^/-][^/]*/)+?[^/-][^/]*?)(?:\.git)?/-/",
+          r"^(https://git\.sr\.ht/~[^/]+/[^/]+)")
+
+
+def _upstream_spec(recipe: Recipe) -> dict:
+    """Where to look: the recipe's [upstream] table, or derived from its
+    first source. Keys: git (a repository whose tags are versions), index (a
+    web page listing files or directories), crate, tag (regex with one group),
+    ignore (regex for versions to skip)."""
+    data = tomllib.loads((recipe.path / "recipe.toml").read_text())
+    spec = dict(data.get("upstream", {}))
+    raw = (data.get("source") or [{}])[0]
+    url = raw.get("git") or raw.get("url", "")
+    stem = url.rsplit("/", 1)[-1].split("{version}")[0] if "{version}" in url else ""
+    if stem and "{version}" not in url.rsplit("/", 1)[0]:
+        # name-1.2.3.tar.xz in a directory listing
+        spec.setdefault("file", re.escape(stem) + r"(\d+(?:\.\d+)*)\.(?:tar(?:\.\w+)?|tgz|zip)")
+    if spec.get("git") or spec.get("index") or spec.get("crate"):
+        return spec
+    if not url:
+        return {}
+    if raw.get("commit"):
+        spec["git"] = url
+        return spec
+    m = re.match(r"^https://static\.crates\.io/crates/([^/]+)/", url)
+    if m:
+        spec["crate"] = m.group(1)
+        return spec
+    for pattern in FORGES:
+        m = re.match(pattern, url)
+        if m:
+            spec["git"] = m.group(1)
+            return spec
+    if "file" in spec:
+        spec["index"] = url.rsplit("/", 1)[0] + "/"
+        return spec
+    return {}
+
+
+def _git_tags(url: str) -> list[str]:
+    env = os.environ | {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    proc = subprocess.run(["git", "ls-remote", "--tags", "--refs", url], capture_output=True,
+                          text=True, timeout=UPSTREAM_TIMEOUT, env=env)
+    if proc.returncode != 0:
+        raise LpkgError(f"git ls-remote {url}: {proc.stderr.strip()[:200]}")
+    return [line.split("refs/tags/", 1)[1] for line in proc.stdout.splitlines()
+            if "refs/tags/" in line]
+
+
+def _fetch_text(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": f"lpkg/{VERSION}"})
+    try:
+        with urllib.request.urlopen(req, timeout=UPSTREAM_TIMEOUT) as resp:
+            return resp.read(UPSTREAM_MAX_INDEX).decode("utf-8", "replace")
+    except (urllib.error.URLError, OSError) as exc:
+        raise LpkgError(f"{url}: {getattr(exc, 'reason', exc)}") from None
+
+
+def upstream_versions(spec: dict) -> list[str]:
+    """Every release version upstream offers, by the spec."""
+    if spec.get("crate"):
+        data = json.loads(_fetch_text(f"https://crates.io/api/v1/crates/{spec['crate']}/versions"))
+        found = [v["num"] for v in data.get("versions", []) if not v.get("yanked")]
+        pattern = re.compile(r"^(\d+(?:\.\d+)*)$")
+    elif spec.get("git"):
+        found = _git_tags(spec["git"])
+        pattern = re.compile(spec.get("tag", TAG_RE))
+    elif spec.get("index"):
+        found = re.findall(r"""href=["']([^"']+)["']""", _fetch_text(spec["index"]))
+        found = [urllib.parse.unquote(h.rstrip("/").rsplit("/", 1)[-1]) for h in found]
+        pattern = re.compile("^" + spec.get("file", r"(\d+(?:\.\d+)*)") + "$")
+    else:
+        return []
+    ignore = re.compile(spec["ignore"]) if spec.get("ignore") else None
+    versions = set()
+    for item in found:
+        m = pattern.match(item)
+        if not m or PRERELEASE_RE.search(item.replace(m.group(1), "")):
+            continue
+        version = m.group(1).replace("_", ".")
+        if ignore and ignore.search(version):
+            continue
+        versions.add(version)
+    return sorted(versions, key=version_key)
+
+
+def _series(version: str) -> tuple[int, ...] | None:
+    """7.3 for 7.3.8, 1 for 1.4; none for a single number (llama.cpp's b13151)."""
+    key = version_key(version)
+    return key[:2] if len(key) > 2 else key[:1] if len(key) == 2 else None
+
+
+def check_upstream(recipe: Recipe) -> dict:
+    """The recipe's version against the newest upstream release, and the
+    newest in the same series (7.3.x for the kernel 7.3.8)."""
+    out = {"name": recipe.name, "version": recipe.version}
+    spec = _upstream_spec(recipe)
+    if not spec:
+        return out | {"status": "local"}    # built from this repository (cosmic-applet-ai)
+    out["where"] = spec.get("git") or spec.get("index") or f"crates.io: {spec.get('crate')}"
+    try:
+        versions = upstream_versions(spec)
+    except (LpkgError, subprocess.TimeoutExpired, ValueError) as exc:
+        return out | {"status": "unknown", "reason": str(exc)[:300]}
+    # Dates (20000512, an old tag) and version numbers are not comparable.
+    dated = len(str((version_key(recipe.version) or (0,))[0])) >= 6
+    versions = [v for v in versions if (len(str(version_key(v)[0])) >= 6) == dated]
+    if not versions:
+        return out | {"status": "unknown", "reason": "no release versions found upstream"}
+    newest = versions[-1]
+    series = _series(recipe.version)
+    same = [v for v in versions if series and _series(v) == series]
+    out |= {"newest": newest, "newest_in_series": same[-1] if same else None}
+    mine = version_key(recipe.version)
+    if version_key(newest) > mine:
+        out["status"] = "newer"
+    elif version_key(newest) < mine:
+        out["status"] = "ahead"     # e.g. a commit between releases
+    else:
+        out["status"] = "up to date"
+    return out
+
+
+def upstream(ctx: Context, names: list[str] | None = None, jobs: int = 8) -> list[dict]:
+    from concurrent.futures import ThreadPoolExecutor
+    if names:
+        recipes = [load_recipe(n, ctx.recipes) for n in names]
+    else:
+        recipes = [load_recipe(str(d), ctx.recipes) for d in sorted(ctx.recipes.iterdir())
+                   if (d / "recipe.toml").is_file()]
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        results = list(pool.map(check_upstream, recipes))
+    report = {"checked": now(), "recipes": results}
+    try:
+        ctx.cache.mkdir(parents=True, exist_ok=True)
+        if not names:
+            tmp = ctx.cache / ".upstream.json.tmp"
+            tmp.write_text(json.dumps(report, indent=1))
+            tmp.chmod(0o644)
+            tmp.replace(ctx.cache / "upstream.json")
+    except OSError:
+        pass  # not root: the report is printed, not kept
+    return results
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 
@@ -935,6 +1091,9 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("owner", help="which package owns a file")
     s.add_argument("path")
     sub.add_parser("needs-rebuild", help="packages built against an older dependency (e.g. kernel modules)")
+    s = sub.add_parser("upstream", help="compare the recipes with the newest upstream releases")
+    s.add_argument("names", nargs="*", help="only these recipes (default: all)")
+    s.add_argument("--all", action="store_true", help="also list the ones that are up to date")
     s = sub.add_parser("upgrade", help="rebuild installed packages whose recipe has a newer version")
     s.add_argument("names", nargs="*", help="only these packages (default: all)")
     s.add_argument("-n", "--dry-run", action="store_true", help="only show what would be done")
@@ -1004,6 +1163,21 @@ def main(argv: list[str] | None = None) -> int:
             _print(items, args.json, "\n".join(
                 f"{i['package']}: built against {i['dependency']} {i['built_against']}, "
                 f"installed {i['installed']}" for i in items) or "nothing to rebuild")
+        elif args.cmd == "upstream":
+            results = upstream(ctx, args.names)
+            shown = [r for r in results
+                     if args.all or args.names or r["status"] not in ("up to date", "local")]
+            lines = []
+            for r in shown:
+                extra = ""
+                if r.get("newest_in_series") and r["newest_in_series"] != r.get("newest"):
+                    extra = f"  (in its series: {r['newest_in_series']})"
+                lines.append(f"{r['name']:<28} {r['version']:<14} "
+                             f"{r.get('newest') or '?':<14} {r['status']}{extra}"
+                             + (f": {r['reason']}" if r.get("reason") else ""))
+            newer = sum(r["status"] == "newer" for r in results)
+            _print(shown, args.json, "\n".join(lines + [f"{newer} of {len(results)} recipes "
+                                                         "have a newer upstream release"]))
         elif args.cmd == "upgrade":
             plan = upgrade_plan(ctx, args.names)
             shown = [{k: v for k, v in i.items() if k != "recipe"} for i in plan]

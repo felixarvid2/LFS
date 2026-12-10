@@ -421,3 +421,89 @@ def test_upgrade_named_packages_and_errors(env, capsys):
     assert "gawk: no recipe" in capsys.readouterr().err
     assert lpkg.main(args + ["upgrade", "expat"]) == 1
     assert "upgrade stopped at expat: build of expat-2.11.0 failed" in capsys.readouterr().err
+
+
+def upstream_recipe(tmp, name, version, source, extra=""):
+    d = tmp / "recipes" / name
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "recipe.toml").write_text(
+        f'[package]\nname = "{name}"\nversion = "{version}"\n\n{source}\n{extra}\n'
+        "[build]\nscript = 'true'\n")
+    return lpkg.load_recipe(name, tmp / "recipes")
+
+
+def test_upstream_from_git_tags(tmp_path, monkeypatch):
+    tags = {"https://github.com/openssl/openssl": [
+                "openssl-4.0.1", "openssl-4.1.0", "openssl-4.1.1", "openssl-4.2.0-beta1",
+                "OpenSSL_1_1_1w", "rsaref"],
+            "https://github.com/libexpat/libexpat": ["R_2_10_0", "R_2_11_0", "20000512"],
+            "https://github.com/pop-os/cosmic-comp": ["epoch-1.11.0", "epoch-1.12.0"],
+            "https://github.com/ggml-org/llama.cpp": ["b13151", "b13156", "v1.1.1"]}
+    monkeypatch.setattr(lpkg, "_git_tags", lambda url: tags[url])
+    gh = 'url = "https://github.com/openssl/openssl/releases/download/openssl-{version}/x.tar.gz"'
+    r = lpkg.check_upstream(upstream_recipe(tmp_path, "openssl", "4.1.0",
+                                            f"[[source]]\n{gh}\nsha256 = \"0\""))
+    assert (r["status"], r["newest"], r["newest_in_series"]) == ("newer", "4.1.1", "4.1.1")
+    assert r["where"] == "https://github.com/openssl/openssl"
+
+    ex = 'url = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-{version}.tar.xz"'
+    r = lpkg.check_upstream(upstream_recipe(tmp_path, "expat", "2.11.0",
+                                            f"[[source]]\n{ex}\nsha256 = \"0\""))
+    assert (r["status"], r["newest"]) == ("up to date", "2.11.0")   # not the 2000 date tag
+
+    git = '[[source]]\ngit = "https://github.com/pop-os/cosmic-comp"\ncommit = "' + "a" * 40 + '"'
+    r = lpkg.check_upstream(upstream_recipe(tmp_path, "cosmic-comp", "1.12.0", git))
+    assert r["status"] == "up to date"
+
+    llama = '[[source]]\ngit = "https://github.com/ggml-org/llama.cpp"\ncommit = "' + "b" * 40 + '"'
+    r = lpkg.check_upstream(upstream_recipe(tmp_path, "llama-cpp", "b13151", llama,
+                                            "[upstream]\ntag = '^b(\\d+)$'\n"))
+    assert (r["status"], r["newest"], r["newest_in_series"]) == ("newer", "13156", None)
+
+    r = lpkg.check_upstream(upstream_recipe(tmp_path, "applet", "0.1.0", ""))
+    assert r["status"] == "local"
+
+
+def test_upstream_from_an_index_and_crates(tmp_path, monkeypatch):
+    pages = {
+        "https://dbus.freedesktop.org/releases/dbus/":
+            '<a href="dbus-1.16.4.tar.xz">x</a> <a href="dbus-1.16.4.tar.xz.asc">x</a>'
+            '<a href="dbus-1.16.6.tar.xz">x</a> <a href="dbus-1.17.2.tar.xz">x</a>'
+            "<a href='dbus-1.16.8rc1.tar.xz'>x</a>",
+        "https://crates.io/api/v1/crates/just/versions":
+            json.dumps({"versions": [{"num": "1.60.0", "yanked": True},
+                                     {"num": "1.59.0", "yanked": False},
+                                     {"num": "1.60.0-rc1", "yanked": False}]}),
+    }
+    monkeypatch.setattr(lpkg, "_fetch_text", lambda url: pages[url])
+    src = '[[source]]\nurl = "https://dbus.freedesktop.org/releases/dbus/dbus-{version}.tar.xz"\nsha256 = "0"'
+    r = lpkg.check_upstream(upstream_recipe(tmp_path, "d-bus", "1.16.4", src,
+                                            "[upstream]\nignore = '^1\\.\\d*[13579]\\.'\n"))
+    assert (r["status"], r["newest"]) == ("newer", "1.16.6")
+    crate = '[[source]]\nurl = "https://static.crates.io/crates/just/just-{version}.crate"\nsha256 = "0"'
+    r = lpkg.check_upstream(upstream_recipe(tmp_path, "just", "1.59.0", crate))
+    assert (r["status"], r["newest"]) == ("up to date", "1.59.0")
+
+    def offline(url):
+        raise lpkg.LpkgError(f"{url}: Name or service not known")
+    monkeypatch.setattr(lpkg, "_fetch_text", offline)
+    r = lpkg.check_upstream(upstream_recipe(tmp_path, "d-bus", "1.16.4", src))
+    assert r["status"] == "unknown" and "not known" in r["reason"]
+
+
+def test_upstream_cli_and_cache(env, monkeypatch, capsys):
+    tmp, root, args = env
+    upstream_recipe(tmp, "a", "1.0", '[[source]]\ngit = "https://example.org/a"\ncommit = "'
+                    + "c" * 40 + '"')
+    upstream_recipe(tmp, "b", "2.0", '[[source]]\ngit = "https://example.org/b"\ncommit = "'
+                    + "d" * 40 + '"')
+    monkeypatch.setattr(lpkg, "_git_tags", lambda url: {"https://example.org/a": ["v1.0", "v1.1"],
+                                                        "https://example.org/b": ["v2.0"]}[url])
+    assert lpkg.main(args + ["upstream"]) == 0
+    out = capsys.readouterr().out
+    assert "a" in out and "1.1" in out and "b  " not in out
+    assert "1 of 2 recipes have a newer upstream release" in out
+    cache = json.loads((tmp / "cache/upstream.json").read_text())
+    assert [r["status"] for r in cache["recipes"]] == ["newer", "up to date"]
+    assert lpkg.main(args + ["--json", "upstream", "--all"]) == 0
+    assert len(json.loads(capsys.readouterr().out)) == 2

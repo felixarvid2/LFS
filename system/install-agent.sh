@@ -105,6 +105,10 @@ ln -sf "$venv/bin/ai-advisories" /usr/bin/ai-advisories
 install -Dm644 "$sys/systemd/ai-advisories.service" /usr/lib/systemd/system/ai-advisories.service
 install -Dm644 "$sys/systemd/ai-advisories.timer" /usr/lib/systemd/system/ai-advisories.timer
 
+echo "==> upstream versions: lpkg upstream, weekly (ai-upstream.timer)"
+install -Dm644 "$sys/systemd/ai-upstream.service" /usr/lib/systemd/system/ai-upstream.service
+install -Dm644 "$sys/systemd/ai-upstream.timer" /usr/lib/systemd/system/ai-upstream.timer
+
 echo "==> home snapshots and backups: ai-backup, hourly /home snapshots, disk labelled ai-backup"
 ln -sf "$venv/bin/ai-backup" /usr/bin/ai-backup
 install -d -m755 /var/lib/ai-backup
@@ -124,7 +128,7 @@ echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload
 systemctl enable --now ai-snapshot.socket ai-changes.socket ai-health.timer \
-    ai-advisories.timer ai-home-snapshot.timer ai-backup.timer
+    ai-advisories.timer ai-home-snapshot.timer ai-backup.timer ai-upstream.timer
 
 command -v goose >/dev/null || echo "WARNING: goose is not installed yet (lpkg install goose)"
 

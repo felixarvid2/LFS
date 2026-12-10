@@ -18,3 +18,7 @@ script = '''
 make
 make DESTDIR="$PKG" install
 '''
+
+[upstream]
+# The source comes from a random GNU mirror; the list from the main site.
+index = "https://ftp.gnu.org/gnu/patch/"

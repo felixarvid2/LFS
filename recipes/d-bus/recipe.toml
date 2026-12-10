@@ -34,3 +34,7 @@ post_install = '''
 chown root:messagebus "$LPKG_ROOT/usr/libexec/dbus-daemon-launch-helper"
 chmod 4750 "$LPKG_ROOT/usr/libexec/dbus-daemon-launch-helper"
 '''
+
+[upstream]
+# Odd minor versions (1.17.x) are development releases.
+ignore = '^1\.\d*[13579]\.'

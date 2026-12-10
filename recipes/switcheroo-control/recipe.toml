@@ -33,3 +33,6 @@ systemctl --root="$LPKG_ROOT" enable switcheroo-control.service || true
 pre_remove = '''
 systemctl --root="$LPKG_ROOT" disable switcheroo-control.service || true
 '''
+
+[upstream]
+git = "https://gitlab.freedesktop.org/hadess/switcheroo-control"

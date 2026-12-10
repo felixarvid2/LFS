@@ -469,12 +469,37 @@ def firewall(run: Run = run, installed: Callable[[], bool] = _firewall.installed
         "Why is the firewall off, and which ports are reachable from the network now?")]
 
 
+UPSTREAM_STALE = 14       # days: an older check of upstream versions is not shown
+
+
+def upstream(path: Path | None = None, now: _dt.datetime | None = None) -> list[dict]:
+    """Recipes with a newer upstream release (ai-upstream.timer, weekly). Only
+    info: the recipe has to be updated before there is anything to install."""
+    from .mcp_packages import load_upstream
+    data = load_upstream(path)
+    if not data:
+        return []
+    age = backup.age_days(data.get("checked"), now)
+    if age is None or age > UPSTREAM_STALE:
+        return []
+    newer = [r for r in data.get("recipes", []) if r.get("status") == "newer"]
+    if not newer:
+        return []
+    names = ", ".join(f"{r['name']} {r['version']} → {r['newest']}" for r in newer)
+    return [finding(
+        "upstream:" + ",".join(sorted(f"{r['name']}-{r['newest']}" for r in newer)), "info",
+        f"{len(newer)} recipe{'s' if len(newer) > 1 else ''} behind upstream",
+        f"{names}. Update the recipes (git pull in /usr/src/ai-native-lfs, or edit them), "
+        "then sudo lpkg upgrade.",
+        "Which recipes are behind upstream, and are any of the new versions important?")]
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
     "battery": battery, "new_configs": new_configs, "local_model": local_model,
     "security": security, "restarts": restarts, "backups": backups,
-    "firewall": firewall,
+    "firewall": firewall, "upstream": upstream,
 }
 
 
