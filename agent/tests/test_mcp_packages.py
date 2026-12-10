@@ -72,7 +72,7 @@ def test_tools_are_registered_read_only():
     tools = asyncio.run(mp.server.list_tools())
     assert {t.name for t in tools} == {
         "list_packages", "package_info", "package_files", "file_owner",
-        "verify_package", "needs_rebuild", "available_updates"}
+        "verify_package", "needs_rebuild", "available_updates", "security_advisories"}
     assert all(t.annotations.read_only_hint for t in tools)
 
 

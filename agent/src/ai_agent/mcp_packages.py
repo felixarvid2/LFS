@@ -23,6 +23,7 @@ from pathlib import Path
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
+from . import advisories
 from .config import ConfigError, load_config
 from .mcp_common import READ_ONLY, audit, setup_logging
 
@@ -41,7 +42,8 @@ server = MCPServer(
         "a file, files changed since installation, packages that need a rebuild "
         "(e.g. kernel modules after a kernel update) and newer recipes. Packages "
         "built by hand from the LFS/BLFS books are listed as 'adopted' and have "
-        "no file list. It cannot install or remove anything."),
+        "no file list. Security advisories from LFS and BLFS are matched against "
+        "the installed versions. It cannot install or remove anything."),
 )
 
 
@@ -204,6 +206,29 @@ def available_updates() -> list[dict]:
         if version != r["version"]:
             out.append({"package": r["name"], "installed": r["version"], "recipe": version})
     return out
+
+
+@server.tool(annotations=READ_ONLY)
+def security_advisories(advisory_id: str | None = None) -> dict:
+    """LFS/BLFS security advisories that concern installed packages. An LFS
+    system gets no security updates from a distribution: the LFS and BLFS
+    editors publish advisories instead, fetched once a day from
+    linuxfromscratch.org (ai-advisories.timer). Each match is 'affected'
+    (installed older than the fixing version) or 'check' (the fix is a patch
+    or a setting: read the advisory). Give advisory_id (e.g. sa-13.1-046) for
+    its whole text, with the CVEs. To fix: a newer recipe (lpkg), or for
+    adopted packages a rebuild by the instructions in the current LFS/BLFS
+    book."""
+    audit(log, "security_advisories", advisory_id=advisory_id)
+    if advisory_id:
+        found = advisories.advisory(advisory_id)
+        if found is None:
+            raise ToolError(f"no advisory {advisory_id} among the fetched ones")
+        return found
+    try:
+        return advisories.matches()
+    except sqlite3.Error as exc:
+        raise ToolError(f"cannot read the lpkg database: {exc}") from exc
 
 
 def main() -> None:

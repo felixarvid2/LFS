@@ -306,10 +306,64 @@ def local_model(flag: Path | None = None) -> list[dict]:
         "Is the network back, so that I can switch you back from the local model?")]
 
 
+ADVISORY_RANK = ("Critical", "High", "Medium", "Low")
+ADVISORIES_STALE = 3      # days without fetched advisories before saying so
+
+
+def security(store: Path | None = None, db: Path | None = None,
+             now: _dt.datetime | None = None) -> list[dict]:
+    """LFS/BLFS security advisories for installed packages (fetched daily by
+    ai-advisories.timer), one finding per package. A new advisory changes the
+    id, so it is notified again."""
+    from . import advisories
+    data = advisories.load(store)
+    if data is None:
+        if not (store or advisories.store_path()).parent.is_dir():
+            return []  # ai-advisories is not installed
+        return [finding(
+            "advisories:never", "info", "No security advisories fetched yet",
+            "ai-advisories.timer fetches the LFS/BLFS advisories once a day.",
+            "Security advisories have not been fetched. Can you see why "
+            "ai-advisories.service fails?")]
+    out = []
+    age = advisories.age_days(data, now)
+    if age is not None and age > ADVISORIES_STALE:
+        out.append(finding(
+            "advisories:stale", "warning",
+            f"Security advisories not updated for {int(age)} days",
+            "ai-advisories.service fetches them from linuxfromscratch.org once a day.",
+            "The security advisories have not been updated for days. Why does "
+            "ai-advisories.service fail?"))
+    by_package: dict[str, list[dict]] = {}
+    for m in advisories.match(data.get("advisories", []), advisories.installed_packages(db)):
+        by_package.setdefault(m["package"], []).append(m)
+    for package, ms in sorted(by_package.items()):
+        worst = min(ADVISORY_RANK.index(m["severity"]) for m in ms)
+        affected = [m for m in ms if m["status"] == "affected"]
+        fixed = sorted({v for m in affected for v in m["fixed"]}, key=advisories.version_key)
+        ids = ", ".join(f"{m['id']} ({m['severity']})" for m in ms)
+        if affected:
+            severity = "problem" if worst <= 1 else "warning"
+            title = (f"{package} {ms[0]['installed']}: {len(ms)} security "
+                     f"advisor{'y' if len(ms) == 1 else 'ies'}, worst {ADVISORY_RANK[worst]}")
+            detail = f"{ids}. Fixed in {package} {fixed[-1]}." if fixed else ids
+        else:
+            severity = "warning" if worst <= 1 else "info"
+            title = f"{package} {ms[0]['installed']}: read the security advisory"
+            detail = f"{ids}. The fix is a patch or a setting, not a newer version."
+        out.append(finding(
+            f"advisory:{package}:" + ",".join(sorted(m["id"] for m in ms)), severity,
+            title, detail,
+            f"LFS security advisories {', '.join(m['id'] for m in ms)} concern {package} "
+            f"{ms[0]['installed']}. Am I affected, and how do I update it?"))
+    return out
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
     "battery": battery, "new_configs": new_configs, "local_model": local_model,
+    "security": security,
 }
 
 

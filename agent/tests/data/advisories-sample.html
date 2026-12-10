@@ -1,0 +1,340 @@
+<!-- Rows from https://www.linuxfromscratch.org/advisories/index.php (stype=all),
+     fetched 2026-12-10, for the tests of ai_agent.advisories. -->
+<html><body><div class='main'><div><table style='margin-left: auto;'>
+<tr><th style='text-align:left;'>ID</th>
+<th style='text-align:left;'>Package</th>
+<th style='text-align:left;'>DateID</th>
+<th style='text-align:left;'>Severity</th>
+<tr><td>sa-13.1-161</td> 
+           <td>node</td> 
+           <td>2026-12-10</td> 
+           <td>High</td></tr>
+<tr><td colspan='4'><p>Node.js 26.15.0 is a security release which fixes 17 vulnerabilities,
+four of which are rated High by upstream. Several of these allow a
+remote attacker to cause a denial of service against HTTP/2 servers: a
+server using respondWithFD() could crash if a stream was reset during a
+file read
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-143941">CVE-2026-143941</a>),
+peers could keep sessions and sockets open indefinitely to exhaust
+memory or file descriptors
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-143884">CVE-2026-143884</a>),
+and small DATA frames on unread streams could bypass the maxSessionMemory
+limit
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-143936">CVE-2026-143936</a>).
+A further set of vulnerabilities affects TLS authentication in specific
+configurations: TLS 1.2 renegotiation could switch to an untrusted
+certificate while the socket was still reported as authorized
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-143942">CVE-2026-143942</a>),
+SNI contexts with an empty CA list or only a CRL could accept untrusted
+or revoked client certificates
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-143938">CVE-2026-143938</a>,
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-143940">CVE-2026-143940</a>),
+TLS sessions could be resumed across tenants, PSK policies, or
+connections that had failed hostname or pinning checks
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-143947">CVE-2026-143947</a>,
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-143937">CVE-2026-143937</a>,
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-144276">CVE-2026-144276</a>,
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-144277">CVE-2026-144277</a>),
+bracketed IPv6 addresses were treated as DNS names during certificate
+verification
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-143943">CVE-2026-143943</a>),
+and destroying a socket in a secureConnection listener did not block
+requests that arrived with the end of the handshake
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-144283">CVE-2026-144283</a>).</p>
+
+<p>Other fixes address an event loop hang when loading PEM keys with
+encryption headers
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-143948">CVE-2026-143948</a>),
+a connection blocklist being dropped when a server is transferred to a
+worker thread
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-143949">CVE-2026-143949</a>),
+proxy credentials appearing in error messages
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-144275">CVE-2026-144275</a>),
+and two bypasses of the Permission Model
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-143946">CVE-2026-143946</a>,
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-123873">CVE-2026-123873</a>).
+This release also updates the bundled copies of llhttp, undici, and zstd.
+Update to Node.js-26.15.0 or later.</p></td></tr>
+<tr><td>sa-13.1-128</td> 
+           <td>xorg-libraries</td> 
+           <td>2026-11-21</td> 
+           <td>High</td></tr>
+<tr><td colspan='4'><p>libfontenc 1.1.10 and libXfont2 2.0.10 fix three security
+vulnerabilities in the handling of font files, which are processed by
+the X server. A heap out-of-bounds write in the parsing of font encoding
+(.enc) files in libfontenc could allow a local user who can place font
+files on a font path read by the X server to escalate privileges when the
+X server runs as root
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-109908">CVE-2026-109908</a>).
+In libXfont2, a crafted PCF font could cause an out-of-bounds read that
+may disclose memory from the X server process or crash it
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-109909">CVE-2026-109909</a>),
+and an uninitialized variable in the FreeType backend allowed a local
+client to crash the X server using ordinary bitmap fonts
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-109920">CVE-2026-109920</a>).
+libXfont2 2.0.10 also removes support for the long-deprecated SNF font
+format. Update to libfontenc-1.1.10 and libXfont2-2.0.10 or later.</p></td></tr>
+<tr><td>sa-13.1-102</td> 
+           <td>linux-kernel</td> 
+           <td>2026-11-08</td> 
+           <td>Critical</td></tr>
+<tr><td colspan='4'><p>The Linux kernel contains a use-after-free vulnerability in the IPv4 
+TCP connection setup code. When a connection completes its handshake, 
+tcp_v4_syn_recv_sock() passes the IP options from the pending connection 
+request to the new socket without copying them. If another CPU is 
+sending a SYN-ACK using those options at the same time and the new 
+socket is freed first, the options are used after they have been freed. 
+A similar race exists when pending connection requests are migrated 
+between listening sockets, which requires net.ipv4.tcp_migrate_req=1 or 
+a reuseport eBPF program. This can be triggered remotely against any 
+system with a listening IPv4 TCP socket and may lead to a crash or 
+memory corruption. IPv6 is not affected by the main issue. The kernel 
+CVE team has rated this vulnerability as Critical (CVSS 9.8), although 
+distributions have rated it lower. The bug has existed since Linux 4.4. 
+See 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-98432">CVE-2026-98432</a>.</p> 
+
+<p>The issue is fixed in Linux 5.10.272, 5.15.223, 6.1.190, 6.6.159, 
+6.12.113, 6.18.56, 7.2.10, and 7.3. Update to one of these versions or 
+later in the stable series you are using, and reboot into the new 
+kernel.</p>
+
+</td></tr>
+<tr><td>sa-13.1-101</td> 
+           <td>glibc</td> 
+           <td>2026-11-08</td> 
+           <td>Medium</td></tr>
+<tr><td colspan='4'><p>The glibc-2.44 upstream fixes version 4 patch addresses eight security 
+vulnerabilities and several other memory safety problems. 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-84243">CVE-2026-84243</a> 
+allows path traversal through the LANGUAGE environment variable, which can 
+cause any program using gettext to load a crafted message catalog from an 
+arbitrary location, leading to a crash or undefined behavior. This can be 
+exploited remotely if the SSH server accepts the LANGUAGE variable from 
+clients. 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-18374">CVE-2026-18374</a> 
+is a heap buffer overflow in fopen() when an empty "ccs=" value is given, 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-19499">CVE-2026-19499</a> 
+is memory corruption in strfmon() when right-justifying output, and 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-77117">CVE-2026-77117</a> 
+and 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-80489">CVE-2026-80489</a> 
+cause incorrect conversions in the SHIFT_JISX0213 and EUC_JISX0213 iconv 
+converters when processing crafted input.</p> 
+
+<p><a href="https://www.cve.org/CVERecord?id=CVE-2026-8674">CVE-2026-8674</a> 
+causes any program that performs DNS lookups to abort if a long search 
+domain is set in /etc/resolv.conf or LOCALDOMAIN, 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-89092">CVE-2026-89092</a> 
+is a possible stack overflow in nscd's host and address caches, and 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-97399">CVE-2026-97399</a> 
+is a one-byte overread in strncasecmp() on POWER8 systems. In addition, the 
+dynamic loader no longer opens a different path than the one it validated 
+when expanding $ORIGIN for setuid programs, which could allow a local user 
+to load a malicious library if hard link protection is disabled. An 
+out-of-bounds write in tdelete(), integer overflows with very long paths 
+in the fts functions, data loss in realloc(), and a crash of every 
+dynamically linked program when an old-format ld.so.cache is present were 
+also fixed. Apply the glibc-2.44-upstream_fixes-4.patch patch and rebuild 
+glibc.</p>
+
+</td></tr>
+<tr><td>sa-13.1-072</td> 
+           <td>polkit</td> 
+           <td>2026-10-23</td> 
+           <td>Medium</td></tr>
+<tr><td colspan='4'><p>polkit 128 fixes several security vulnerabilities in the authentication
+helper and the authorization daemon. A local user could cause a denial of
+service by sending an excessively long input to the setuid
+polkit-agent-helper-1 program
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-4897">CVE-2026-4897</a>),
+and the initial fix for that issue introduced a one-byte out-of-bounds read
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-85498">CVE-2026-85498</a>).
+In addition, temporary administrator authorizations cached with
+auth_admin_keep remained valid after the approving administrator was
+removed from the administrator group, allowing a non-administrator to
+continue performing privileged actions for a limited time. This release
+also fixes a use-after-free in the authentication agent's session handling
+and prevents unsanitized values from authorization requests from being
+written to the system log. The severity of these issues is Medium, and all
+users of polkit should update to 128 as soon as possible.</p></td></tr>
+<tr><td>sa-13.1-046</td> 
+           <td>openssl</td> 
+           <td>2026-10-02</td> 
+           <td>High</td></tr>
+<tr><td colspan='4'><p>OpenSSL-4.0.3 fixes 14 security vulnerabilities. The most serious is 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-84782">CVE-2026-84782</a> 
+(High). When a DTLS handshake message is retransmitted after a suspended 
+write, OpenSSL can read past the message buffer. This can disclose heap 
+memory to the peer or crash the process. 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-84783">CVE-2026-84783</a> 
+(Moderate) is a use-after-free in the X.509 extension cache. A remote peer 
+could crash a multi-threaded TLS client, or a multi-threaded server that 
+requests client certificates.</p> 
+
+<p>The remaining issues are rated Low. Five affect the QUIC implementation 
+and allow denial of service through memory or CPU exhaustion, or traffic 
+amplification: 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-35191">CVE-2026-35191</a>, 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-42772">CVE-2026-42772</a>, 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-54873">CVE-2026-54873</a>, 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-75804">CVE-2026-75804</a>, 
+and <a href="https://www.cve.org/CVERecord?id=CVE-2026-84784">CVE-2026-84784</a>. 
+Three are timing side channels that could lead to private key recovery for 
+ECDSA on non-NIST curves and for SM2: 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-54872">CVE-2026-54872</a>, 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-54875">CVE-2026-54875</a> 
+(ARM64 and RISC-V only), and 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-77696">CVE-2026-77696</a>.</p> 
+
+<p><a href="https://www.cve.org/CVERecord?id=CVE-2026-72897">CVE-2026-72897</a> 
+is an out-of-bounds access in TLS servers that call SSL_set_SSL_CTX() during 
+a handshake, as servers selecting a context by server name do. 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-35189">CVE-2026-35189</a> 
+causes excessive memory use when processing a crafted certificate. 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-75806">CVE-2026-75806</a> 
+allows one unauthenticated datagram to terminate a DTLS 1.2 association. 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-75805">CVE-2026-75805</a> 
+is a NULL pointer dereference in the CMP client.</p> 
+
+<p>This release also fixes EVP_DecryptFinal() reporting success after an 
+AES-SIV authentication failure, and an HTTPS to HTTP downgrade through a 
+relative redirect in OSSL_HTTP_get().</p>
+
+
+
+
+</td></tr>
+<tr><td>sa-13.1-045</td> 
+           <td>expat</td> 
+           <td>2026-10-02</td> 
+           <td>Critical</td></tr>
+<tr><td colspan='4'><p>Expat-2.8.5 fixes one security vulnerability, rated Critical by upstream 
+(CVSS 9.8). 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-93990">CVE-2026-93990</a> 
+occurs because Expat accepted a UTF-16 high surrogate that was not followed 
+by a low surrogate. Malformed UTF-16 text could therefore pass through the 
+parser and reach the application using Expat, which expects the parser to 
+have validated it. The damage depends on how the application handles the 
+malformed text. Expat now rejects such input with an invalid token error. 
+Only documents encoded in UTF-16 are affected. This issue is similar to 
+CVE-2022-25235.</p> 
+
+<p>Upstream notes that Expat still has unfixed security issues, including 
+<a href="https://www.cve.org/CVERecord?id=CVE-2025-66382">CVE-2025-66382</a>, 
+a denial of service that affects all releases, and 
+<a href="https://www.cve.org/CVERecord?id=CVE-2026-66046">CVE-2026-66046</a>. 
+No fixes are available for these yet. See 
+<a href="https://github.com/libexpat/libexpat/issues/1160">libexpat issue 
+#1160</a> for the current status.</p>
+
+
+
+</td></tr>
+<tr><td>sa-13.1-021</td> 
+           <td>openssl</td> 
+           <td>2026-09-14</td> 
+           <td>Medium</td></tr>
+<tr><td colspan='4'><p>OpenSSL 4.0.2 is a security patch release fixing eleven CVEs, the most  
+severe rated Moderate, with no remote code execution paths. Three Moderate 
+issues were addressed: a QUIC server double-free on malformed INITIAL packets 
+(<a href="https://www.cve.org/CVERecord?id=CVE-2026-18798">CVE-2026-18798</a>), 
+a CMS heap buffer overflow during key unwrapping (<a 
+href="https://www.cve.org/CVERecord?id=CVE-2026-63072">CVE-2026-63072</a>), and 
+an invalid pointer dereference in CMP protection verification (<a 
+href="https://www.cve.org/CVERecord?id=CVE-2026-63076">CVE-2026-63076</a>).</p> 
+
+<p>The remaining Low-severity fixes cover an AEAD tag-verification bypass on  
+empty ciphertexts (<a 
+href="https://www.cve.org/CVERecord?id=CVE-2026-75803">CVE-2026-75803</a>), a 
+NULL dereference in raw public key handling (<a 
+href="https://www.cve.org/CVERecord?id=CVE-2026-14457">CVE-2026-14457</a>), a 
+DTLS memory-amplification denial of service (<a 
+href="https://www.cve.org/CVERecord?id=CVE-2026-54874">CVE-2026-54874</a>), a 
+CMP format-string crash (<a 
+href="https://www.cve.org/CVERecord?id=CVE-2026-63073">CVE-2026-63073</a>), 
+unbounded CMP extraCerts cache growth (<a 
+href="https://www.cve.org/CVERecord?id=CVE-2026-63074">CVE-2026-63074</a>), 
+QUIC ACK-only packet memory retention (<a 
+href="https://www.cve.org/CVERecord?id=CVE-2026-63075">CVE-2026-63075</a>), 
+unbounded QUIC channel queue growth (<a 
+href="https://www.cve.org/CVERecord?id=CVE-2026-14456">CVE-2026-14456</a>), and 
+a client-side memory leak in OCSP response checking (<a 
+href="https://www.cve.org/CVERecord?id=CVE-2026-54876">CVE-2026-54876</a>).</p>
+
+</td></tr>
+<tr><td>sa-13.1-001</td> 
+           <td>kea</td> 
+           <td>2026-09-07</td> 
+           <td>High</td></tr>
+<tr><td colspan='4'><p>
+Upgrading from Kea 3.0.0 to 3.2.0 pulls in fixes for three high-severity
+(CVSS 7.5) remote denial-of-service vulnerabilities that were patched in the
+intervening 3.0.x point releases. All three allow an unauthenticated remote
+party to crash a Kea daemon; none permit code execution or data compromise.
+</p>
+<p>
+<a href="https://kb.isc.org/docs/cve-2025-40779">CVE-2025-40779</a> (fixed in 3.0.1)
+crashes <code>kea-dhcp4</code> when a unicast client sends specific DHCPv4
+options and Kea cannot find a matching subnet. 
+<a href="https://kb.isc.org/docs/cve-2025-11232">CVE-2025-11232</a> (fixed in 3.0.2)
+crashes <code>kea-dhcp4</code> via crafted hostname option content when
+default hostname-sanitization settings are combined with a non-empty
+<code>ddns-qualifying-suffix</code>.
+<a href="https://kb.isc.org/docs/cve-2026-3608">CVE-2026-3608</a> (fixed in 3.0.3)
+triggers a stack overflow in <code>kea-ctrl-agent</code>,
+<code>kea-dhcp-ddns</code>, <code>kea-dhcp4</code>, or <code>kea-dhcp6</code>
+via deeply nested JSON sent to any API socket or HA listener; requiring
+mutual-TLS client certificates on those sockets mitigates it.
+</p>
+<p>
+Kea 3.2.0 itself carries no new CVE; it is a feature release (Control Agent
+removal, RADIUS/TLS, interface refactor) plus incidental hardening, including
+stricter config-file validation, tighter default file/package permissions,
+and a safer default for the HA listener's command restrictions.
+</p></td></tr>
+<tr><td>sa-13.0-138</td> 
+           <td>expat</td> 
+           <td>2026-07-05</td> 
+           <td>Medium</td></tr>
+<tr><td colspan='4'><p>Thirteen security fixes have been installed in expat-282:</p>
+<ul>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-50219">CVE-2026-50219</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56131">CVE-2026-56131</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56132">CVE-2026-56132</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56403">CVE-2026-56403</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56404">CVE-2026-56404</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56405">CVE-2026-56405</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56406">CVE-2026-56406</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56407">CVE-2026-56407</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56408">CVE-2026-56408</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56409">CVE-2026-56409</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56410">CVE-2026-56410</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56411">CVE-2026-56411</a></li>
+<li><a href="https://nvd.nist.gov/vuln/detail/CVE-2026-56412">CVE-2026-56412</a></li>
+</ul>
+
+<p>See <a href="https://wiki.linuxfromscratch.org/lfs/ticket/5964">LFS ticket 5964</a> for details.</p></td></tr>
+<tr><td>sa-12.4-001</td> 
+           <td>firefox</td> 
+           <td>2025-09-19</td> 
+           <td>High</td></tr>
+<tr><td colspan='4'><p>In Firefox-140.3.0esr, 7 security vulnerabilities have been fixed that
+ could allow for sandbox escapes, same-origin policy bypasses, exploitation
+ of incorrect boundary conditions, integer overflows, networking information
+ disclosure, and memory safety bugs.
+ These vulnerabilities have been assigned
+ <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-10527">CVE-2025-10527</a>,
+ <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-10528">CVE-2025-10528</a>,
+ <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-10529">CVE-2025-10529</a>,
+ <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-10532">CVE-2025-10532</a>,
+ <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-10533">CVE-2025-10533</a>,
+ <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-10536">CVE-2025-10536</a>, and
+ <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-10537">CVE-2025-10537</a>.</p>
+ <p>To fix these vulnerabilities, update to Firefox-140.3.0esr or later
+ using the instructions for
+ <a href="../view/svn/xsoft/firefox.html">Firefox (sysv)</a> or
+ <a href="../view/13.0-systemd/xsoft/firefox.html">Firefox (systemd)</a>.</p>
+ <h2>Items between the releases of the 12.3 and 12.4 books</h2>
+</td></tr>
+</table></div></div></body></html>

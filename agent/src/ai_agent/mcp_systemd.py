@@ -254,7 +254,8 @@ def system_state() -> dict:
 def health_check() -> dict:
     """Run the health check now: failed units, almost full disks, a restart
     needed after a kernel update, packages that need a rebuild, snapshots
-    that do not work, programs that crashed in the last day, battery wear.
+    that do not work, programs that crashed in the last day, battery wear, LFS/BLFS security
+    advisories for installed packages.
     The same checks run every hour and notify the user (ai-health). Each
     finding has a severity (problem, warning, info) and a suggested question."""
     _audit("health_check")

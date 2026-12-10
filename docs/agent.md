@@ -19,6 +19,7 @@
 | Snapshot-hjälpare | `ai-snapshotd` (`snapshotd.py`), `ai-snapshot.socket` | Root-process som startas per anrop. Kan bara skapa snapshots, och frågar polkit först |
 | Snapshots för dig | `ai-snapshot` (`snapshot_cli.py`) | Lista, jämföra, skapa, ta bort och rulla tillbaka |
 | Hälsokollen | `ai-health` (`health.py`), `ai-health.timer`, `ai-health-notify` | Letar efter problem varje timme utan att fråga modellen och säger till med en notis |
+| Säkerhetsmeddelanden | `ai-advisories` (`advisories.py`), `ai-advisories.timer` | Hämtar LFS/BLFS:s säkerhetsmeddelanden varje dag och jämför dem med de installerade paketen |
 | Lokal modell | `ai-local` (`local.py`), `ai-llm.service`, `llama-server` (`recipes/llama-cpp`) | Reserven när nätet ligger nere: en modell på RTX 5060 som agenten byter till med `sudo ai-local on` |
 | Stående godkännanden | `ai-approvals` (`approvals.py`) | Vilka verktyg goose kör utan att fråga, eller aldrig kör |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
@@ -140,6 +141,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Krascher | Program som har dumpat core det senaste dygnet, ett fynd per program (`coredumpctl`) | varning |
 | Batteri | Det rymmer under 70 % av ursprunglig kapacitet | info |
 | Nya konfigurationer | `install-agent.sh` lämnade `agent.toml.new` eller goose `config.yaml.new` | info |
+| Säkerhet | Installerade paket som LFS och BLFS säkerhetsmeddelanden gäller, ett fynd per paket (se [Säkerhetsmeddelanden](#säkerhetsmeddelanden)) | problem, varning eller info |
 
 Rapporten hamnar i `/var/lib/ai-health/report.json`. Allt i den har gått genom maskeringen, och den är läsbar för alla så att din session kan läsa den.
 
@@ -159,6 +161,26 @@ Rapporten hamnar i `/var/lib/ai-health/report.json`. Allt i den har gått genom 
   journalctl -u ai-health          # om en kontroll misslyckas syns det här och i rapporten
   ```
 - Notiserna stängs av per användare med `systemctl --user disable ai-health-notify.path ai-health-notify.service`, och helt med `sudo systemctl disable --now ai-health.timer`.
+
+## Säkerhetsmeddelanden
+
+Ett LFS-system har ingen distribution som skickar ut säkerhetsuppdateringar. I stället publicerar LFS- och BLFS-redaktörerna säkerhetsmeddelanden för paketen i böckerna, på <https://www.linuxfromscratch.org/advisories/>. Den gamla sidan `blfs/advisories/consolidated.html` uppdateras inte längre.
+
+- **Hämtning:** `ai-advisories.timer` hämtar alla meddelanden en gång om dagen, cirka 2 MB. Har datorn varit avstängd hämtas de vid nästa start. Det är den enda delen som använder nätet. Den kör som `ai` och skriver bara `/var/lib/ai-advisories/advisories.json`.
+- **Vilka meddelanden:** de för boken systemet byggdes från och senare. Boken läses från `/etc/lfs-release`, till exempel `13.1-systemd`. Meddelanden som publiceras efter att 13.2 släppts gäller fortfarande 13.1-paketen, så de tas också med.
+- **Jämförelsen:** varje meddelande gäller ett paket. Texten är fri, så versionen som rättar felet hittas med några mönster: "update to foo-1.2.3 or later", "should update to 1.2.3", "foo-1.2.3 fixes", "fixed in 6.12.113, 7.2.10 and 7.3" (en per stabil serie). Den jämförs med versionen i lpkg-databasen, även för LFS-paket som registrerats med `lpkg adopt`.
+  - **affected:** den installerade versionen är äldre.
+  - **check:** ingen jämförbar version står i texten, eller rättelsen är en patch för den installerade versionen, som glibc:s "upstream fixes". Det visas bara om paketet installerades före meddelandet. Läs det.
+- **Hälsokollen** gör ett fynd per paket. Är något meddelande Critical eller High blir fyndet ett problem, annars en varning. *Ask the agent* frågar om du är drabbad och hur du uppdaterar. Ett nytt meddelande för samma paket ger en ny notis. Har hämtningen inte lyckats på tre dagar blir det en varning.
+- **Agenten** läser matchningarna och hela texten med CVE-numren via `security_advisories` i `packages`-servern.
+- **Uppdatera** ett paket med ett nyare recept (`lpkg install`), eller bygg ett LFS-paket enligt den nya boken. Registrera sedan den nya versionen med `lpkg adopt namn version`, annars fortsätter fyndet att synas.
+- **Namn:** meddelandenas paketnamn jämförs utan skiftläge och skiljetecken, så `dbus` hittar `d-bus`. Namn som skiljer sig mer står i `ALIASES` i `advisories.py`, till exempel `linux-kernel` → `linux`.
+
+```bash
+ai-advisories                         # meddelanden som gäller installerade paket
+ai-advisories show sa-13.1-046        # hela texten
+sudo systemctl start ai-advisories    # hämta nu (startar sedan hälsokollen)
+```
 
 ## Lokal modell
 
@@ -269,6 +291,7 @@ Den kan testas fristående, till exempel med `npx @modelcontextprotocol/inspecto
 | `verify_package` | Jämför filerna med kontrollsummorna från installationen: saknade och ändrade filer, konfigurationsfiler för sig. Returnerar aldrig filinnehåll, och hoppar över sökvägar i `never_read` |
 | `needs_rebuild` | Paket byggda mot en annan version av ett beroende, till exempel `nvidia-open` efter en kerneluppdatering |
 | `available_updates` | Installerade paket vars recept har en annan version (efter `git pull` i `/usr/src/ai-native-lfs`) |
+| `security_advisories` | LFS/BLFS-säkerhetsmeddelanden som gäller installerade paket, eller hela texten för ett meddelande (`sa-13.1-046`). Se [Säkerhetsmeddelanden](#säkerhetsmeddelanden) |
 
 Servern läser `/var/lib/lpkg/db.sqlite` direkt i läsläge, eftersom sandlådan gör filsystemet skrivskyddat och `lpkg` självt skapar sina tabeller vid start. Paket som byggts för hand och registrerats med `lpkg adopt` syns, men har ingen fillista.
 
@@ -538,4 +561,5 @@ Containern hade inget grafikkort, så det här säger inget om hastigheten eller
 - `ai-changes@.service` med sandlådan: att den kan skriva i `/etc`, ta snapshots och starta `systemd-run` för paketinstallationer.
 - `ai-llm.service` med sandlådan: att NVIDIA:s Vulkan-drivrutin fungerar med `DevicePolicy=closed` och enhetslistan, och att kortet somnar (`cat /sys/bus/pci/devices/*/power/runtime_status`) när modellen har laddats ur.
 - `ai-health.service` med sandlådan: att `systemctl` och `coredumpctl` fungerar utan nätverk.
+- `ai-advisories.service` med sandlådan: att hämtningen når linuxfromscratch.org, och att `OnSuccess=` startar hälsokollen efteråt. Tolkningen är provad mot den riktiga sidan (2026-12-10): 161 meddelanden för 13.1, och en rättande version hittades i alla utom sex. En lpkg-databas med alla LFS 13.1-paket gav 20 träffar i 12 paket, bland annat expat (Critical), openssl, pcre2, util-linux och vim.
 - Att COSMIC-sessionen startar `graphical-session.target`, så att `ai-health-notify` startar. Om `WAYLAND_DISPLAY` saknas i användarens systemd-miljö sätter notifieraren `wayland-0`.

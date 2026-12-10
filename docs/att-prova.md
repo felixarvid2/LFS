@@ -215,7 +215,19 @@ bash tools/provning/prova-local.sh            # Qwen3.5-9B, hämtar 5,7 GB förs
   - [ ] `sudo ai-local off`: tillbaka till Claude, och `ai-llm` är stoppad
 - [ ] Ta bort: `rm -rf ~/.cache/ai-prov`, och `/usr/bin/llama-server` om du kopierade den
 
-## B. På LFS-systemet
+### A11. Säkerhetsmeddelanden från LFS/BLFS
+
+Kör som ditt vanliga konto, med venv:en från Förberedelse. Kör först pip-raden i Förberedelse igen, så att kommandot `ai-advisories` finns. Skriptet hämtar meddelandena till en tillfällig katalog och jämför dem med en tillfällig lpkg-databas med alla LFS 13.1-paket. Ingenting installeras.
+
+```bash
+bash tools/provning/prova-advisories.sh
+```
+
+- [ ] Enhetstesterna går igenom
+- [ ] Hämtningen från linuxfromscratch.org går igenom, och nästan alla meddelanden har en version (i containern 2026-12-10: 161 meddelanden, 6 utan version)
+- [ ] Träffarna är rimliga. Kontrollera några mot <https://www.linuxfromscratch.org/advisories/> (Version 13.1). Ett nybyggt 13.1 ska till exempel träffas av expat, openssl och vim
+- [ ] Hälsokollen gör ett fynd per paket. Critical och High är `problem`
+
 
 ### B1. Start och filsystem
 
@@ -256,6 +268,11 @@ bash tools/provning/prova-local.sh            # Qwen3.5-9B, hämtar 5,7 GB förs
   - [ ] `coredumpctl` fungerar i sandlådan, och en krasch syns (`sleep 100 & kill -SEGV $!`)
   - [ ] efter en kerneluppdatering med lpkg kommer "Restart to use the new kernel"
   - [ ] be `ai` "är något fel på datorn?": agenten använder `health_check`
+- [ ] Säkerhetsmeddelanden:
+  - [ ] `/etc/lfs-release` säger `13.1-systemd`, och `sudo systemctl start ai-advisories` hämtar i sandlådan. `ai-health` visar efteråt fynden (`OnSuccess=`)
+  - [ ] `systemctl list-timers ai-advisories.timer` visar nästa körning
+  - [ ] *Ask the agent* på ett fynd: agenten läser meddelandet med `security_advisories` och föreslår en uppdatering
+  - [ ] uppdatera ett LFS-paket enligt boken, kör `lpkg adopt namn version` och sedan `sudo systemctl start ai-health`: fyndet försvinner
 
 ### B4. Snapshots på riktigt
 
