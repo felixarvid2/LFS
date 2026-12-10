@@ -43,7 +43,7 @@ flatpak uninstall --unused             # ta bort runtimes som inget program anv�
 
 Programmen syns i COSMIC:s startprogram efter nästa inloggning. Flatpaks miljögenerator lägger till `/var/lib/flatpak/exports/share` i `XDG_DATA_DIRS`.
 
-**COSMIC Store** (`cosmic-store`) är COSMIC:s grafiska butik för Flathub. Den byggs mot libflatpak och installeras av `tools/cosmic/install-all.sh` när Flatpak finns.
+**COSMIC Store** (`cosmic-store`) är COSMIC:s grafiska butik för Flathub. Den byggs mot libflatpak och installeras av `tools/cosmic/install-all.sh` när Flatpak finns. Provbyggd med lpkg i en container mot receptens libostree och flatpak (2026-12-11).
 
 Installera program för hela systemet, alltså inte med `--user`. Program i `~/.local/share/flatpak` hamnar i varje snapshot av `/home` och i säkerhetskopian, och agenten ser dem inte.
 

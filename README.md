@@ -47,7 +47,7 @@ LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 | COSMIC 1.12.0 (`tools/cosmic`, `cosmic-*`, `greetd`, `just`) | Recepten skapade ur cosmic-epoch. Alla komponenter utom bakgrundsbilderna är provbyggda med `lpkg` i en container, och `just`, `cosmic-comp` och `cosmic-greeter` även på laptopen. Se [`docs/cosmic.md`](docs/cosmic.md#provbyggt). **Skrivbordet är inte startat än** |
 | Panel-appleten `cosmic-applet-ai` | Byggd med `lpkg` i en container. 8 enhetstester. `--check` provat mot en riktig `goose serve` med låtsasmodell, och popupen visuellt provad i weston. **Inte provad i COSMIC-panelen än** |
 | Brandväggen (`libmnl`, `libnftnl`, `nftables`) | Byggd med `lpkg` i en container. Regeluppsättningen provad i nätverksnamnrymder: stängd som standard, öppnad med en fil i `/etc/nftables.d/`, och stängda reservregler när en fil är trasig. Se [`docs/brandvagg.md`](docs/brandvagg.md). **Inte provad på laptopen** |
-| Flatpak (`pyparsing`, `libostree`, `flatpak`) | Byggt med `lpkg` i en container och installerat där: Flathub syns utan nät vid installationen, och `/var/lib/flatpak` blir en egen subvolym. Se [`docs/flatpak.md`](docs/flatpak.md). **Inte provat på laptopen** |
+| Flatpak (`pyparsing`, `libostree`, `flatpak`) | Byggt med `lpkg` i en container och installerat där: Flathub syns utan nät vid installationen, och `/var/lib/flatpak` blir en egen subvolym. `cosmic-store` är byggd mot den (länkar mot libflatpak och libostree). Se [`docs/flatpak.md`](docs/flatpak.md). **Inte provat på laptopen** |
 | goose-konfigurationen | Provkörd mot goose 1.62.0 (tillägg, godkännandelägen, loggning), se [`docs/agent.md`](docs/agent.md). `ai-goose.service` provad som riktig systemenhet under Pop!_OS |
 
 ## Kom igång (utveckling)
