@@ -12,6 +12,7 @@
 | Verktyg | `ai-mcp-network` (`agent/src/ai_agent/mcp_network.py`) | Läser NetworkManagers status, enheter, anslutningar och wifi. Ändrar ingenting |
 | Verktyg | `ai-mcp-hardware` (`agent/src/ai_agent/mcp_hardware.py`) | Läser hårdvaran ur `/sys` och `/proc`. Ändrar ingenting |
 | Verktyg | `ai-mcp-snapshot` (`agent/src/ai_agent/mcp_snapshot.py`) | Listar och jämför snapshots, och skapar nya via `ai-snapshotd` |
+| Verktyg | `ai-mcp-actions` (`agent/src/ai_agent/mcp_actions.py`) | Det agenten får ändra: starta om tjänster, ansluta och koppla från sparade nätverk. polkit avgör |
 | Snapshot-hjälpare | `ai-snapshotd` (`snapshotd.py`), `ai-snapshot.socket` | Root-process som startas per anrop. Kan bara skapa snapshots, och frågar polkit först |
 | Snapshots för dig | `ai-snapshot` (`snapshot_cli.py`) | Lista, jämföra, skapa, ta bort och rulla tillbaka |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
@@ -104,7 +105,7 @@ Harnessen räknas som **obetrodd**. En loggrad eller webbsida kan innehålla ins
    - agenten får bara skriva till `/var/lib/ai`
    - systemanrop filtreras
 2. **Läsande verktyg** (som `ai-mcp-systemd`) är markerade `readOnlyHint`. I läget `smart_approve` körs de utan att fråga, i `approve` frågar goose ändå (se nedan).
-3. **Skrivande verktyg** (kommande) går via polkit. Du godkänner i COSMIC:s polkit-dialog (från `cosmic-osd`), och en btrfs-snapshot tas först.
+3. **Skrivande verktyg** (servern `actions`) går via polkit. Regeln `50-ai-actions.rules` säger ja till exakt det agenten får göra och nej till allt annat som systemd och NetworkManager frågar polkit om. Användaren `ai` har ingen session, så den kan aldrig få en lösenordsdialog. Dessutom frågar `ai` dig före varje anrop (i båda lägena `approve` och `smart_approve`). Verktygen ändrar inga filer, så ingen snapshot tas. Ändringar i filer ska ta en snapshot först med `create_snapshot`.
 4. **Maskering av känslig data** sker i varje MCP-server innan utdata lämnar datorn.
 5. **Spårbarhet:** MCP-servrarna loggar varje verktygsanrop med namn och argument (`ai-mcp-systemd: tool=… args=…`) direkt till journalen. Läs dem med `journalctl -u ai-goose -t ai-mcp-systemd`.
 
@@ -113,7 +114,7 @@ Riskklasser:
 | Klass | Exempel | Policy |
 |---|---|---|
 | Läsa | loggar, status, paketlista | Automatiskt |
-| Ångringsbart | starta om en tjänst, ansluta till wifi | Bekräftas via polkit |
+| Ångringsbart | starta om en tjänst, ansluta till ett sparat wifi | Du bekräftar i `ai`, polkit-regeln begränsar vad som går |
 | Systemändring | installera paket, ändra i `/etc` | Bekräftas via polkit, snapshot tas först |
 | Destruktivt | partitionera, ta bort användare | Agenten får bara föreslå kommandot |
 
@@ -178,6 +179,41 @@ Allt läses direkt ur `/sys` och `/proc`. Program som `lsusb`, `sensors` och `nv
 
 Prova servrarna på riktig hårdvara med [`tools/provning/prova-mcp.py`](../tools/provning/prova-mcp.py).
 
+## MCP-servern `actions`
+
+Det enda agenten får ändra. Varje anrop kräver en anledning (`reason`), som loggas i journalen tillsammans med argumenten. Verktygen är inte märkta som läsande, så `ai` frågar dig först i både `approve` och `smart_approve`.
+
+| Verktyg | Vad det gör |
+|---|---|
+| `restart_service` | `systemctl restart` för en tjänst som inte står på spärrlistan. Ger tillbaka tillståndet efteråt |
+| `connect_network` | Ansluter en sparad NetworkManager-anslutning, till exempel ett känt wifi, en trådad profil eller ett VPN |
+| `disconnect_network` | Kopplar från en sparad anslutning, som ändå finns kvar |
+| `rescan_wifi` | Ber NetworkManager söka efter wifi. Ändrar ingenting och körs utan att fråga i `smart_approve` |
+
+**Polkit-regeln** `/etc/polkit-1/rules.d/50-ai-actions.rules` gäller bara användaren `ai`:
+
+- `org.freedesktop.systemd1.manage-units` med verbet `restart` eller `try-restart`, för en `.service` som inte står på spärrlistan. systemd skickar enhetens riktiga namn, så ett alias tar sig inte förbi listan.
+- `org.freedesktop.NetworkManager.network-control` (ansluta och koppla från) och `wifi.scan`.
+- Allt annat från systemd och NetworkManager nekas:
+  - starta, stoppa och aktivera enheter
+  - ändra eller skapa anslutningar
+  - stänga av nätverket eller wifi
+
+**Spärrlistan** gäller tjänster som agenten inte får starta om, eftersom de skulle stänga av den själv, logga ut dig eller släppa in någon:
+
+- `ai-*` (agenten själv och snapshot-hjälparen)
+- D-Bus och polkit
+- `systemd-*`, utom `networkd`, `resolved` och `timesyncd`
+- inloggningsskärmen (`display-manager`, `greetd`, `cosmic-greeter*`)
+- getty, `user@`, sshd, `emergency` och `rescue`
+
+Listan finns bara i regeln. `ai-mcp-actions` läser den ur en läsbar kopia i `/usr/share/ai/`, eftersom `rules.d` inte är läsbar för `ai`. Därför kan servern och polkit aldrig vara oense. Servern nekar ändå först, så att agenten får ett tydligt svar med kommandot du kan köra själv.
+
+**Inte med avsikt:**
+
+- **Nya nätverk:** ett lösenord skulle gå genom modellen, så nya nätverk lägger du till själv.
+- **Paketinstallation och ändringar i `/etc`:** de kräver en snapshot och ett eget verktyg.
+
 ## Snapshots
 
 Snapshots tas av `/` (subvolymen `@`) och läggs i subvolymen `@snapshots`, monterad på `/.snapshots`:
@@ -224,7 +260,7 @@ sudo ai-snapshot rollback 20261210-093034    # gäller från nästa start
 
 **Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB. Ta bort den gamla roten med `btrfs subvolume delete` när du är nöjd. GRUB behöver inte ändras, eftersom den startar subvolymen som heter `@`.
 
-**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages`, `network`, `hardware` och `snapshot` därifrån för hand.
+**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages`, `network`, `hardware`, `snapshot` och `actions` därifrån för hand.
 
 ## Verifierat mot goose 1.62.0
 

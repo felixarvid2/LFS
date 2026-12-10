@@ -77,6 +77,20 @@ extensions:
       AI_AGENT_CONFIG: /etc/ai/agent.toml
     timeout: 300
 
+  # The few changes the agent may make (mcp_actions.py): restart a service,
+  # bring a saved network connection up or down, scan for wifi. polkit
+  # (50-ai-actions.rules) decides; in approve/smart_approve goose asks first.
+  actions:
+    type: stdio
+    name: actions
+    enabled: true
+    cmd: /opt/ai/venv/bin/ai-mcp-actions
+    args: []
+    env_keys: []
+    envs:
+      AI_AGENT_CONFIG: /etc/ai/agent.toml
+    timeout: 300
+
   # goose's other default-on platform extensions. They are not needed by the
   # system agent and each widens what the model can do, so they are off
   # (verified with goose 1.62.0: with these entries the model is only offered

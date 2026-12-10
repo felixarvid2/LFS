@@ -141,10 +141,11 @@ Klart:
 - MCP-servern `network`: NetworkManagers status, enheter, anslutningar och wifi, utan lösenord, se [agent.md](agent.md#mcp-servern-network).
 - MCP-servern `hardware`: drivrutiner, grafikkortens strömläge, temperaturer, batteri, radio och strömprofil, se [agent.md](agent.md#mcp-servern-hardware).
 - MCP-servern `snapshot` och kommandot `ai-snapshot`: btrfs-snapshots av `/`. Agenten får skapa snapshots via en root-hjälpare som frågar polkit. Ta bort och rulla tillbaka kan bara du, se [agent.md](agent.md#snapshots).
+- MCP-servern `actions`: agenten kan starta om tjänster och ansluta eller koppla från sparade nätverk. polkit-regeln säger ja till just det och nej till allt annat, se [agent.md](agent.md#mcp-servern-actions).
 - lpkg tar en snapshot före varje `install` och `remove`, se [lpkg.md](lpkg.md#snapshot-före-ändringar).
 
 Kommande:
 
+- Skrivande verktyg som ändrar filer (installera paket, ändra konfiguration), med en snapshot först
 - Applet i COSMIC-panelen med chatt och status, som pratar med `goose serve` via ACP
 - Notiser med knapparna Godkänn och Neka
-- Skrivande verktyg bakom polkit (starta om tjänster, ansluta till wifi), som tar en snapshot först

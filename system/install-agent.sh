@@ -67,6 +67,11 @@ if ! ai-snapshot check; then
     echo "    WARNING: snapshots will fail until /.snapshots is set up (docs/agent.md)"
 fi
 
+echo "==> actions: polkit rule for restarting services and network connections"
+install -Dm644 "$sys/polkit/50-ai-actions.rules" /etc/polkit-1/rules.d/50-ai-actions.rules
+# rules.d is not readable by "ai"; ai-mcp-actions reads its deny list from this copy.
+install -Dm644 "$sys/polkit/50-ai-actions.rules" /usr/share/ai/50-ai-actions.rules
+
 echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload

@@ -67,6 +67,21 @@ Skriptet rör inte roten. Det provar på en btrfs-fil på en loop-enhet och tar 
 - [x] `resultat-snapshot.txt` skrivs och inget ligger kvar (`id ai`, `/etc/polkit-1/rules.d/50-ai-snapshot.rules`, `losetup -a`)
   - 2026-12-10: Pop!_OS saknar `btrfs-progs`, och `apt install` bygger om startavbilden. Provet kördes därför med `btrfs` och `mkfs.btrfs` uppackade ur paketet och tillfälligt lagda i `/usr/sbin` (koden letar bara i systemkatalogerna).
 
+### A4b. Skrivande verktyg med riktig polkit
+
+```bash
+sudo bash tools/provning/prova-actions.sh
+```
+
+Skriptet startar inte om något riktigt, bara två provenheter som inte gör något. Allt tas bort efteråt.
+
+- [ ] polkit säger ja (0) för `ai` att starta om NetworkManager, bluetooth, cups och systemd-resolved
+- [ ] polkit säger nej (1) för `ai` om dbus, polkit, logind, gdm, `display-manager`, `ai-goose`, getty och `user@`, och om `stop`, `start` och `reload`
+- [ ] Du får 2 (lösenord) och inte 0 för samma omstart, om du inte nyss har angett lösenordet
+- [ ] NetworkManager: `ai` får `network-control` och `wifi.scan`, men inte `enable-disable-network` eller `settings.modify.system`
+- [ ] `systemctl restart` som `ai` lyckas för `lfs-prov-dummy.service` och nekas för `ai-prov-dummy.service`, och `stop` nekas
+- [ ] MCP-verktyget `restart_service` som `ai` lyckas för provenheten och nekar dbus med kommandot att köra själv
+
 ### A5. Agenten med riktig modell
 
 `prova-agent.sh` provade systemenheten med en låtsasmodell. Nu ska det göras med en riktig leverantör, med nyckeln sparad med `ai-set-key`.
@@ -126,6 +141,11 @@ Alla recept utom `cosmic-wallpapers` är provbyggda i en container (se [`cosmic.
 - [ ] `hardware`-servern läser `/sys` trots `PrivateDevices`
 - [ ] `packages`-servern läser lpkg-databasen skrivskyddat
 - [ ] Granskningsraderna (`ai-mcp-*: tool=…`) hamnar i journalen
+- [ ] `actions` inne i sandlådan:
+  - [ ] "starta om bluetooth" ger en fråga i `ai` och sedan `active/running`
+  - [ ] "anslut till <sparat nät>" fungerar
+  - [ ] "starta om dbus" nekas med kommandot att köra själv
+  - [ ] anledningen syns i `journalctl -u ai-goose -t ai-mcp-actions`
 
 ### B4. Snapshots på riktigt
 

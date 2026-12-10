@@ -1,0 +1,83 @@
+// Installed to /etc/polkit-1/rules.d/ by system/install-agent.sh.
+// What the AI agent (user "ai", which has no login session and so cannot
+// authenticate) may change without a password, through the MCP server
+// "actions" (agent/src/ai_agent/mcp_actions.py):
+//
+//   - restart a system service, unless it is on the deny list below
+//   - bring a saved NetworkManager connection up or down, and scan for wifi
+//
+// Everything else systemd and NetworkManager ask polkit about is refused for
+// "ai" (starting, stopping, enabling units; editing connections; ...).
+// mcp_actions.py reads the two lists below from this file, so the server and
+// polkit always agree. Keep them JSON: double quotes, no trailing comma.
+// Patterns use only "*" (any characters).
+
+var AI_DENIED_UNITS = [
+    "ai-*.service",
+    "dbus.service",
+    "dbus-broker.service",
+    "polkit.service",
+    "systemd-*.service",
+    "display-manager.service",
+    "greetd.service",
+    "cosmic-greeter*.service",
+    "getty@*.service",
+    "serial-getty@*.service",
+    "user@*.service",
+    "user-runtime-dir@*.service",
+    "sshd*.service",
+    "emergency.service",
+    "rescue.service"
+];
+
+// Exceptions to "systemd-*.service": network services that are safe to restart.
+var AI_ALLOWED_UNITS = [
+    "systemd-networkd.service",
+    "systemd-resolved.service",
+    "systemd-timesyncd.service"
+];
+
+function aiMatches(pattern, name) {
+    var re = "^" + pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$";
+    return new RegExp(re).test(name);
+}
+
+function aiMayRestart(unit) {
+    if (!/^[A-Za-z0-9:_.@\-]+\.service$/.test(unit)) {
+        return false;
+    }
+    for (var i = 0; i < AI_ALLOWED_UNITS.length; i++) {
+        if (AI_ALLOWED_UNITS[i] == unit) {
+            return true;
+        }
+    }
+    for (var j = 0; j < AI_DENIED_UNITS.length; j++) {
+        if (aiMatches(AI_DENIED_UNITS[j], unit)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+polkit.addRule(function(action, subject) {
+    if (subject.user != "ai") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    if (action.id == "org.freedesktop.systemd1.manage-units") {
+        // systemd passes the unit's real name (aliases resolved) and the verb.
+        var verb = action.lookup("verb");
+        if ((verb == "restart" || verb == "try-restart") && aiMayRestart(action.lookup("unit") || "")) {
+            return polkit.Result.YES;
+        }
+        return polkit.Result.NO;
+    }
+    if (action.id == "org.freedesktop.NetworkManager.network-control" ||
+        action.id == "org.freedesktop.NetworkManager.wifi.scan") {
+        return polkit.Result.YES;
+    }
+    if (action.id.indexOf("org.freedesktop.systemd1.") == 0 ||
+        action.id.indexOf("org.freedesktop.NetworkManager.") == 0) {
+        return polkit.Result.NO;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

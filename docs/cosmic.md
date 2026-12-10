@@ -53,7 +53,7 @@ Om inloggningsskärmen inte kommer upp kan du växla till en textkonsol med Ctrl
 
 ## Polkit och agenten
 
-COSMIC:s polkit-agent finns i `cosmic-osd`. Den visar lösenordsdialogen när ett program, eller längre fram agentens skrivande verktyg, ber om behörighet via polkit (se [agent.md](agent.md)).
+COSMIC:s polkit-agent finns i `cosmic-osd`. Den visar lösenordsdialogen när ett program ber om behörighet via polkit. Agentens skrivande verktyg ger aldrig en sådan dialog: användaren `ai` har ingen session, och regeln säger ja eller nej direkt (se [agent.md](agent.md#mcp-servern-actions)).
 
 ## Grafikkort
 
