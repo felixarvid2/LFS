@@ -184,7 +184,7 @@ Snapshots tas av `/` (subvolymen `@`) och läggs i subvolymen `@snapshots`, mont
 
 ```
 /.snapshots/20261210-093034/snapshot     skrivskyddad kopia av /
-/.snapshots/20261210-093034/info.json    tid, beskrivning, vem (agent eller användarnamn), kernel
+/.snapshots/20261210-093034/info.json    tid, beskrivning, vem (agent, lpkg eller användarnamn), kernel
 ```
 
 `@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte.
@@ -219,6 +219,8 @@ sudo ai-snapshot create "före byte av grafikdrivrutin"
 sudo ai-snapshot delete 20261210-093034
 sudo ai-snapshot rollback 20261210-093034    # gäller från nästa start
 ```
+
+**lpkg tar en snapshot före varje `install` och `remove`** som ändrar `/`. De märks `lpkg` i `ai-snapshot list`, och lpkg:s 20 senaste sparas. Se [lpkg.md](lpkg.md#snapshot-före-ändringar).
 
 **Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB. Ta bort den gamla roten med `btrfs subvolume delete` när du är nöjd. GRUB behöver inte ändras, eftersom den startar subvolymen som heter `@`.
 

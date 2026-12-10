@@ -134,6 +134,8 @@ Alla recept utom `cosmic-wallpapers` är provbyggda i en container (se [`cosmic.
 - [ ] Sandlådan i `ai-snapshot@.service` stoppar inte `btrfs subvolume snapshot`
 - [ ] Gallringen: fler än 10 agent-snapshots tar bort de äldsta, och dina egna rörs aldrig
 - [ ] `ai-snapshot changes <id> /etc` visar en ändring du har gjort
+- [ ] `sudo lpkg install <paket>` tar en snapshot först: loggen visar `snapshot … taken`, och `ai-snapshot list` visar den som `lpkg`
+- [ ] `install-all.sh` tar en enda snapshot före COSMIC, och inga per paket
 - [ ] **Återställning:**
   1. `sudo ai-snapshot create "före prov"`
   2. Ändra något i `/etc`
@@ -167,3 +169,8 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Skärmlåset, och skärmen släcks efter inaktivitet
 - [ ] Skärmdump, filhanteraren och inställningar
 - [ ] Startprogrammet med `ai` som i A6, men från `/usr/lib/pop-launcher/plugins/ai`
+- [ ] Kladd (installerad av `install-all.sh`):
+  - [ ] syns i startprogrammet med ikon
+  - [ ] öppnar en `.md` och en `.docx` från filhanteraren
+  - [ ] filväljaren går via portalen
+  - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)

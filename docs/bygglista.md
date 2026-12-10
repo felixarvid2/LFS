@@ -121,9 +121,16 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
 4. **Media:** [NASM](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/nasm.html), [dav1d](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/dav1d.html), [gstreamer](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/gstreamer10.html), [gst-plugins-base](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/gst10-plugins-base.html), [gst-plugins-good](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/gst10-plugins-good.html). GStreamer behövs av cosmic-player, dav1d av bland andra cosmic-greeter (AVIF-bakgrunder).
 5. **Skrivbordstjänster:** [AccountsService](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/accountsservice.html), [GeoClue](https://www.linuxfromscratch.org/blfs/view/stable-systemd/basicnet/geoclue2.html), [gnome-keyring](https://www.linuxfromscratch.org/blfs/view/stable-systemd/gnome/gnome-keyring.html), [ModemManager](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/ModemManager.html), [iso-codes](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/iso-codes.html), [desktop-file-utils](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/desktop-file-utils.html), [shared-mime-info](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/shared-mime-info.html)
 6. **Portaler:** [xdg-desktop-portal](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/xdg-desktop-portal.html), [libportal](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libportal.html). Portalen för COSMIC (`xdg-desktop-portal-cosmic`) byggs i nästa steg.
-7. **COSMIC:** kontrollera först att LLVM från fas 4 byggdes med Clang, som BLFS-sidan gör som standard: cosmic-greeter behöver `libclang.so` för att generera sina PAM-bindningar. Kör sedan `tools/cosmic/install-all.sh` som root. Skriptet bygger först `just` och `greetd` och sedan alla komponenter i `cosmic-desktop`. Det tar några timmar: ungefär 25 Rust-byggen som hämtar sina crates från crates.io. Kör om skriptet efter ett fel, så hoppas färdiga paket över.
+7. **COSMIC:** kontrollera först att LLVM från fas 4 byggdes med Clang, som BLFS-sidan gör som standard: cosmic-greeter behöver `libclang.so` för att generera sina PAM-bindningar. Kör sedan `tools/cosmic/install-all.sh` som root. Skriptet tar först en snapshot av `/`. Sedan bygger det `just` och `greetd`, alla komponenter i `cosmic-desktop` och sist Kladd. Det tar några timmar: ungefär 25 Rust-byggen som hämtar sina crates från crates.io. Kör om skriptet efter ett fel, så hoppas färdiga paket över.
 8. **Inloggning:** `systemctl enable cosmic-greeter`. Det ger greetd med COSMIC:s inloggningsskärm som `display-manager.service`. Starta om.
-9. **Program:** [Firefox](https://www.linuxfromscratch.org/blfs/view/stable-systemd/xsoft/firefox.html). Firefox kräver Rust, LLVM/Clang, Node.js och cbindgen och är ett av de längsta byggena. COSMIC har egen terminal, filhanterare, texteditor, bildvisare och mediaspelare.
+9. **Program:**
+   - **Kladd**, din egen texteditor för text, Markdown, Word, OpenDocument, PDF, PowerPoint och kod. Den installeras av `install-all.sh`, eller separat med `lpkg install kladd`. Receptet är låst till taggen v2.21.0, och för att uppgradera ändrar du version och commit i `recipes/kladd/recipe.toml`. Kladd behöver alsa-lib (steg 1) för att bygga. Den använder också flera program när de finns:
+     - `git` för Git-panelen
+     - CUPS (`lp`) för utskrift
+     - LibreOffice för ovanliga format
+     - Hunspell-ordlistor i `/usr/share/hunspell` för stavningskontroll
+   - [Firefox](https://www.linuxfromscratch.org/blfs/view/stable-systemd/xsoft/firefox.html). Firefox kräver Rust, LLVM/Clang, Node.js och cbindgen och är ett av de längsta byggena.
+   - COSMIC har egen terminal, filhanterare, texteditor, bildvisare och mediaspelare.
 
 ## Fas 7 – AI i skrivbordet
 
@@ -134,10 +141,10 @@ Klart:
 - MCP-servern `network`: NetworkManagers status, enheter, anslutningar och wifi, utan lösenord, se [agent.md](agent.md#mcp-servern-network).
 - MCP-servern `hardware`: drivrutiner, grafikkortens strömläge, temperaturer, batteri, radio och strömprofil, se [agent.md](agent.md#mcp-servern-hardware).
 - MCP-servern `snapshot` och kommandot `ai-snapshot`: btrfs-snapshots av `/`. Agenten får skapa snapshots via en root-hjälpare som frågar polkit. Ta bort och rulla tillbaka kan bara du, se [agent.md](agent.md#snapshots).
+- lpkg tar en snapshot före varje `install` och `remove`, se [lpkg.md](lpkg.md#snapshot-före-ändringar).
 
 Kommande:
 
 - Applet i COSMIC-panelen med chatt och status, som pratar med `goose serve` via ACP
 - Notiser med knapparna Godkänn och Neka
 - Skrivande verktyg bakom polkit (starta om tjänster, ansluta till wifi), som tar en snapshot först
-- lpkg tar en snapshot före varje installation

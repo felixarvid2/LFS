@@ -192,3 +192,58 @@ def test_download_error_is_reported(env, capsys):
     write_recipe(tmp, "gone", "1", tmp / "missing.tar.gz", "true", sha="0" * 64)
     assert lpkg.main(args + ["fetch", "gone"]) == 1
     assert "download of" in capsys.readouterr().err
+
+
+def fake_snapshot_tool(tmp: Path, check_rc: int = 0, create_rc: int = 0) -> tuple[Path, Path]:
+    calls = tmp / "calls.txt"
+    tool = tmp / "ai-snapshot"
+    tool.write_text(f"""#!/bin/sh
+echo "$@" >> {calls}
+case "$1" in
+  check) [ {check_rc} -eq 0 ] || echo "/ is not on btrfs" >&2; exit {check_rc} ;;
+  create) [ {create_rc} -eq 0 ] && echo 20261210-120000 || echo "btrfs failed" >&2; exit {create_rc} ;;
+esac
+""")
+    tool.chmod(0o755)
+    return tool, calls
+
+
+def test_snapshot_before_changes_to_the_real_root(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("LPKG_SNAPSHOT", raising=False)
+    tool, calls = fake_snapshot_tool(tmp_path)
+    # Only the real root gets a snapshot; staging roots never do.
+    assert lpkg.snapshot_before(tmp_path, "install x-1", tool=str(tool)) is None
+    assert not calls.exists()
+    assert lpkg.snapshot_before(Path("/"), "install x-1", tool=str(tool)) == "20261210-120000"
+    assert calls.read_text().splitlines() == ["check", "create --by lpkg lpkg install x-1"]
+    assert "ai-snapshot rollback 20261210-120000" in capsys.readouterr().err
+    # Turned off by the flag or the environment.
+    assert lpkg.snapshot_before(Path("/"), "install x-1", enabled=False, tool=str(tool)) is None
+    monkeypatch.setenv("LPKG_SNAPSHOT", "0")
+    assert lpkg.snapshot_before(Path("/"), "install x-1", tool=str(tool)) is None
+    assert len(calls.read_text().splitlines()) == 2
+
+
+def test_snapshot_skipped_without_layout_and_refused_on_failure(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("LPKG_SNAPSHOT", raising=False)
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    assert lpkg.snapshot_before(Path("/"), "install x-1") is None
+    assert "ai-snapshot is not installed" in capsys.readouterr().err
+
+    tool, _ = fake_snapshot_tool(tmp_path, check_rc=1)
+    assert lpkg.snapshot_before(Path("/"), "install x-1", tool=str(tool)) is None
+    assert "/ is not on btrfs" in capsys.readouterr().err
+
+    tool, _ = fake_snapshot_tool(tmp_path, create_rc=1)
+    with pytest.raises(lpkg.LpkgError, match="btrfs failed.*--no-snapshot"):
+        lpkg.snapshot_before(Path("/"), "install x-1", tool=str(tool))
+
+
+def test_install_into_staging_root_takes_no_snapshot(env, capsys):
+    # The env fixture uses a temporary root, so install must not even look
+    # for ai-snapshot.
+    tmp, root, args = env
+    write_recipe(tmp, "plain", "1.0", None, 'install -Dm644 /dev/null "$PKG/usr/share/plain"')
+    assert lpkg.main(args + ["install", "plain"]) == 0
+    assert lpkg.main(args + ["remove", "plain"]) == 0
+    assert "snapshot" not in capsys.readouterr().err

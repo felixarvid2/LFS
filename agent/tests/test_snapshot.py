@@ -140,6 +140,16 @@ def test_agent_create_interval_and_pruning(volume):
     assert mine["id"] in {s["id"] for s in left}                     # people's kept
 
 
+def test_lpkg_snapshots_pruned_separately(volume):
+    kw = {"snapdir": volume["snapdir"], "root": str(volume["root"])}
+    snapshot.agent_create("agent", keep=1, min_interval=0, **kw)
+    for i in range(3):     # no interval: lpkg snapshots before every change
+        snapshot.create_pruned(f"lpkg install p-{i}", "lpkg", keep=2, **kw)
+    left = snapshot.list_snapshots(volume["snapdir"])
+    assert [(s["created_by"], s["description"]) for s in left] == [
+        ("agent", "agent"), ("lpkg", "lpkg install p-1"), ("lpkg", "lpkg install p-2")]
+
+
 def test_delete(volume):
     info = create(volume)
     snapshot.delete(info["id"], volume["snapdir"])

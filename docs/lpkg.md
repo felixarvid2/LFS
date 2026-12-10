@@ -21,6 +21,7 @@ lpkg adopt <namn> <version>    # registrera något du byggt för hand enligt LFS
 lpkg list | info <namn> | files <namn> | owner <sökväg>
 lpkg needs-rebuild             # t.ex. nvidia-open efter en ny kernel
 lpkg --json list               # maskinläsbart, för skript
+lpkg install --no-snapshot …   # utan snapshot först, se nedan
 ```
 
 Miljövariabler:
@@ -33,6 +34,26 @@ Miljövariabler:
 | `LPKG_DB` | `$LPKG_ROOT/var/lib/lpkg/db.sqlite` |
 
 `MAKEFLAGS` respekteras. Annars används `-j<antal kärnor>`.
+
+### Snapshot före ändringar
+
+Innan `lpkg install` eller `lpkg remove` ändrar `/` tar lpkg en btrfs-snapshot med `ai-snapshot create --by lpkg`:
+
+```
+lpkg: snapshot 20261210-140512 taken; undo with: ai-snapshot rollback 20261210-140512
+```
+
+Bygget görs först, så snapshoten tas precis före installationen. Snapshoten märks `lpkg` i `ai-snapshot list`. lpkg:s 20 senaste sparas och äldre tas bort, medan dina och agentens snapshots aldrig rörs. Se [agent.md](agent.md#snapshots) för återställning.
+
+| Läge | Vad som händer |
+|---|---|
+| `--root` är inte `/` (provbyggen, tomma rötter) | Ingen snapshot |
+| `--no-snapshot` eller `LPKG_SNAPSHOT=0` | Ingen snapshot |
+| `ai-snapshot` finns inte (före fas 5 i bygglistan) | Ingen snapshot, en rad i loggen |
+| `ai-snapshot check` säger att `/` inte har btrfs-uppsättningen | Ingen snapshot, en rad i loggen |
+| Uppsättningen är rätt men snapshoten misslyckas | **Installationen avbryts.** Kör om med `--no-snapshot` om du vill fortsätta ändå |
+
+Skript som installerar många paket tar en enda snapshot först och sätter sedan `LPKG_SNAPSHOT=0`, som `tools/cosmic/install-all.sh` gör.
 
 ## Receptformat (`recipes/<namn>/recipe.toml`)
 

@@ -4,6 +4,7 @@ ai-snapshotd).
     ai-snapshot list
     ai-snapshot changes <id> [path]        what changed since, default /etc
     sudo ai-snapshot create "before trying X"
+    sudo ai-snapshot create --by lpkg "..." used by lpkg; keeps its 20 newest
     sudo ai-snapshot delete <id>
     sudo ai-snapshot rollback <id>         takes effect at the next boot
     sudo ai-snapshot check                 is the btrfs layout right?
@@ -39,6 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("path", nargs="?", default="/etc")
     cr = sub.add_parser("create")
     cr.add_argument("description")
+    cr.add_argument("--by", choices=["lpkg"],
+                    help="mark as made by this tool and prune its older snapshots")
     d = sub.add_parser("delete")
     d.add_argument("id")
     r = sub.add_parser("rollback")
@@ -66,8 +69,11 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"? {f} (not readable)")
         elif args.cmd == "create":
             _need_root("create")
-            snapshot.check_layout()
-            info = snapshot.create(args.description, _who())
+            if args.by == "lpkg":
+                info = snapshot.create_pruned(args.description, "lpkg", snapshot.LPKG_KEEP)
+            else:
+                snapshot.check_layout()
+                info = snapshot.create(args.description, _who())
             print(info["id"])
         elif args.cmd == "delete":
             _need_root("delete")

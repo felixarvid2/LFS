@@ -646,6 +646,39 @@ def _remove_file(root: Path, path: str, row: sqlite3.Row) -> None:
         parent = parent.parent
 
 
+def snapshot_before(root: Path, what: str, enabled: bool = True,
+                    tool: str | None = None) -> str | None:
+    """Take a btrfs snapshot of / before lpkg changes it, with ai-snapshot
+    (from the agent, docs/agent.md#snapshots). Returns the snapshot id.
+
+    Skipped for any other root (test and staging roots), with --no-snapshot
+    or LPKG_SNAPSHOT=0, when ai-snapshot is not installed (e.g. early in the
+    LFS build) and when / is not on the btrfs layout. If the layout is right
+    but the snapshot fails, the change is refused: install with
+    --no-snapshot to go ahead anyway."""
+    if root.resolve() != Path("/"):
+        return None
+    if not enabled or os.environ.get("LPKG_SNAPSHOT", "1") == "0":
+        log("no snapshot (turned off)")
+        return None
+    tool = tool or shutil.which("ai-snapshot")
+    if tool is None:
+        log("no snapshot: ai-snapshot is not installed")
+        return None
+    check = subprocess.run([tool, "check"], capture_output=True, text=True)
+    if check.returncode != 0:
+        log(f"no snapshot: {check.stderr.strip() or 'ai-snapshot check failed'}")
+        return None
+    out = subprocess.run([tool, "create", "--by", "lpkg", f"lpkg {what}"],
+                         capture_output=True, text=True)
+    if out.returncode != 0:
+        raise LpkgError(f"snapshot before {what} failed: {out.stderr.strip()} "
+                        "(use --no-snapshot to go ahead without one)")
+    snap = out.stdout.strip()
+    log(f"snapshot {snap} taken; undo with: ai-snapshot rollback {snap}")
+    return snap
+
+
 def remove(ctx: Context, name: str, force: bool = False) -> None:
     db = ctx.db()
     pkg = db.package(name)
@@ -719,10 +752,14 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("install", help="install a package archive, or build+install a recipe")
     s.add_argument("target", help="path to .tar.xz or recipe name")
     s.add_argument("--force", action="store_true")
+    s.add_argument("--no-snapshot", action="store_true",
+                   help="do not take a btrfs snapshot of / first")
 
     s = sub.add_parser("remove", help="remove an installed package")
     s.add_argument("name")
     s.add_argument("--force", action="store_true")
+    s.add_argument("--no-snapshot", action="store_true",
+                   help="do not take a btrfs snapshot of / first")
 
     s = sub.add_parser("adopt", help="register a hand-installed package (e.g. from the LFS book)")
     s.add_argument("name")
@@ -756,8 +793,13 @@ def main(argv: list[str] | None = None) -> int:
                 archive = target
             else:
                 archive = build(ctx, load_recipe(args.target, ctx.recipes))
+            snapshot_before(root, "install " + re.sub(r"\.tar(\.\w+)?$", "", archive.name),
+                            not args.no_snapshot)
             install(ctx, archive, args.force)
         elif args.cmd == "remove":
+            if ctx.db().package(args.name) is None:
+                raise LpkgError(f"{args.name} is not installed")
+            snapshot_before(root, f"remove {args.name}", not args.no_snapshot)
             remove(ctx, args.name, args.force)
         elif args.cmd == "adopt":
             adopt(ctx, args.name, args.version, args.description)

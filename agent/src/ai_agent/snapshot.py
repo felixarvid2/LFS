@@ -34,6 +34,7 @@ ID_RE = re.compile(r"^\d{8}-\d{6}(-\d{1,2})?$")
 MAX_DESCRIPTION = 200
 AGENT_KEEP = 10           # the agent's own snapshots kept; older ones are pruned
 AGENT_MIN_INTERVAL = 60   # seconds between two snapshots by the agent
+LPKG_KEEP = 20            # lpkg's own snapshots (one before each install/remove)
 MAX_SCAN = 200_000        # entries per side in changes(): pick a narrower path
 
 
@@ -166,25 +167,35 @@ def delete(snap_id: str, snapdir: Path = SNAPSHOT_DIR) -> None:
     shutil.rmtree(d)
 
 
+def create_pruned(description: str, created_by: str, keep: int,
+                  min_interval: int = 0, snapdir: Path = SNAPSHOT_DIR, root: str = "/",
+                  mountinfo: Path = Path("/proc/self/mountinfo")) -> dict:
+    """Create a snapshot marked `created_by` and delete that creator's
+    snapshots beyond the `keep` newest. Snapshots by anyone else are never
+    touched. With `min_interval`, refuse if the creator's last snapshot is
+    younger than that many seconds."""
+    check_layout(root, snapdir, mountinfo)
+    mine = [s for s in list_snapshots(snapdir) if s.get("created_by") == created_by]
+    if mine and min_interval > 0:
+        last = _dt.datetime.fromisoformat(mine[-1]["created"])
+        age = (_now() - last).total_seconds()
+        if 0 <= age < min_interval:
+            raise SnapshotError(f"{created_by} took a snapshot {int(age)} s ago "
+                                f"({mine[-1]['id']}); wait {min_interval} s between snapshots")
+    info = create(description, created_by, root, snapdir)
+    mine.append(info)
+    for old in mine[:-keep] if keep > 0 else []:
+        delete(old["id"], snapdir)
+    return info
+
+
 def agent_create(description: str, snapdir: Path = SNAPSHOT_DIR, root: str = "/",
                  keep: int = AGENT_KEEP, min_interval: int = AGENT_MIN_INTERVAL,
                  mountinfo: Path = Path("/proc/self/mountinfo")) -> dict:
     """What the agent may do: create, at most once a minute, keeping only
     its own `keep` newest snapshots. Snapshots made by people are never
     touched."""
-    check_layout(root, snapdir, mountinfo)
-    mine = [s for s in list_snapshots(snapdir) if s.get("created_by") == "agent"]
-    if mine:
-        last = _dt.datetime.fromisoformat(mine[-1]["created"])
-        age = (_now() - last).total_seconds()
-        if 0 <= age < min_interval:
-            raise SnapshotError(f"the agent took a snapshot {int(age)} s ago "
-                                f"({mine[-1]['id']}); wait {min_interval} s between snapshots")
-    info = create(description, "agent", root, snapdir)
-    mine.append(info)
-    for old in mine[:-keep] if keep > 0 else []:
-        delete(old["id"], snapdir)
-    return info
+    return create_pruned(description, "agent", keep, min_interval, snapdir, root, mountinfo)
 
 
 def _skipped(path: str, patterns: tuple[str, ...]) -> bool:

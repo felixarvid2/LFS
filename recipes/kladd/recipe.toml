@@ -1,0 +1,54 @@
+# Kladd: Felix's own text editor (text, Markdown, Word, OpenDocument, PDF,
+# PowerPoint and code). https://github.com/felixarvid2/kladd-text-editor
+# Tag v2.21.0 is a lightweight tag; this is its commit:
+#   git ls-remote --tags https://github.com/felixarvid2/kladd-text-editor 'refs/tags/v2.21.0*'
+# To upgrade: new version and commit here, then `lpkg install kladd`.
+
+[package]
+name = "kladd"
+version = "2.21.0"
+description = "Text editor for notes, Markdown, Word documents, PDF and code"
+
+[[source]]
+git = "https://github.com/felixarvid2/kladd-text-editor"
+commit = "4b1164d40235da708d13887421553de3424b88c9"
+
+[depends]
+# alsa-lib: sound in slide shows (cpal). Everything else is pure Rust.
+# OpenGL/EGL, Wayland and libxkbcommon are opened at run time (phase 4).
+build = ["rustc", "alsa-lib"]
+
+[build]
+# Optional at run time, used when present: git (Git panel), lp from CUPS
+# (printing), LibreOffice (soffice, fallback for unusual formats), Hunspell
+# dictionaries in /usr/share/hunspell (spell checking), xdg-desktop-portal
+# (file dialogs; xdg-desktop-portal-cosmic provides it).
+script = '''
+cargo build --release --locked
+install -Dm755 target/release/kladd "$PKG/usr/bin/kladd"
+install -Dm644 packaging/kladd.desktop "$PKG/usr/share/applications/kladd.desktop"
+# The metainfo is written for Flatpak's se.kladd.Kladd.desktop; here the
+# desktop file keeps its own name.
+install -d "$PKG/usr/share/metainfo"
+sed 's|<launchable type="desktop-id">se.kladd.Kladd.desktop<|<launchable type="desktop-id">kladd.desktop<|' \
+    packaging/flatpak/se.kladd.Kladd.metainfo.xml > "$PKG/usr/share/metainfo/se.kladd.Kladd.metainfo.xml"
+grep -q '>kladd.desktop<' "$PKG/usr/share/metainfo/se.kladd.Kladd.metainfo.xml"
+install -Dm644 packaging/icons/kladd.svg "$PKG/usr/share/icons/hicolor/scalable/apps/kladd.svg"
+for s in 48 128 256; do
+    install -Dm644 "packaging/icons/$s/kladd.png" "$PKG/usr/share/icons/hicolor/${s}x$s/apps/kladd.png"
+done
+d="$PKG/usr/share/doc/kladd"
+install -Dm644 README.md                          "$d/README.md"
+install -Dm644 LICENSE                            "$d/LICENSE"
+install -Dm644 assets/fonts/OFL.txt               "$d/FONT-LICENSE"
+install -Dm644 assets/fonts/Carlito-OFL.txt       "$d/CARLITO-FONT-LICENSE"
+install -Dm644 assets/fonts/STIXTwo-OFL.txt       "$d/STIXTWO-FONT-LICENSE"
+install -Dm644 src/pptx/geom/LICENSE-APACHE-POI.txt "$d/POI-LICENSE"
+install -Dm644 src/pptx/geom/NOTICE.md            "$d/POI-NOTICE.md"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$LPKG_ROOT/usr/share/icons/hicolor" || true
+'''

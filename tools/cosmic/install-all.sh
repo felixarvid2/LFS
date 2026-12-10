@@ -1,6 +1,7 @@
 #!/bin/bash
 # Build and install the COSMIC desktop with lpkg: just and greetd first, then
-# every component cosmic-desktop depends on, then cosmic-desktop itself.
+# every component cosmic-desktop depends on, then cosmic-desktop itself, and
+# last the desktop's own programs (Kladd).
 # Already installed packages at the recipe's version are skipped, so the
 # script can be rerun after a failure.
 #
@@ -32,7 +33,16 @@ print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])
 PY
 }
 
-for pkg in just greetd $components cosmic-desktop; do
+# One snapshot of / before the whole desktop instead of one per package
+# (lpkg keeps only its 20 newest, fewer than the packages installed here).
+if command -v ai-snapshot >/dev/null && [ -z "${LPKG_SNAPSHOT:-}" ] \
+        && ai-snapshot check >/dev/null 2>&1; then
+    snap=$(ai-snapshot create --by lpkg "lpkg: före COSMIC (install-all.sh)")
+    echo "== snapshot $snap; undo everything with: ai-snapshot rollback $snap"
+fi
+export LPKG_SNAPSHOT=0
+
+for pkg in just greetd $components cosmic-desktop kladd; do
     if [ "$(installed_version "$pkg")" = "$(recipe_version "$pkg")" ]; then
         echo "== $pkg: already installed"
         continue
@@ -43,7 +53,7 @@ done
 
 cat <<'MSG'
 
-COSMIC is installed. To log in to it:
+COSMIC and Kladd are installed. To log in to COSMIC:
   systemctl enable cosmic-greeter   # becomes display-manager.service
   systemctl reboot
 MSG
