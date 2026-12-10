@@ -1,0 +1,45 @@
+# Security update of Shadow, built as in BLFS (systemd) with Linux-PAM: the
+# system rebuilt Shadow with PAM in Fas 3 (docs/bygglista.md).
+# https://www.linuxfromscratch.org/blfs/view/systemd/postlfs/shadow.html
+# Fixes sa-13.1-143. lpkg install replaces the hand-built ("adopted") version.
+# /etc/login.defs and /etc/default/useradd are config files: yours are kept,
+# the new ones are saved as *.lpkg-new. The PAM files in /etc/pam.d are
+# not shipped (pamddir=): the ones you wrote from the book stay.
+
+[package]
+name = "shadow"
+version = "4.20.4"
+description = "Programs for handling passwords"
+
+[[source]]
+url = "https://github.com/shadow-maint/shadow/releases/download/{version}/shadow-{version}.tar.xz"
+sha256 = "639d03cd7821b4086deba50485a1b8041acbb0d1d3c33c20ebd4708e0eeb9bc7"
+
+[depends]
+run = ["linux-pam"]
+
+[build]
+script = '''
+find man -name Makefile.in -exec sed -i 's/getspnam\.3 / /' {} \;
+find man -name Makefile.in -exec sed -i 's/passwd\.5 / /'   {} \;
+sed -e 's@#ENCRYPT_METHOD DES@ENCRYPT_METHOD YESCRYPT@' \
+    -e 's@/var/spool/mail@/var/mail@'                   \
+    -e '/PATH=/{s@/sbin:@@;s@/bin:@@}'                  \
+    -i etc/login.defs
+./configure --sysconfdir=/etc   \
+            --disable-static    \
+            --without-libbsd    \
+            --with-{b,yes}crypt
+make
+make DESTDIR="$PKG" exec_prefix=/usr pamddir= install
+make DESTDIR="$PKG" -C man install-man
+# The book then comments out what PAM does instead in /etc/login.defs.
+for FUNCTION in FAIL_DELAY FAILLOG_ENAB LASTLOG_ENAB MAIL_CHECK_ENAB \
+                OBSCURE_CHECKS_ENAB PORTTIME_CHECKS_ENAB QUOTAS_ENAB \
+                CONSOLE MOTD_FILE FTMP_FILE NOLOGINS_FILE ENV_HZ PASS_MIN_LEN \
+                SU_WHEEL_ONLY PASS_CHANGE_TRIES PASS_ALWAYS_WARN CHFN_AUTH \
+                ENCRYPT_METHOD ENVIRON_FILE
+do
+    sed -i "s/^${FUNCTION}/# &/" "$PKG/etc/login.defs"
+done
+'''

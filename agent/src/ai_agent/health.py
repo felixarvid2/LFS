@@ -200,8 +200,8 @@ def packages(db: Path = LPKG_DB, recipes: Path = RECIPES) -> list[dict]:
                     f"{installed.get(dep)} is installed. Rebuild it."))
     updates = []
     for r in rows:
-        if r["adopted"]:
-            continue
+        # Adopted packages (built by hand from the books) only when a recipe
+        # exists, e.g. a security update of an LFS package.
         try:
             text = (recipes / r["name"] / "recipe.toml").read_text()
             version = tomllib.loads(text)["package"]["version"]
@@ -311,7 +311,7 @@ ADVISORIES_STALE = 3      # days without fetched advisories before saying so
 
 
 def security(store: Path | None = None, db: Path | None = None,
-             now: _dt.datetime | None = None) -> list[dict]:
+             now: _dt.datetime | None = None, recipes: Path | None = None) -> list[dict]:
     """LFS/BLFS security advisories for installed packages (fetched daily by
     ai-advisories.timer), one finding per package. A new advisory changes the
     id, so it is notified again."""
@@ -335,27 +335,35 @@ def security(store: Path | None = None, db: Path | None = None,
             "The security advisories have not been updated for days. Why does "
             "ai-advisories.service fail?"))
     by_package: dict[str, list[dict]] = {}
-    for m in advisories.match(data.get("advisories", []), advisories.installed_packages(db)):
+    for m in advisories.match(data.get("advisories", []), advisories.installed_packages(db),
+                              advisories.recipe_versions(recipes)):
         by_package.setdefault(m["package"], []).append(m)
     for package, ms in sorted(by_package.items()):
         worst = min(ADVISORY_RANK.index(m["severity"]) for m in ms)
         affected = [m for m in ms if m["status"] == "affected"]
         fixed = sorted({v for m in affected for v in m["fixed"]}, key=advisories.version_key)
         ids = ", ".join(f"{m['id']} ({m['severity']})" for m in ms)
+        recipe = next((m["recipe"] for m in ms if m.get("recipe")), None)
+        installed = ms[0]["installed"]
         if affected:
             severity = "problem" if worst <= 1 else "warning"
-            title = (f"{package} {ms[0]['installed']}: {len(ms)} security "
+            title = (f"{package} {installed}: {len(ms)} security "
                      f"advisor{'y' if len(ms) == 1 else 'ies'}, worst {ADVISORY_RANK[worst]}")
             detail = f"{ids}. Fixed in {package} {fixed[-1]}." if fixed else ids
         else:
             severity = "warning" if worst <= 1 else "info"
-            title = f"{package} {ms[0]['installed']}: read the security advisory"
+            title = f"{package} {installed}: read the security advisory"
             detail = f"{ids}. The fix is a patch or a setting, not a newer version."
+        if recipe:
+            detail += f" Update: lpkg install {package} ({recipe})."
+            ask = (f"LFS security advisories {', '.join(m['id'] for m in ms)} concern {package} "
+                   f"{installed}, and the recipe has {recipe}. Should I update it now?")
+        else:
+            ask = (f"LFS security advisories {', '.join(m['id'] for m in ms)} concern {package} "
+                   f"{installed}. Am I affected, and how do I update it?")
         out.append(finding(
             f"advisory:{package}:" + ",".join(sorted(m["id"] for m in ms)), severity,
-            title, detail,
-            f"LFS security advisories {', '.join(m['id'] for m in ms)} concern {package} "
-            f"{ms[0]['installed']}. Am I affected, and how do I update it?"))
+            title, detail, ask))
     return out
 
 

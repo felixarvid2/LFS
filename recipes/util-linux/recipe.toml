@@ -1,0 +1,47 @@
+# Security update of an LFS package, built as in the LFS development book
+# (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
+# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/util-linux.html
+# Fixes sa-13.1-048 (2.42.4 completes its fixes).
+# wall and write are setgid tty: lpkg drops setgid when it makes everything
+# root-owned, so post_install gives them their group back.
+
+[package]
+name = "util-linux"
+version = "2.42.4"
+description = "Miscellaneous system utilities and libblkid, libmount, libuuid"
+
+[[source]]
+url = "https://www.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-{version}.tar.xz"
+sha256 = "fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec"
+
+[build]
+script = '''
+./configure --bindir=/usr/bin     \
+            --libdir=/usr/lib     \
+            --runstatedir=/run    \
+            --sbindir=/usr/sbin   \
+            --disable-chfn-chsh   \
+            --disable-login       \
+            --disable-nologin     \
+            --disable-su          \
+            --disable-setpriv     \
+            --disable-runuser     \
+            --disable-pylibmount  \
+            --disable-liblastlog2 \
+            --disable-static      \
+            --without-python      \
+            ADJTIME_PATH=/var/lib/hwclock/adjtime \
+            --docdir=/usr/share/doc/util-linux-$VERSION
+make
+make DESTDIR="$PKG" install
+'''
+
+[hooks]
+post_install = '''
+for f in wall write; do
+    if [ -f "$LPKG_ROOT/usr/bin/$f" ]; then
+        chgrp tty "$LPKG_ROOT/usr/bin/$f"
+        chmod 2755 "$LPKG_ROOT/usr/bin/$f"
+    fi
+done
+'''

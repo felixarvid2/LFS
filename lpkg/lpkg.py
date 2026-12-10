@@ -14,6 +14,7 @@ bare LFS system.
 from __future__ import annotations
 
 import argparse
+import copy
 import datetime as _dt
 import hashlib
 import json
@@ -21,6 +22,7 @@ import os
 import re
 import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 import tarfile
@@ -518,6 +520,13 @@ def build(ctx: Context, recipe: Recipe, keep_work: bool = False,
         out = ctx.packages_dir / f"{recipe.full_name}.tar.xz"
 
         def as_root(info: tarfile.TarInfo) -> tarfile.TarInfo:
+            # Everything is owned by root. A setgid file would become setgid
+            # root, which it never was meant to be (wall is setgid tty): drop
+            # the bit, and let the recipe's post_install set the group.
+            if info.isfile() and info.mode & stat.S_ISGID and info.gid != 0:
+                log(f"{info.name}: setgid bit dropped (group {info.gname or info.gid}); "
+                    "restore it in post_install")
+                info.mode &= ~stat.S_ISGID
             info.uid = info.gid = 0
             info.uname = info.gname = "root"
             return info
@@ -582,8 +591,12 @@ def install(ctx: Context, archive: Path, force: bool = False) -> str:
         skip = set()
         for path in new_files:
             target = ctx.root / path
-            if is_config(path) and target.exists() and not target.is_symlink():
+            if is_config(path) and target.is_file() and not target.is_symlink():
                 prev = old_files.get(path)
+                member = new_files[path]
+                if prev is None and member.isfile() and \
+                        sha256_file(target) == _member_sha256(tf, member):
+                    continue  # the same file (e.g. over an adopted package): take it over
                 if prev is None or sha256_file(target) != prev["sha256"]:
                     skip.add(path)
                     new_path = Path(str(target) + ".lpkg-new")
@@ -594,10 +607,7 @@ def install(ctx: Context, archive: Path, force: bool = False) -> str:
                         log(f"kept modified {target}; new version saved as {new_path}")
 
         to_extract = [m for m in members if rel(m.name) not in skip]
-        # Paths were validated above. 'fully_trusted' keeps ownership, setuid
-        # bits (needed by e.g. sudo) and absolute symlink targets, which
-        # packages legitimately ship.
-        tf.extractall(ctx.root, members=to_extract, filter="fully_trusted")
+        extract_atomically(tf, ctx.root, to_extract)
 
     with db.conn:
         db.conn.execute(
@@ -625,6 +635,49 @@ def install(ctx: Context, archive: Path, force: bool = False) -> str:
     action = f"upgraded {old['version']} -> {version}" if old else f"installed {version}"
     log(f"{name}: {action}")
     return name
+
+
+def _member_sha256(tf: tarfile.TarFile, member: tarfile.TarInfo) -> str:
+    h = hashlib.sha256()
+    data = tf.extractfile(member)
+    if data is not None:
+        for chunk in iter(lambda: data.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def extract_atomically(tf: tarfile.TarFile, root: Path, members: list[tarfile.TarInfo]) -> None:
+    """Unpack so that no file is ever half-written or missing: each file,
+    symlink and hard link is written under a temporary name in its directory
+    and renamed over the old one. Programs that have the old version open, or
+    mapped (libcrypto.so for sshd during an OpenSSL update), keep the old
+    inode instead of seeing it truncated under them, which would crash them
+    with SIGBUS. Hard links come last, so they point at the new files.
+
+    Paths were validated by the caller. 'fully_trusted' keeps ownership,
+    setuid bits (needed by e.g. sudo) and absolute symlink targets, which
+    packages legitimately ship."""
+    # Existing directories keep their owner and mode (/etc/ssl/private may
+    # be 0700 on purpose); only missing ones are created.
+    dirs = [m for m in members if m.isdir() and not (root / rel(m.name)).is_dir()]
+    others = sorted((m for m in members if not m.isdir()), key=lambda m: m.islnk())
+    tf.extractall(root, members=dirs, filter="fully_trusted")
+    for m in others:
+        path = rel(m.name)
+        parent, base = os.path.split(path)
+        tag = hashlib.sha256(path.encode()).hexdigest()[:12]
+        staged = copy.copy(m)
+        staged.name = os.path.join(parent, f".lpkg-tmp-{os.getpid()}-{tag}")
+        tmp = root / staged.name
+        try:
+            if tmp.exists() or tmp.is_symlink():
+                tmp.unlink()
+            tf.extract(staged, root, filter="fully_trusted")
+            os.replace(tmp, root / path)
+        except BaseException:
+            if tmp.exists() or tmp.is_symlink():
+                tmp.unlink()
+            raise
 
 
 def _remove_file(root: Path, path: str, row: sqlite3.Row) -> None:
@@ -700,6 +753,10 @@ def remove(ctx: Context, name: str, force: bool = False) -> None:
 def adopt(ctx: Context, name: str, version: str, description: str = "") -> None:
     """Register a package installed by hand (e.g. the LFS base system)."""
     db = ctx.db()
+    old = db.package(name)
+    if old is not None and not old["adopted"]:
+        raise LpkgError(f"{name} {old['version']} is installed from a recipe; adopting it would "
+                        f"forget its files (lpkg remove {name} first if you built it by hand)")
     with db.conn:
         db.conn.execute(
             "INSERT OR REPLACE INTO packages (name, version, description, installed_at, adopted) "

@@ -5,6 +5,8 @@ LFS saknar pakethanterare, och en AI-agent som ska kunna "hantera program" behö
 - **Bygga:** källkoden laddas ner och kontrolleras med sha256. Receptets skript körs, och allt installeras med `DESTDIR=$PKG` till en staging-katalog som packas till `<namn>-<version>.tar.xz`.
 - **Installera:** arkivet packas upp i `/`, och varje fil registreras med sha256 i SQLite (`/var/lib/lpkg/db.sqlite`).
 - **Uppgradera:** filer som inte längre finns i den nya versionen tas bort. **Konfigurationsfiler i `/etc` som du har ändrat behålls**, och den nya versionen sparas som `*.lpkg-new`.
+  - Varje fil skrivs först under ett tillfälligt namn i samma katalog och byts sedan in med `rename`. Ett program som har den gamla versionen öppen, till exempel `sshd` med `libcrypto.so` under en OpenSSL-uppdatering, behåller den. Om filen i stället skrevs över på plats skulle programmet krascha (SIGBUS). Ingen fil är heller halvskriven eller saknas en stund.
+- **Ägare:** allt i ett paket ägs av root. En setgid-fil skulle då bli setgid root, så lpkg tar bort setgid-biten och skriver det i loggen. Receptet ger filen rätt grupp i `post_install`, som `util-linux` gör för `wall` och `write`.
 - **Säkerhet:**
   - Arkiv med `..`-sökvägar avvisas, liksom arkiv som skriver genom en symlänk.
   - Filer som ägs av ett annat paket skrivs inte över, om du inte anger `--force`.
@@ -124,3 +126,24 @@ Installera alltid under `/usr`, aldrig via symlänkarna `/lib` eller `/bin`.
 3. Kör `lpkg install <namn>`.
 
 Paket som du hellre bygger direkt efter boken registrerar du med `lpkg adopt`.
+
+## Säkerhetsuppdateringar av LFS-paket
+
+LFS-paketen från kapitel 8 är registrerade med `lpkg adopt` och har ingen fillista. När LFS eller BLFS publicerar ett säkerhetsmeddelande för ett av dem syns det i [hälsokollen](agent.md#säkerhetsmeddelanden). Finns det ett recept med rättelsen står kommandot i fyndet:
+
+```bash
+cd /usr/src/ai-native-lfs && git pull      # nya recept
+ai-advisories                              # vilka paket som berörs, och receptet som rättar
+sudo lpkg install openssl                  # bygger, tar en snapshot och ersätter den handbyggda versionen
+```
+
+- Recepten följer LFS utvecklingsbok (systemd), kapitel 8, med `DESTDIR="$PKG"`. Det är den bok säkerhetsmeddelandena hänvisar till. Shadow byggs som i BLFS, med Linux-PAM.
+- Efter `lpkg install` är paketet inte längre `adopted`. Det har en fillista, och nästa uppdatering tar bort filer som inte finns kvar. `lpkg adopt` vägrar därefter att registrera det som handbyggt igen, och `adopt-lfs.sh` hoppar över paket som redan finns.
+- Filer som bara fanns i den handbyggda versionen ligger kvar, till exempel `/usr/lib/libz.so.1.3.2` eller `/usr/share/doc/openssl-4.0.1`. lpkg vet inte att de finns, och de stör inte.
+- Dina konfigurationsfiler behålls: `/etc/ssl/openssl.cnf`, `/etc/login.defs` och `/etc/default/useradd`. De nya versionerna hamnar bredvid som `*.lpkg-new`.
+- Program som redan kör fortsätter med den gamla versionen tills de startas om. Starta om tjänster som använder biblioteket, eller hela datorn. `dbus-daemon` och `systemd` byter först vid nästa start.
+- Agenten kan också installera uppdateringen (`install_package` i `changes`-servern), efter din fråga och polkit.
+
+Recepten är provbyggda med lpkg i en container (Ubuntu 24.04, 2026-12-10). Alla elva installerades sedan över en testrot med de handbyggda LFS 13.1-paketen registrerade. Ett program som hade det gamla `libcrypto.so.4` laddat körde vidare under OpenSSL-uppdateringen. `wall` och d-bus hjälpprogram fick rätt grupp, och `/etc/ssl/private` behöll 0700. Efteråt gav säkerhetskollen bara Python-meddelandena.
+
+Recept finns för: `d-bus`, `expat`, `libffi`, `openssl`, `patch`, `pcre2`, `pkgconf`, `shadow`, `util-linux`, `vim` och `zlib`. Python 3.14 → 3.15, som säkerhetsmeddelandena för Python föreslår, är ett större byte: alla Python-moduler måste byggas om för den nya versionen. Det görs därför inte med ett recept här. glibc rättas med en patch enligt boken.

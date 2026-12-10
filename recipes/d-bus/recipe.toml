@@ -1,0 +1,36 @@
+# Security update of an LFS package, built as in the LFS development book
+# (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
+# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/dbus.html and
+# https://www.linuxfromscratch.org/blfs/view/systemd/general/dbus.html
+# Fixes sa-13.1-123. Named d-bus as in the LFS package list, so it replaces
+# the adopted package. The running dbus-daemon keeps the old version until
+# the next boot (restarting the system bus is not safe).
+
+[package]
+name = "d-bus"
+version = "1.16.4"
+description = "Message bus system"
+
+[[source]]
+url = "https://dbus.freedesktop.org/releases/dbus/dbus-{version}.tar.xz"
+sha256 = "d08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac"
+
+[depends]
+build = ["meson", "ninja"]
+
+[build]
+script = '''
+meson setup build --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nofallback
+ninja -C build
+DESTDIR="$PKG" ninja -C build install
+if [ -e "$PKG/usr/share/doc/dbus" ]; then
+    mv "$PKG/usr/share/doc/dbus" "$PKG/usr/share/doc/dbus-$VERSION"
+fi
+'''
+
+[hooks]
+# As in BLFS: the activation helper is setuid root, run by group messagebus.
+post_install = '''
+chown root:messagebus "$LPKG_ROOT/usr/libexec/dbus-daemon-launch-helper"
+chmod 4750 "$LPKG_ROOT/usr/libexec/dbus-daemon-launch-helper"
+'''

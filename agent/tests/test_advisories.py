@@ -227,3 +227,31 @@ def test_cli(tmp_path, monkeypatch, db, capsys):
     assert adv.main(["show", "sa-13.1-161"]) == 0
     assert "Node.js 26.15.0" in capsys.readouterr().out
     assert adv.main(["show", "sa-1.0-1"]) == 1
+
+
+def test_match_names_a_recipe_with_the_fix():
+    found = adv.match(adv.parse(SAMPLE), [pkg("openssl", "4.0.1")], {"openssl": "4.0.2"})
+    recipe = {m["id"]: m.get("recipe") for m in found}
+    assert recipe == {"sa-13.1-021": "4.0.2",       # fixed in 4.0.2
+                      "sa-13.1-046": None}          # needs 4.0.3
+
+
+def test_recipe_versions(tmp_path):
+    for name, text in [("openssl", '[package]\nname = "openssl"\nversion = "4.1.0"\n'),
+                       ("broken", "not toml [")]:
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "recipe.toml").write_text(text)
+    assert adv.recipe_versions(tmp_path) == {"openssl": "4.1.0"}
+
+
+def test_health_finding_offers_the_recipe(tmp_path, monkeypatch, db):
+    monkeypatch.setenv("LPKG_DB", str(db))
+    store = saved(tmp_path, monkeypatch)
+    recipes = tmp_path / "recipes"
+    (recipes / "openssl").mkdir(parents=True)
+    (recipes / "openssl/recipe.toml").write_text('[package]\nname = "openssl"\nversion = "4.1.0"\n')
+    found = by_id(health.security(store, now=NOW, recipes=recipes))
+    openssl = found["advisory:openssl:sa-13.1-021,sa-13.1-046"]
+    assert openssl["detail"].endswith("Update: lpkg install openssl (4.1.0).")
+    assert "the recipe has 4.1.0. Should I update it now?" in openssl["ask"]
+    assert "Update:" not in found["advisory:glibc:sa-13.1-101"]["detail"]

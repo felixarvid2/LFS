@@ -1,0 +1,29 @@
+# Security update of an LFS package, built as in the LFS development book
+# (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
+# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/pcre2.html
+# Fixes sa-13.1-023 and sa-13.1-047.
+
+[package]
+name = "pcre2"
+version = "10.49"
+description = "Perl-compatible regular expression library"
+
+[[source]]
+url = "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-{version}/pcre2-{version}.tar.bz2"
+sha256 = "53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384"
+
+[build]
+script = '''
+./configure --prefix=/usr                         \
+            --docdir=/usr/share/doc/pcre2-$VERSION \
+            --enable-unicode                      \
+            --enable-jit                          \
+            --enable-pcre2-16                     \
+            --enable-pcre2-32                     \
+            --enable-pcre2grep-libz               \
+            --enable-pcre2grep-libbz2             \
+            --enable-pcre2test-libreadline        \
+            --disable-static
+make
+make DESTDIR="$PKG" install
+'''

@@ -1,0 +1,30 @@
+# Security update of an LFS package, built as in the LFS development book
+# (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
+# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/pkgconf.html
+# Fixes sa-13.1-142. The book unpacks its own Meson because Meson is not
+# installed yet at that point; here the installed one is used. --libdir=lib
+# is LFS Meson's default anyway; it keeps a distribution's Meson from
+# choosing lib/x86_64-linux-gnu.
+
+[package]
+name = "pkgconf"
+version = "3.0.11"
+description = "pkg-config implementation"
+
+[[source]]
+url = "https://distfiles.ariadne.space/pkgconf/pkgconf-{version}.tar.xz"
+sha256 = "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4"
+
+[depends]
+build = ["meson", "ninja"]
+
+[build]
+script = '''
+sed '/^test_api_util_exe/,/^test(.*test_api_util_exe)/d' -i meson.build
+meson setup build --prefix=/usr --libdir=lib --buildtype=release
+ninja -C build
+DESTDIR="$PKG" ninja -C build install
+mv "$PKG/usr/share/doc/pkgconf" "$PKG/usr/share/doc/pkgconf-$VERSION"
+ln -s pkgconf   "$PKG/usr/bin/pkg-config"
+ln -s pkgconf.1 "$PKG/usr/share/man/man1/pkg-config.1"
+'''

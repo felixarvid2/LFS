@@ -173,7 +173,7 @@ Ett LFS-system har ingen distribution som skickar ut säkerhetsuppdateringar. I 
   - **check:** ingen jämförbar version står i texten, eller rättelsen är en patch för den installerade versionen, som glibc:s "upstream fixes". Det visas bara om paketet installerades före meddelandet. Läs det.
 - **Hälsokollen** gör ett fynd per paket. Är något meddelande Critical eller High blir fyndet ett problem, annars en varning. *Ask the agent* frågar om du är drabbad och hur du uppdaterar. Ett nytt meddelande för samma paket ger en ny notis. Har hämtningen inte lyckats på tre dagar blir det en varning.
 - **Agenten** läser matchningarna och hela texten med CVE-numren via `security_advisories` i `packages`-servern.
-- **Uppdatera** ett paket med ett nyare recept (`lpkg install`), eller bygg ett LFS-paket enligt den nya boken. Registrera sedan den nya versionen med `lpkg adopt namn version`, annars fortsätter fyndet att synas.
+- **Uppdatera:** finns ett recept med rättelsen står det i fyndet, till exempel "Update: lpkg install openssl (4.1.0)". Då frågar *Ask the agent* om agenten ska installera den nu. Recept finns för de LFS-paket som berördes i december 2026, se [lpkg.md](lpkg.md#säkerhetsuppdateringar-av-lfs-paket). Bygger du i stället ett paket för hand enligt den nya boken, registrera den nya versionen med `lpkg adopt namn version`. Annars fortsätter fyndet att synas.
 - **Namn:** meddelandenas paketnamn jämförs utan skiftläge och skiljetecken, så `dbus` hittar `d-bus`. Namn som skiljer sig mer står i `ALIASES` i `advisories.py`, till exempel `linux-kernel` → `linux`.
 
 ```bash

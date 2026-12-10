@@ -253,3 +253,91 @@ def test_install_into_staging_root_takes_no_snapshot(env, capsys):
     assert lpkg.main(args + ["install", "plain"]) == 0
     assert lpkg.main(args + ["remove", "plain"]) == 0
     assert "snapshot" not in capsys.readouterr().err
+
+
+def test_upgrade_replaces_files_atomically(env):
+    """A library in use must not be truncated: the new version is a new inode
+    renamed over the old one, so a program that has the old one open keeps it."""
+    tmp, root, args = env
+    script = ('install -Dm755 libx.so.1.0 "$PKG/usr/lib/libx.so.1.0"\n'
+              'ln -s libx.so.1.0 "$PKG/usr/lib/libx.so.1"\n'
+              'ln "$PKG/usr/lib/libx.so.1.0" "$PKG/usr/lib/libx-hard"')
+    src1 = make_source(tmp, "libx", "1.0", {"libx.so.1.0": "old library"})
+    write_recipe(tmp, "libx", "1.0", src1, script)
+    assert lpkg.main(args + ["install", "libx"]) == 0
+    lib = root / "usr/lib/libx.so.1.0"
+    before = lib.stat().st_ino
+    with open(lib) as in_use:
+        src2 = make_source(tmp, "libx", "2.0", {"libx.so.1.0": "new library"})
+        write_recipe(tmp, "libx", "2.0", src2, script)
+        assert lpkg.main(args + ["install", "libx"]) == 0
+        assert in_use.read() == "old library"
+    assert lib.read_text() == "new library" and lib.stat().st_ino != before
+    assert (root / "usr/lib/libx.so.1").read_text() == "new library"
+    assert (root / "usr/lib/libx-hard").stat().st_ino == lib.stat().st_ino
+    assert not [p for p in (root / "usr/lib").iterdir() if p.name.startswith(".lpkg-tmp")]
+
+
+def test_setgid_to_another_group_is_dropped(env, capsys):
+    """Packages are owned by root: a setgid-tty file must not become setgid root."""
+    import grp
+    import os
+    tmp, root, args = env
+    other = next((g.gr_gid for g in grp.getgrall() if g.gr_gid not in (0, os.getgid())), None)
+    if other is None or os.getuid() != 0:
+        pytest.skip("needs root and a second group")
+    src = make_source(tmp, "wall", "1.0", {"wall": "binary"})
+    write_recipe(tmp, "wall", "1.0", src,
+                 f'install -Dm2755 -g {other} wall "$PKG/usr/bin/wall"\n'
+                 'install -Dm4755 wall "$PKG/usr/bin/su-like"')
+    assert lpkg.main(args + ["install", "wall"]) == 0
+    assert oct((root / "usr/bin/wall").stat().st_mode & 0o7777) == "0o755"
+    assert oct((root / "usr/bin/su-like").stat().st_mode & 0o7777) == "0o4755"
+    assert "setgid bit dropped" in capsys.readouterr().err
+
+
+def test_existing_directory_keeps_its_mode(env):
+    tmp, root, args = env
+    (root / "etc/ssl/private").mkdir(parents=True)
+    (root / "etc/ssl/private").chmod(0o700)
+    src = make_source(tmp, "ssl", "1.0", {"key": "x"})
+    write_recipe(tmp, "ssl", "1.0", src,
+                 'install -dm755 "$PKG/etc/ssl/private" "$PKG/etc/ssl/new"\n'
+                 'install -Dm644 key "$PKG/usr/share/ssl/key"')
+    assert lpkg.main(args + ["install", "ssl"]) == 0
+    assert oct((root / "etc/ssl/private").stat().st_mode & 0o777) == "0o700"
+    assert oct((root / "etc/ssl/new").stat().st_mode & 0o777) == "0o755"
+
+
+def test_over_an_adopted_package_identical_config_is_taken_over(env, capsys):
+    """An LFS package built by hand, then a recipe for it (a security update):
+    its unchanged /etc files are taken over, changed ones are kept."""
+    tmp, root, args = env
+    (root / "etc").mkdir()
+    (root / "etc/same.conf").write_text("a=1\n")
+    (root / "etc/mine.conf").write_text("a=custom\n")
+    assert lpkg.main(args + ["adopt", "tool", "1.0"]) == 0
+    src = make_source(tmp, "tool", "2.0", {"same.conf": "a=1\n", "mine.conf": "a=2\n"})
+    write_recipe(tmp, "tool", "2.0", src,
+                 'install -Dm644 same.conf "$PKG/etc/same.conf"\n'
+                 'install -Dm644 mine.conf "$PKG/etc/mine.conf"')
+    assert lpkg.main(args + ["install", "tool"]) == 0
+    assert not (root / "etc/same.conf.lpkg-new").exists()
+    assert (root / "etc/mine.conf").read_text() == "a=custom\n"
+    assert (root / "etc/mine.conf.lpkg-new").read_text() == "a=2\n"
+    import sqlite3
+    conn = sqlite3.connect(root / "var/lib/lpkg/db.sqlite")
+    assert conn.execute("SELECT version, adopted FROM packages WHERE name = 'tool'").fetchone() \
+        == ("2.0", 0)
+    conn.close()
+
+
+def test_adopt_does_not_replace_a_recipe_install(env, capsys):
+    tmp, root, args = env
+    src = make_source(tmp, "zlib", "1.4", {"libz": "new"})
+    write_recipe(tmp, "zlib", "1.4", src, 'install -Dm755 libz "$PKG/usr/lib/libz.so.1.4"')
+    assert lpkg.main(args + ["install", "zlib"]) == 0
+    assert lpkg.main(args + ["adopt", "zlib", "1.3.2"]) != 0
+    assert "installed from a recipe" in capsys.readouterr().err
+    assert lpkg.main(args + ["--json", "files", "zlib"]) == 0
+    assert "usr/lib/libz.so.1.4" in capsys.readouterr().out

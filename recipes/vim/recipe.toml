@@ -1,0 +1,29 @@
+# Security update of an LFS package, built as in the LFS development book
+# (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
+# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/vim.html
+# Fixes sa-13.1-065, -086 and -110. The book downloads GitHub's archive of
+# the tag, which is not byte-stable; the tag's commit is used instead.
+# /etc/vimrc is yours (written by hand in the book) and is not shipped.
+
+[package]
+name = "vim"
+version = "9.2.1434"
+description = "Text editor"
+
+[[source]]
+git = "https://github.com/vim/vim"
+commit = "9b5a174e684bab3286d8f58f2080eb517f3c0007"   # tag v9.2.1434
+
+[build]
+script = '''
+echo '#define SYS_VIMRC_FILE "/etc/vimrc"' >> src/feature.h
+./configure --prefix=/usr
+make
+make DESTDIR="$PKG" install
+ln -s vim "$PKG/usr/bin/vi"
+for L in "$PKG"/usr/share/man/{,*/}man1/vim.1; do
+    ln -s vim.1 "$(dirname "$L")/vi.1"
+done
+install -d "$PKG/usr/share/doc"
+ln -s ../vim/vim92/doc "$PKG/usr/share/doc/vim-$VERSION"
+'''

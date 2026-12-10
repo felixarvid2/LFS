@@ -1,0 +1,21 @@
+# Security update of an LFS package, built as in the LFS development book
+# (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
+# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/zlib.html
+# Fixes sa-13.1-104. Still libz.so.1.
+
+[package]
+name = "zlib"
+version = "1.4"
+description = "Compression library"
+
+[[source]]
+url = "https://zlib.net/fossils/zlib-{version}.tar.gz"
+sha256 = "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+
+[build]
+script = '''
+./configure --prefix=/usr
+make
+make DESTDIR="$PKG" install
+rm -f "$PKG/usr/lib/libz.a"
+'''

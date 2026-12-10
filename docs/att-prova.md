@@ -273,6 +273,15 @@ bash tools/provning/prova-advisories.sh
   - [ ] `systemctl list-timers ai-advisories.timer` visar nästa körning
   - [ ] *Ask the agent* på ett fynd: agenten läser meddelandet med `security_advisories` och föreslår en uppdatering
   - [ ] uppdatera ett LFS-paket enligt boken, kör `lpkg adopt namn version` och sedan `sudo systemctl start ai-health`: fyndet försvinner
+- [ ] Säkerhetsuppdateringar med recept (direkt efter att LFS 13.1 är klart):
+  - [ ] fynden i `ai-health` säger "Update: lpkg install …" för openssl, expat, pcre2, util-linux, vim, zlib, d-bus, libffi, patch, pkgconf och shadow
+  - [ ] `sudo lpkg install zlib expat libffi patch pcre2 openssl pkgconf util-linux d-bus shadow vim`, i den ordningen, med en snapshot före varje paket
+  - [ ] under OpenSSL-uppdateringen: en öppen `ssh`-session och NetworkManager fortsätter att fungera
+  - [ ] `ls -l /usr/bin/wall /usr/libexec/dbus-daemon-launch-helper`: `root tty` med `-rwxr-sr-x`, och `root messagebus` med `-rwsr-x---`
+  - [ ] `/etc/ssl/openssl.cnf.lpkg-new`, `/etc/login.defs.lpkg-new`: dina filer är orörda
+  - [ ] logga in i greetd och med `su -` efter shadow-uppdateringen. Byt lösenord med `passwd`
+  - [ ] efter en omstart och `sudo systemctl start ai-advisories`: inga fynd kvar utom Python och glibc
+  - [ ] be agenten om en uppdatering via *Ask the agent* på ett fynd: `install_package` frågar dig och bygger i `ai-lpkg-*.service`
 
 ### B4. Snapshots på riktigt
 

@@ -125,8 +125,16 @@ def test_needs_rebuild(system):
                                    "built_against": "7.3.8", "installed": "7.3.9"}]
 
 
-def test_available_updates(system):
-    assert mp.available_updates() == [{"package": "tool", "installed": "1.0", "recipe": "1.1"}]
+def test_available_updates(system, monkeypatch):
+    assert mp.available_updates() == [
+        {"package": "tool", "installed": "1.0", "recipe": "1.1", "adopted": False}]
+    # An adopted package counts once a recipe exists for it (a security update).
+    recipes = Path(mp._recipes_dir())
+    (recipes / "make-ca").mkdir()
+    (recipes / "make-ca" / "recipe.toml").write_text(
+        '[package]\nname = "make-ca"\nversion = "1.16.2"\n')
+    assert {"package": "make-ca", "installed": "1.16.1", "recipe": "1.16.2",
+            "adopted": True} in mp.available_updates()
 
 
 def test_missing_database(tmp_path, monkeypatch):

@@ -1,0 +1,22 @@
+# Security update of an LFS package, built as in the LFS development book
+# (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
+# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/libffi.html
+# Fixes sa-13.1-140. --with-gcc-arch=native: built on the laptop it runs on.
+
+[package]
+name = "libffi"
+version = "3.8.2"
+description = "Foreign function interface library"
+
+[[source]]
+url = "https://github.com/libffi/libffi/releases/download/v{version}/libffi-{version}.tar.gz"
+sha256 = "a699fda2b090c4b46cb79cf60c4dacfce480eb05742c0de66acf3af174a47f92"
+
+[build]
+script = '''
+./configure --prefix=/usr    \
+            --disable-static \
+            --with-gcc-arch=native
+make
+make DESTDIR="$PKG" install
+'''

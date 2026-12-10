@@ -1,0 +1,23 @@
+# Security update of an LFS package, built as in the LFS development book
+# (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
+# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/expat.html
+# Fixes sa-13.1-045 (Critical), -064, -103 and -139.
+
+[package]
+name = "expat"
+version = "2.11.0"
+description = "XML parsing library"
+
+[[source]]
+url = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-{version}.tar.xz"
+sha256 = "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa"
+
+[build]
+script = '''
+./configure --prefix=/usr    \
+            --disable-static \
+            --docdir=/usr/share/doc/expat-$VERSION
+make
+make DESTDIR="$PKG" install
+install -m644 doc/*.{html,css} "$PKG/usr/share/doc/expat-$VERSION"
+'''

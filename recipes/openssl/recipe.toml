@@ -1,0 +1,31 @@
+# Security update of an LFS package, built as in the LFS development book
+# (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
+# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/openssl.html
+# Fixes sa-13.1-021 and sa-13.1-046. 4.1 keeps the 4.x ABI (libssl.so.4).
+# /etc/ssl/openssl.cnf is a config file: yours is kept, the new one is
+# saved as openssl.cnf.lpkg-new.
+
+[package]
+name = "openssl"
+version = "4.1.0"
+description = "Cryptography and TLS library and tools"
+
+[[source]]
+url = "https://github.com/openssl/openssl/releases/download/openssl-{version}/openssl-{version}.tar.gz"
+sha256 = "50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd"
+
+[depends]
+build = ["perl"]
+
+[build]
+script = '''
+./config --prefix=/usr         \
+         --openssldir=/etc/ssl \
+         --libdir=lib          \
+         shared                \
+         zlib-dynamic
+make
+make DESTDIR="$PKG" INSTALL_LIBS= MANSUFFIX=ssl install
+mv "$PKG/usr/share/doc/openssl" "$PKG/usr/share/doc/openssl-$VERSION"
+cp -fr doc/* "$PKG/usr/share/doc/openssl-$VERSION"
+'''

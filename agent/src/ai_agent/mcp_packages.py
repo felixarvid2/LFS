@@ -193,9 +193,12 @@ def needs_rebuild() -> list[dict]:
 @server.tool(annotations=READ_ONLY)
 def available_updates() -> list[dict]:
     """Installed packages whose recipe has another version than the installed
-    one (the recipes in /usr/src/ai-native-lfs/recipes, updated with git pull)."""
+    one (the recipes in /usr/src/ai-native-lfs/recipes, updated with git pull).
+    Adopted packages, built by hand from the LFS/BLFS books, are listed when a
+    recipe exists for them (security updates of LFS packages): lpkg install
+    replaces the hand-built version."""
     audit(log, "available_updates")
-    rows = _query("SELECT name, version FROM packages WHERE adopted = 0 ORDER BY name")
+    rows = _query("SELECT name, version, adopted FROM packages ORDER BY name")
     out = []
     for r in rows:
         recipe = _recipes_dir() / r["name"] / "recipe.toml"
@@ -204,7 +207,8 @@ def available_updates() -> list[dict]:
         except (OSError, tomllib.TOMLDecodeError, KeyError):
             continue
         if version != r["version"]:
-            out.append({"package": r["name"], "installed": r["version"], "recipe": version})
+            out.append({"package": r["name"], "installed": r["version"], "recipe": version,
+                        "adopted": bool(r["adopted"])})
     return out
 
 

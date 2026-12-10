@@ -39,6 +39,7 @@ import re
 import sqlite3
 import sys
 import tempfile
+import tomllib
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -46,6 +47,7 @@ from pathlib import Path
 URL = "https://www.linuxfromscratch.org/advisories/index.php"
 STORE = Path("/var/lib/ai-advisories/advisories.json")
 LPKG_DB = Path("/var/lib/lpkg/db.sqlite")
+RECIPES = Path("/usr/src/ai-native-lfs/recipes")
 LFS_RELEASE = Path("/etc/lfs-release")
 DEFAULT_RELEASE = "13.1"
 TIMEOUT = 60
@@ -84,6 +86,10 @@ def store_path() -> Path:
 
 def db_path() -> Path:
     return Path(os.environ.get("LPKG_DB", LPKG_DB))
+
+
+def recipes_path() -> Path:
+    return Path(os.environ.get("LPKG_RECIPES", RECIPES))
 
 
 # --- parsing ---------------------------------------------------------------------
@@ -304,14 +310,31 @@ def installed_packages(db: Path | None = None) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def recipe_versions(recipes: Path | None = None) -> dict[str, str]:
+    """name → version of every recipe (git pull in /usr/src/ai-native-lfs
+    brings new ones, e.g. security updates of LFS packages)."""
+    recipes = recipes or recipes_path()
+    out = {}
+    for f in sorted(recipes.glob("*/recipe.toml")):
+        try:
+            pkg = tomllib.loads(f.read_text())["package"]
+            out[pkg["name"]] = pkg["version"]
+        except (OSError, tomllib.TOMLDecodeError, KeyError, TypeError):
+            continue
+    return out
+
+
 def candidates(package: str, installed: dict[str, dict]) -> list[dict]:
     names = (package,) + ALIASES.get(package.lower(), ())
     wanted = {norm(n) for n in names}
     return [p for key, p in installed.items() if key in wanted]
 
 
-def match(advisories: list[dict], packages: list[dict]) -> list[dict]:
-    """The advisories that concern an installed package, newest first."""
+def match(advisories: list[dict], packages: list[dict],
+          recipes: dict[str, str] | None = None) -> list[dict]:
+    """The advisories that concern an installed package, newest first. With
+    the recipes, an affected match says whether a recipe has the fix."""
+    recipes = recipes or {}
     installed = {norm(p["name"]): p for p in packages}
     out = []
     for a in advisories:
@@ -333,6 +356,10 @@ def match(advisories: list[dict], packages: list[dict]) -> list[dict]:
                         "fixed": a["fixed"], "status": status, "severity": a["severity"],
                         "date": a["date"], "refs": a["refs"][:10],
                         "summary": a["text"][:300]})
+            recipe = recipes.get(p["name"])
+            if recipe and recipe != p["version"] and (
+                    status == "check" or is_fixed(recipe, a["fixed"])):
+                out[-1]["recipe"] = recipe
     out.sort(key=lambda m: (m["date"], m["id"]), reverse=True)
     return out
 
@@ -345,7 +372,8 @@ def matches(store: Path | None = None, db: Path | None = None) -> dict:
                         "(sudo systemctl start ai-advisories.service to fetch now)"}
     return {"fetched": data.get("fetched"), "release": data.get("release"),
             "advisories": len(data.get("advisories", [])),
-            "matches": match(data.get("advisories", []), installed_packages(db))}
+            "matches": match(data.get("advisories", []), installed_packages(db),
+                             recipe_versions())}
 
 
 def advisory(sa: str, store: Path | None = None) -> dict | None:
@@ -366,8 +394,9 @@ def _print(result: dict, out) -> None:
     for m in result["matches"]:
         fix = (" → " + " / ".join(m["fixed"])) if m["fixed"] else ""
         what = "affected" if m["status"] == "affected" else "read it"
-        print(f"{m['id']}  {m['severity']:<8} {m['package']} {m['installed']}{fix}  ({what})",
-              file=out)
+        how = f", recipe {m['recipe']}: lpkg install {m['package']}" if m.get("recipe") else ""
+        print(f"{m['id']}  {m['severity']:<8} {m['package']} {m['installed']}{fix}  "
+              f"({what}{how})", file=out)
 
 
 def main(argv: list[str] | None = None) -> int:
