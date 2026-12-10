@@ -125,9 +125,14 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
 8. **Inloggning:** `systemctl enable cosmic-greeter`. Det ger greetd med COSMIC:s inloggningsskärm som `display-manager.service`. Starta om.
 9. **Program:** [Firefox](https://www.linuxfromscratch.org/blfs/view/stable-systemd/xsoft/firefox.html). Firefox kräver Rust, LLVM/Clang, Node.js och cbindgen och är ett av de längsta byggena. COSMIC har egen terminal, filhanterare, texteditor, bildvisare och mediaspelare.
 
-## Fas 7 – AI i skrivbordet (kommande)
+## Fas 7 – AI i skrivbordet
 
-- Plugin till COSMIC:s launcher (pop-launcher): `ai …`
+Klart:
+
+- `ai` i terminalen och `ai <fråga>` i COSMIC:s launcher. Båda installeras av `install-agent.sh`. Lägg till din användare med `usermod -aG ai-users <användare>`, se [agent.md](agent.md#fråga-agenten-ai-och-launchern).
+
+Kommande:
+
 - Applet i COSMIC-panelen med chatt och status, som pratar med `goose serve` via ACP
 - Notiser med knapparna Godkänn och Neka
 - Fler MCP-servrar: `network` (NetworkManager), `packages` (`lpkg --json`), `hardware`, `snapshot` (btrfs), samt skrivande verktyg bakom polkit

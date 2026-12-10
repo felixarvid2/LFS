@@ -1,0 +1,17 @@
+// pop-launcher plugin (COSMIC launcher): "ai <question>" opens the question
+// in a terminal with the `ai` client. Installed by system/install-agent.sh
+// to /usr/lib/pop-launcher/plugins/ai/.
+(
+    name: "AI agent",
+    description: "Syntax: ai <question>\nExample: ai why does bluetooth not start?",
+    query: (
+        help: "ai ",
+        regex: "^\\s*[aA][iI]\\s",
+        isolate_with: "^\\s*[aA][iI]\\s",
+        priority: High,
+        no_sort: true,
+    ),
+    bin: (path: "/opt/ai/venv/bin/ai-launcher-plugin"),
+    icon: Name("dialog-question"),
+    history: false,
+)

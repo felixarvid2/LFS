@@ -10,6 +10,8 @@
 | Verktyg | `ai-mcp-systemd` (`agent/src/ai_agent/mcp_systemd.py`) | Läser units, status, journal och boot-tider. Ändrar ingenting |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
 | Konfiguration | `/etc/ai/agent.toml` | Leverantör, modell, goose-läge och sekretessregler |
+| Klient | `ai` (`agent/src/ai_agent/cli.py`) | Frågar agenten från en terminal via ACP och frågar dig innan verktyg körs |
+| Launcher | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC:s launcher öppnar frågan i en terminal med `ai` |
 
 ## Installation
 
@@ -32,6 +34,28 @@ Skriptet `install-agent.sh` gör följande:
 - lägger konfigurationen i `/etc/ai/` och goose-konfigurationen i `/var/lib/ai/.config/goose/`
 - skapar ACP-hemligheten (`goose-secret`)
 - installerar enheten
+
+## Fråga agenten: `ai` och launchern
+
+Lägg först till din vanliga användare i gruppen `ai-users` och logga ut och in:
+
+```bash
+sudo usermod -aG ai-users $USER
+```
+
+```bash
+ai varför startar inte bluetooth?     # en fråga, sedan avslut
+ai                                    # samtal, avsluta med Ctrl-D
+ai -i varför går fläkten hela tiden?  # fråga och fortsätt samtalet
+```
+
+- Svaret visas medan det skrivs. Verktygsanrop visas som `⚙ systemd: failed units`.
+- **Godkännande:** när goose vill köra ett verktyg som kräver godkännande visar `ai` verktyget och dess argument och frågar `Allow once? [y/N]`. Bara `y` tillåter, och bara den gången. "Tillåt alltid" går inte att välja härifrån. Utan terminal (stdin är en pipe) nekas alla sådana anrop.
+- **Ctrl-C** avbryter svaret som pågår. I väntan på en ny fråga avslutar det `ai`.
+- **Launchern:** skriv `ai <fråga>` i COSMIC:s launcher (Super) och tryck Enter. Frågan öppnas i en terminal med `ai -i`, så att du kan godkänna verktyg och fortsätta samtalet där. Pluginet kontaktar inte agenten medan du skriver, och det har aldrig hemligheten. Terminalen är `cosmic-term`, eller det du anger i `AI_TERMINAL` (till exempel `foot`).
+- Klienten säger i `initialize` att den varken ger agenten filåtkomst eller terminal (`fs`, `terminal`). Agenten når bara datorn genom sina MCP-servrar.
+
+**Hemligheten.** `goose serve` kräver ACP-hemligheten i varje anslutning (huvudet `X-Secret-Key`, annars HTTP 401). `install-agent.sh` dekrypterar den och lägger en kopia i `/etc/ai/client/goose-secret`, läsbar bara för root och gruppen `ai-users`. Kopian är okrypterad och skyddas bara av filrättigheterna. `AI_ACP_SECRET` i miljön går före filen.
 
 ## Leverantörer
 
@@ -110,7 +134,7 @@ Provkört 2026-12-09 på laptopen (Pop!_OS): den officiella binären startades s
 - Ett namn i `[goose] builtins` (alltså `--with-builtin`) laddas **alltid**, även om `config.yaml` stänger av det. Lämna listan tom.
 - goose slår också på andra inbyggda tillägg som förval: `analyze` (läser filer), `apps`, `Extension Manager` (låter modellen slå på tillägg, till exempel `developer`), `summon` (underagenter), `scheduler` och `tom`. De är nu avstängda i `system/goose/config.yaml`. Kvar blir systemd-verktygen och gooses eget `load_skill`.
 - Sessioner som skapas via ACP laddar tilläggen från `config.yaml` (systemd-servern startade och svarade).
-- **ACP-klienten är betrodd.** Enligt källkoden kan en klient skicka en egen tilläggslista i `session/new`, som då ersätter den i `config.yaml`, och byta läge för sessionen. Den som har `goose-secret` kan alltså slå på `developer`. Skyddet mot det är sandlådan och att hemligheten bara ges till skrivbordsklienten (COSMIC-appleten, kommande).
+- **ACP-klienten är betrodd.** Enligt källkoden kan en klient skicka en egen tilläggslista i `session/new`, som då ersätter den i `config.yaml`, och byta läge för sessionen. Den som har `goose-secret` kan alltså slå på `developer`. Skyddet mot det är sandlådan och att hemligheten bara kan läsas av gruppen `ai-users`. Lägg därför bara till dig själv i gruppen. Varje program som körs som en medlem kan läsa filen och styra agenten, med de rättigheter sandlådan ger användaren `ai`.
 
 ### Godkännandelägen
 
@@ -143,6 +167,17 @@ Provat på laptopen under Pop!_OS, se [`provbygge.md`](provbygge.md):
 
 - goose bygger och installeras via `lpkg`, även med rustc 1.97.1 (samma version som BLFS).
 - `ai-goose.service` fungerar som riktig systemenhet: användaren `ai`, hemligheter via `LoadCredentialEncrypted`, läsrätt till journalen via `systemd-journal`, och granskningsraderna hamnar i `journalctl -u ai-goose`.
+
+### Klienten `ai` mot goose
+
+Provkört 2026-12-10 i en container. Där kördes goose 1.62.0 (`portable-default`) genom `ai-goose-start` med läget `approve`, den riktiga `ai-mcp-systemd` och låtsasmodellen från `tools/provning`, som begär `failed_units`:
+
+- Med terminal: goose skickade `session/request_permission`, `ai` visade verktyget och frågade, svaret `y` gick fram och verktyget kördes. Det misslyckades bara för att containern saknar systemd.
+- Utan terminal nekades anropet utan fråga, och modellen fick veta det.
+- Fel hemlighet gav HTTP 401.
+- Fake-servern i `agent/tests/test_acp_cli.py` efterliknar det här flödet.
+
+`goose serve` kräver att sessionens katalog (`/var/lib/ai`) finns. Annars svarar den `Invalid params: invalid directory path`.
 
 ### Kvar att kontrollera på LFS-systemet
 

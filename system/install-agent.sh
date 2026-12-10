@@ -44,6 +44,14 @@ if [ ! -e /etc/ai/credentials/goose-secret.cred ]; then
     chmod 0600 /etc/ai/credentials/goose-secret.cred
 fi
 
+echo "==> desktop client: ai, launcher plugin, ACP secret for group ai-users"
+# The client secret is the same as the service's, readable by ai-users only.
+install -d -m 0750 -o root -g ai-users /etc/ai/client
+systemd-creds decrypt --name=goose-secret /etc/ai/credentials/goose-secret.cred - \
+    | install -m 0640 -o root -g ai-users /dev/stdin /etc/ai/client/goose-secret
+ln -sf "$venv/bin/ai" /usr/bin/ai
+install -Dm644 "$sys/pop-launcher/ai/plugin.ron" /usr/lib/pop-launcher/plugins/ai/plugin.ron
+
 echo "==> systemd unit"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload
@@ -59,4 +67,7 @@ Done. Next steps:
       unit drop-in that drops the api-key credential)
   3. Start the agent:              systemctl enable --now ai-goose
   4. Follow the log:               journalctl -u ai-goose -f
+  5. Let your desktop user talk to the agent:
+                                   usermod -aG ai-users <user>
+     (log out and in), then: ai, or "ai <question>" in the launcher
 EOF
