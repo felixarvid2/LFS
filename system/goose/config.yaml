@@ -91,6 +91,20 @@ extensions:
       AI_AGENT_CONFIG: /etc/ai/agent.toml
     timeout: 300
 
+  # Files in /etc and lpkg packages (mcp_changes.py), through the root helper
+  # ai-changesd: snapshot first, polkit (50-ai-changes.rules) decides, every
+  # change recorded and undoable (ai-changes).
+  changes:
+    type: stdio
+    name: changes
+    enabled: true
+    cmd: /opt/ai/venv/bin/ai-mcp-changes
+    args: []
+    env_keys: []
+    envs:
+      AI_AGENT_CONFIG: /etc/ai/agent.toml
+    timeout: 300
+
   # goose's other default-on platform extensions. They are not needed by the
   # system agent and each widens what the model can do, so they are off
   # (verified with goose 1.62.0: with these entries the model is only offered

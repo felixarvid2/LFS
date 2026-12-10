@@ -13,6 +13,9 @@
 | Verktyg | `ai-mcp-hardware` (`agent/src/ai_agent/mcp_hardware.py`) | Läser hårdvaran ur `/sys` och `/proc`. Ändrar ingenting |
 | Verktyg | `ai-mcp-snapshot` (`agent/src/ai_agent/mcp_snapshot.py`) | Listar och jämför snapshots, och skapar nya via `ai-snapshotd` |
 | Verktyg | `ai-mcp-actions` (`agent/src/ai_agent/mcp_actions.py`) | Det agenten får ändra: starta om tjänster, ansluta och koppla från sparade nätverk. polkit avgör |
+| Verktyg | `ai-mcp-changes` (`agent/src/ai_agent/mcp_changes.py`) | Ändrar konfigurationsfiler i `/etc` och installerar paket med lpkg, via `ai-changesd` |
+| Ändringshjälpare | `ai-changesd` (`changesd.py`), `ai-changes.socket` | Root-process som startas per anrop. Frågar polkit, tar en snapshot och skriver filen eller startar installationen |
+| Ändringsloggen | `ai-changes` (`changes.py`), `/var/lib/ai-changes` | Varje ändring agenten gjort, med diff, och ångra |
 | Snapshot-hjälpare | `ai-snapshotd` (`snapshotd.py`), `ai-snapshot.socket` | Root-process som startas per anrop. Kan bara skapa snapshots, och frågar polkit först |
 | Snapshots för dig | `ai-snapshot` (`snapshot_cli.py`) | Lista, jämföra, skapa, ta bort och rulla tillbaka |
 | Stående godkännanden | `ai-approvals` (`approvals.py`) | Vilka verktyg goose kör utan att fråga, eller aldrig kör |
@@ -160,7 +163,9 @@ Harnessen räknas som **obetrodd**. En loggrad eller webbsida kan innehålla ins
    - agenten får bara skriva till `/var/lib/ai`
    - systemanrop filtreras
 2. **Läsande verktyg** (som `ai-mcp-systemd`) är markerade `readOnlyHint`. I läget `smart_approve` körs de utan att fråga, i `approve` frågar goose ändå (se nedan).
-3. **Skrivande verktyg** (servern `actions`) går via polkit. Regeln `50-ai-actions.rules` säger ja till exakt det agenten får göra och nej till allt annat som systemd och NetworkManager frågar polkit om. Användaren `ai` har ingen session, så den kan aldrig få en lösenordsdialog. Dessutom frågar `ai` dig före varje anrop (i båda lägena `approve` och `smart_approve`), om du inte har gett verktyget ett [stående godkännande](#stående-godkännanden). Verktygen ändrar inga filer, så ingen snapshot tas. Ändringar i filer ska ta en snapshot först med `create_snapshot`.
+3. **Skrivande verktyg** (servrarna `actions` och `changes`) går via polkit. Regeln `50-ai-actions.rules` säger ja till exakt det agenten får göra och nej till allt annat som systemd och NetworkManager frågar polkit om. Regeln `50-ai-changes.rules` räknar upp de filer agenten får ändra och de paket den inte får installera. Användaren `ai` har ingen session, så den kan aldrig få en lösenordsdialog. Dessutom frågar `ai` dig före varje anrop (i båda lägena `approve` och `smart_approve`), om du inte har gett verktyget ett [stående godkännande](#stående-godkännanden).
+   - `actions` ändrar inga filer, så ingen snapshot tas.
+   - `changes` skriver aldrig själv. Root-hjälparen `ai-changesd` tar en snapshot först, och varje ändring sparas så att den kan ångras.
 4. **Maskering av känslig data** sker i varje MCP-server innan utdata lämnar datorn.
 5. **Spårbarhet:** MCP-servrarna loggar varje verktygsanrop med namn och argument (`ai-mcp-systemd: tool=… args=…`) direkt till journalen. Läs dem med `journalctl -u ai-goose -t ai-mcp-systemd`.
 
@@ -170,7 +175,7 @@ Riskklasser:
 |---|---|---|
 | Läsa | loggar, status, paketlista | Automatiskt |
 | Ångringsbart | starta om en tjänst, ansluta till ett sparat wifi | Du bekräftar i `ai`, polkit-regeln begränsar vad som går |
-| Systemändring | installera paket, ändra i `/etc` | Bekräftas via polkit, snapshot tas först |
+| Systemändring | installera paket, ändra i `/etc` | Du bekräftar i `ai`. polkit-regeln begränsar vilka filer och paket, en snapshot tas först, och ändringen kan ångras |
 | Destruktivt | partitionera, ta bort användare | Agenten får bara föreslå kommandot |
 
 ## MCP-servern `systemd`
@@ -267,7 +272,77 @@ Listan finns bara i regeln. `ai-mcp-actions` läser den ur en läsbar kopia i `/
 **Inte med avsikt:**
 
 - **Nya nätverk:** ett lösenord skulle gå genom modellen, så nya nätverk lägger du till själv.
-- **Paketinstallation och ändringar i `/etc`:** de kräver en snapshot och ett eget verktyg.
+- **Paketinstallation och ändringar i `/etc`:** de görs av servern [`changes`](#mcp-servern-changes), som tar en snapshot först.
+
+## MCP-servern `changes`
+
+Ändrar konfigurationsfiler i `/etc` och installerar paket. Agenten skriver aldrig själv: varje ändring går genom root-hjälparen `ai-changesd`, som tar en snapshot först och sparar ändringen så att den kan ångras.
+
+| Verktyg | Vad det gör |
+|---|---|
+| `read_config` | Läser en textfil under `/etc`, med hemligheter maskerade. Säger om agenten får ändra filen (läser) |
+| `writable_files` | Vilka filer agenten får ändra och vilka paket den inte får installera (läser) |
+| `edit_config` | Byter ut en exakt textbit, som måste finnas precis en gång i filen, mot ny text (ändrar) |
+| `create_config` | Skapar en ny fil, till exempel en drop-in som `/etc/systemd/logind.conf.d/50-ai.conf`. Saknade kataloger skapas (ändrar) |
+| `list_changes` | De senaste ändringarna: fil, anledning, vem och snapshot (läser) |
+| `undo_change` | Lägger tillbaka filen som den var före en ändring. En fil som ändringen skapade tas bort (ändrar) |
+| `install_package` | Bygger och installerar, eller uppgraderar, ett paket från lpkg-recepten (ändrar) |
+| `package_job` | Hur en installation går: pågår, klar eller misslyckad, med de sista loggraderna (läser) |
+
+**Vilka filer.** Polkit-regeln `/etc/polkit-1/rules.d/50-ai-changes.rules` räknar upp dem i `AI_WRITABLE_FILES`:
+
+- drop-ins för journald, logind, resolved, timesyncd och sleep (`/etc/systemd/<namn>.conf.d/*.conf`)
+- `/etc/NetworkManager/conf.d/*.conf`
+- `/etc/bluetooth/main.conf` och `input.conf`
+- `/etc/xdg/mimeapps.list`, `/etc/locale.conf` och `/etc/vconsole.conf`
+
+Det är filer som bara ställer in något. En fil som kan peka ut ett program att köra ger root till den som skriver i den, till exempel unit-filer, udev-regler, `modprobe.d`, `profile.d`, autostart och PAM. Sådana står i `AI_PROTECTED_FILES`, som alltid vinner. Några av dem är dessutom spärrade i koden, vad regeln än säger: `/etc/ai`, polkit, sudoers, PAM, `passwd`/`shadow`, `/etc/systemd/system`, udev, `profile.d` och `ld.so`. Vill du ge agenten fler filer lägger du till dem i regeln och i kopian i `/usr/share/ai/`.
+
+**En ändring, steg för steg** (`edit_config`, `create_config`, `undo_change`):
+
+1. MCP-servern kontrollerar sökvägen mot regelns listor och vägrar text som innehåller `[REDACTED]`. Det är en maskerad hemlighet och inte filens riktiga text.
+2. Begäran går till `ai-changesd` via `/run/ai-changes.sock`, som bara root och gruppen `ai` kan öppna.
+3. Hjälparen kontrollerar sökvägen igen:
+   - den ligger under `/etc`
+   - ingen del av den är en symbolisk länk
+   - filen är en vanlig UTF-8-fil på högst 256 KiB
+   - den står inte i `[privacy] never_read`
+   - den står i regelns lista
+4. Hjälparen frågar polkit (`pkcheck`) om åtgärden `lfs.ainative.changes.edit-file` med sökvägen som detalj. **polkit avgör.** Regeln säger ja bara för användaren `ai` och tillåtna filer. Andra användare får den vanliga lösenordsfrågan.
+5. En btrfs-snapshot tas. Gör agenten flera ändringar inom en minut delar de på samma snapshot, som då är från före alla. Går det inte att ta en snapshot görs ingen ändring, om du inte har satt `require_snapshot = false` (se nedan).
+6. Filen skrivs atomärt, med samma ägare och rättigheter som förut. Nya filer får root och 0644.
+7. Ändringen sparas i `/var/lib/ai-changes/<id>/`: `info.json` (läsbar), samt den gamla filen och diffen (bara för root). De 200 senaste sparas.
+8. Agenten får tillbaka diffen, maskerad. Hjälparen loggar varje anrop: `journalctl -u 'ai-changes@*'`.
+
+**Ändringar görs genom att byta ut text**, inte genom att skriva hela filer. `read_config` maskerar hemligheter, och en hel fil som skrevs tillbaka skulle ersätta dem med `[REDACTED]`. Med `edit_config` rörs bara raderna som byts ut. Agenten är instruerad att hellre skapa en drop-in än att ändra en fil som distributionen äger.
+
+**Ångra.** `undo_change` eller `sudo ai-changes undo <id>` lägger tillbaka filen. Det vägras om filen har ändrats sedan dess, eftersom den ändringen annars skulle försvinna. Snapshoten finns också kvar för en större återställning.
+
+```bash
+ai-changes                         # alla ändringar, äldst först
+sudo ai-changes show <id>          # diffen
+sudo ai-changes undo <id>          # tillbaka som före ändringen
+```
+
+**Paket.** `install_package` frågar polkit om `lfs.ainative.changes.install-package` med paketnamnet som detalj. Det fungerar så här:
+
+- Bara recept i lpkg:s receptkatalog kan installeras (`[changes] recipes`, förval `/usr/src/ai-native-lfs/recipes`).
+- Regeln nekar kerneln, `linux-firmware`, NVIDIA-drivrutinerna och goose. De kräver omstart och bootloadern, eller så är det agenten själv.
+- Ett bygge kan ta en timme. Därför startar hjälparen `lpkg install <namn>` som en egen systemenhet, `ai-lpkg-<namn>-<tid>.service`, med `systemd-run` och låg prioritet (`Nice=10`, idle-I/O). Agenten följer den med `package_job`.
+- lpkg tar själv en snapshot före installationen. Med `require_snapshot = true` startas inget om snapshot-uppsättningen saknas.
+- Bara en installation åt gången.
+- Följ en installation själv med `journalctl -u 'ai-lpkg-*' -f`.
+
+**Inställningar** i `/etc/ai/agent.toml`:
+
+```toml
+[changes]
+require_snapshot = true        # false: tillåt ändringar utan snapshot (t.ex. prov utan btrfs)
+lpkg = "/usr/bin/lpkg"
+recipes = "/usr/src/ai-native-lfs/recipes"
+```
+
+Agenten kan inte ändra `agent.toml` eller polkit-reglerna, så den kan inte heller vidga sina egna rättigheter.
 
 ## Snapshots
 
@@ -315,7 +390,7 @@ sudo ai-snapshot rollback 20261210-093034    # gäller från nästa start
 
 **Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB. Ta bort den gamla roten med `btrfs subvolume delete` när du är nöjd. GRUB behöver inte ändras, eftersom den startar subvolymen som heter `@`.
 
-**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages`, `network`, `hardware`, `snapshot` och `actions` därifrån för hand.
+**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages`, `network`, `hardware`, `snapshot`, `actions` och `changes` därifrån för hand.
 
 ## Verifierat mot goose 1.62.0
 
@@ -382,3 +457,4 @@ Provkört 2026-12-10 i en container. Där kördes goose 1.62.0 (`portable-defaul
 
 - Samma sak på LFS, med LFS egen systemd och en rustc byggd enligt BLFS.
 - Att hemligheterna binds till TPM när systemd är byggt med tpm2-tss (`systemd-creds has-tpm2`).
+- `ai-changes@.service` med sandlådan: att den kan skriva i `/etc`, ta snapshots och starta `systemd-run` för paketinstallationer.

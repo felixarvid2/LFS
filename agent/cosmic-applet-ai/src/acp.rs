@@ -437,6 +437,8 @@ fn answer(request_id: Value, option_id: Option<String>) -> Value {
 /// goose's tool name from the title it shows ("actions: restart service" ->
 /// "actions__restart_service"), as `ai-approvals` takes it.
 pub fn tool_name(title: &str) -> String {
+    // goose may add the main argument after " · ", which is not part of the name.
+    let title = title.split(" · ").next().unwrap_or(title);
     match title.split_once(": ") {
         Some((ext, rest)) => format!("{ext}__{}", rest.replace(' ', "_")),
         None => title.replace(' ', "_"),
@@ -534,5 +536,6 @@ mod tests {
     fn tool_names() {
         assert_eq!(tool_name("actions: restart service"), "actions__restart_service");
         assert_eq!(tool_name("shell"), "shell");
+        assert_eq!(tool_name("changes: edit config · /etc/locale.conf"), "changes__edit_config");
     }
 }

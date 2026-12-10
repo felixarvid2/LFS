@@ -146,6 +146,4 @@ Klart:
 - lpkg tar en snapshot före varje `install` och `remove`, se [lpkg.md](lpkg.md#snapshot-före-ändringar).
 - Appleten i COSMIC-panelen (`cosmic-applet-ai`): samtal med agenten, läget som ikon och knappar för godkännanden. Den installeras av `install-all.sh` och finns i standardpanelen, se [agent.md](agent.md#appleten-i-cosmic-panelen).
 
-Kommande:
-
-- Skrivande verktyg som ändrar filer (installera paket, ändra konfiguration), med en snapshot först
+- MCP-servern `changes`: agenten kan ändra konfigurationsfiler i `/etc` och installera paket med lpkg. Polkit-regeln `50-ai-changes.rules` säger vilka filer och paket. Root-hjälparen `ai-changesd` tar en snapshot först och sparar varje ändring, så att den kan ångras med `ai-changes undo`. Se [agent.md](agent.md#mcp-servern-changes).

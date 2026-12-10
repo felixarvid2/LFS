@@ -38,7 +38,7 @@ PERMISSIONS = Path(os.environ.get("AI_GOOSE_PERMISSIONS",
                                   "/var/lib/ai/.config/goose/permission.yaml"))
 USER = "user"            # goose's section for the user's own choices
 LISTS = ("always_allow", "ask_before", "never_allow")
-SERVERS = ("systemd", "packages", "network", "hardware", "snapshot", "actions")
+SERVERS = ("systemd", "packages", "network", "hardware", "snapshot", "actions", "changes")
 
 
 class ApprovalError(Exception):
@@ -68,7 +68,7 @@ def known_tools() -> list[Tool]:
 def resolve(name: str, tools: list[Tool]) -> str:
     """Accept 'actions__restart_service', 'restart_service', 'restart service'
     or 'actions: restart service' (as `ai` shows it)."""
-    key = name.strip().lower().replace(": ", "__").replace(" ", "_")
+    key = name.split(" · ")[0].strip().lower().replace(": ", "__").replace(" ", "_")
     names = [t.name for t in tools]
     if key in names:
         return key

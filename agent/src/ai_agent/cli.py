@@ -146,8 +146,9 @@ class Terminal:
 
 def tool_name(title: str) -> str:
     """goose's tool name from the title it shows ('actions: restart service'
-    -> 'actions__restart_service')."""
-    ext, sep, rest = title.partition(": ")
+    -> 'actions__restart_service'). goose may add the main argument after
+    ' · ' ('changes: edit config · /etc/x'); that part is not the name."""
+    ext, sep, rest = title.split(" · ")[0].partition(": ")
     return f"{ext}__{rest.replace(' ', '_')}" if sep else title.replace(" ", "_")
 
 

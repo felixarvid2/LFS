@@ -73,10 +73,24 @@ install -Dm644 "$sys/polkit/50-ai-actions.rules" /etc/polkit-1/rules.d/50-ai-act
 # rules.d is not readable by "ai"; ai-mcp-actions reads its deny list from this copy.
 install -Dm644 "$sys/polkit/50-ai-actions.rules" /usr/share/ai/50-ai-actions.rules
 
+echo "==> changes: helper, polkit action and rule, ai-changes"
+ln -sf "$venv/bin/ai-changes" /usr/bin/ai-changes
+install -Dm644 "$sys/polkit/lfs.ainative.changes.policy" \
+    /usr/share/polkit-1/actions/lfs.ainative.changes.policy
+install -Dm644 "$sys/polkit/50-ai-changes.rules" /etc/polkit-1/rules.d/50-ai-changes.rules
+# rules.d is not readable by "ai"; ai-mcp-changes reads the lists from this copy.
+install -Dm644 "$sys/polkit/50-ai-changes.rules" /usr/share/ai/50-ai-changes.rules
+install -d -m 0755 /var/lib/ai-changes
+install -Dm644 "$sys/systemd/ai-changes.socket" /usr/lib/systemd/system/ai-changes.socket
+install -Dm644 "$sys/systemd/ai-changes@.service" /usr/lib/systemd/system/ai-changes@.service
+if ! cmp -s /etc/polkit-1/rules.d/50-ai-changes.rules /usr/share/ai/50-ai-changes.rules; then
+    echo "    WARNING: the two copies of 50-ai-changes.rules differ"
+fi
+
 echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload
-systemctl enable --now ai-snapshot.socket
+systemctl enable --now ai-snapshot.socket ai-changes.socket
 
 command -v goose >/dev/null || echo "WARNING: goose is not installed yet (lpkg install goose)"
 

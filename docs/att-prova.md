@@ -82,6 +82,30 @@ Skriptet startar inte om något riktigt, bara två provenheter som inte gör nå
 - [ ] `systemctl restart` som `ai` lyckas för `lfs-prov-dummy.service` och nekas för `ai-prov-dummy.service`, och `stop` nekas
 - [ ] MCP-verktyget `restart_service` som `ai` lyckas för provenheten och nekar dbus med kommandot att köra själv
 
+### A4c. Ändringar i `/etc` med riktig polkit
+
+```bash
+sudo bash tools/provning/prova-changes.sh
+```
+
+Skriptet ändrar inget i den riktiga `/etc`. Hjälparen körs som root mot en kopia i en tillfällig katalog, och polkit-regeln tas bort efteråt.
+
+- [ ] polkit säger ja (0) för `ai` att ändra drop-ins i `logind.conf.d` och NetworkManagers `conf.d`, och `/etc/bluetooth/main.conf`. Den säger också ja till att installera `kladd`
+- [ ] polkit säger nej (1) för `ai` om `logind.conf`, sudoers, `/etc/ai`, PAM, `/etc/systemd/system`, udev, `/etc/hosts`, en sökväg med `..`, och om att installera `linux`, `nvidia-open` och `goose`
+- [ ] Du får 2 (lösenord) och inte 0, om du inte nyss har angett lösenordet
+- [ ] Hjälparen, frågad av `ai`:
+  - [ ] ändrar `main.conf` och skapar `logind.conf.d/50-ai.conf`
+  - [ ] nekar sudoers
+  - [ ] ångrar ändringen, så att `#AutoEnable=true` är tillbaka
+  - [ ] `ai-changes` listar alla tre ändringarna
+- [ ] Samma ändring frågad av dig nekas av polkit
+- [ ] Utan btrfs-snapshots och med `require_snapshot = true` nekas ändringen, och filen är orörd
+- [ ] Med agenten installerad (A5): kör `install-agent.sh` igen och sätt `require_snapshot = false` i `/etc/ai/agent.toml`, eftersom Pop!_OS inte har snapshot-layouten. Be sedan `ai` att begränsa journalen till 500 MB:
+  - [ ] `ai` frågar, och efter `y` finns `/etc/systemd/journald.conf.d/*.conf`
+  - [ ] `sudo ai-changes show <id>` visar diffen, och `journalctl -u 'ai-changes@*'` visar anropet
+  - [ ] be `ai` ångra: filen är borta. Sätt tillbaka `require_snapshot = true`
+- [ ] `install_package`: be `ai` installera `just`. Det är ett litet Rust-bygge. Följ det med `journalctl -u 'ai-lpkg-*' -f`, och se att `package_job` säger `finished`. Om du inte vill installera något på Pop!_OS kan du hoppa över punkten
+
 ### A5. Agenten med riktig modell
 
 `prova-agent.sh` provade systemenheten med en låtsasmodell. Nu ska det göras med en riktig leverantör, med nyckeln sparad med `ai-set-key`.
@@ -177,6 +201,11 @@ bash tools/provning/prova-applet.sh    # bygger, provar --check, installerar i /
   - [ ] "anslut till <sparat nät>" fungerar
   - [ ] "starta om dbus" nekas med kommandot att köra själv
   - [ ] anledningen syns i `journalctl -u ai-goose -t ai-mcp-actions`
+- [ ] `changes` inne i sandlådan:
+  - [ ] en ändring i `/etc/systemd/logind.conf.d/` tar en snapshot först (`ai-snapshot list` visar den som `agent`)
+  - [ ] `ai-changes undo <id>` lägger tillbaka filen
+  - [ ] `install_package kladd` bygger i `ai-lpkg-kladd-*.service`, och lpkg tar sin egen snapshot före installationen
+  - [ ] `ai-changes@.service` klarar sig med sin sandlåda: den skriver i `/etc`, tar snapshots och startar `systemd-run`
 
 ### B4. Snapshots på riktigt
 

@@ -14,6 +14,7 @@ Agenten ska kunna felsöka, konfigurera och administrera datorn, men **aldrig sj
 │ Verktyg      MCP-servrar: systemd ✓ · packages ✓ ·           │
 │              network ✓ · hardware ✓ · snapshot ✓             │
 │              actions ✓ (omstart, nätverk, via polkit)        │
+│              changes ✓ (/etc, paket, snapshot först)         │
 ├──────────────────────────────────────────────────────────────┤
 │ Säkerhet     systemd-sandlåda · polkit · maskering av        │
 │              känslig data · btrfs-snapshots · journald       │

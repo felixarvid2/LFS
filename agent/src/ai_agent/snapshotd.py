@@ -41,15 +41,20 @@ def process_start_time(pid: int, proc: Path = Path("/proc")) -> str:
     return stat[stat.rindex(")") + 2:].split()[19]
 
 
-def authorized(action: str, pid: int, uid: int, run=subprocess.run) -> bool:
+def authorized(action: str, pid: int, uid: int, run=subprocess.run,
+               details: dict[str, str] | None = None) -> bool:
     """Ask polkit. Exit status 0 means authorized; anything else is a no
-    (1 not authorized, 2 would need authentication, 3 dismissed, 4 error)."""
+    (1 not authorized, 2 would need authentication, 3 dismissed, 4 error).
+    `details` reach the rules as action.lookup(key) (pkcheck --detail)."""
     try:
         subject = f"{pid},{process_start_time(pid)},{uid}"
     except (OSError, IndexError):
         return False
     try:
-        proc = run(["pkcheck", "--action-id", action, "--process", subject],
+        argv = ["pkcheck", "--action-id", action, "--process", subject]
+        for key, value in (details or {}).items():
+            argv += ["--detail", key, value]
+        proc = run(argv,
                    capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         return False

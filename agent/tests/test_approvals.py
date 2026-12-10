@@ -22,12 +22,14 @@ def test_known_tools_are_named_as_goose_names_them():
     assert tools["actions__restart_service"].read_only is False
     assert tools["systemd__failed_units"].read_only is True
     assert tools["snapshot__create_snapshot"].read_only is False
+    assert tools["changes__edit_config"].read_only is False
+    assert tools["changes__read_config"].read_only is True
     assert len(tools) > 30
 
 
 @pytest.mark.parametrize("given", ["actions__restart_service", "restart_service",
                                    "restart service", "actions: restart service",
-                                   "Restart_Service"])
+                                   "Restart_Service", "actions: restart service · cups.service"])
 def test_resolve(given):
     assert ap.resolve(given, ap.known_tools()) == "actions__restart_service"
 

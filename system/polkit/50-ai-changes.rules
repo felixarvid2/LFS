@@ -1,0 +1,119 @@
+// Installed to /etc/polkit-1/rules.d/ by system/install-agent.sh.
+// Which files the AI agent (user "ai") may change and which packages it may
+// install, through the MCP server "changes" and its root helper ai-changesd
+// (agent/src/ai_agent/mcp_changes.py, changesd.py). ai-changesd asks polkit
+// with the file ("path") or the package ("package") as a detail, after it has
+// taken a snapshot. Every change is recorded and can be undone: ai-changes.
+//
+// Add files to AI_WRITABLE_FILES to let the agent change them. Choose files
+// that only configure: a file that can name a program to run (unit files,
+// udev rules, modprobe.d, profile.d, autostart, PAM, ...) gives root to
+// whoever writes it, and is on AI_PROTECTED_FILES, which wins.
+// ai-changesd and mcp_changes.py read the lists from this file (the server
+// from the copy in /usr/share/ai), so they and polkit always agree. Keep them
+// JSON: double quotes, no trailing comma.
+// Patterns: "*" is any characters except "/", "**" is any characters.
+
+var AI_WRITABLE_FILES = [
+    "/etc/systemd/journald.conf.d/*.conf",
+    "/etc/systemd/logind.conf.d/*.conf",
+    "/etc/systemd/resolved.conf.d/*.conf",
+    "/etc/systemd/timesyncd.conf.d/*.conf",
+    "/etc/systemd/sleep.conf.d/*.conf",
+    "/etc/NetworkManager/conf.d/*.conf",
+    "/etc/bluetooth/main.conf",
+    "/etc/bluetooth/input.conf",
+    "/etc/xdg/mimeapps.list",
+    "/etc/locale.conf",
+    "/etc/vconsole.conf"
+];
+
+var AI_PROTECTED_FILES = [
+    "/etc/ai/**",
+    "/etc/polkit-1/**",
+    "/etc/sudoers",
+    "/etc/sudoers.d/**",
+    "/etc/pam.d/**",
+    "/etc/security/**",
+    "/etc/passwd*",
+    "/etc/group*",
+    "/etc/shadow*",
+    "/etc/gshadow*",
+    "/etc/ssh/**",
+    "/etc/systemd/system/**",
+    "/etc/systemd/user/**",
+    "/etc/systemd/*.conf",
+    "/etc/udev/**",
+    "/etc/modprobe.d/**",
+    "/etc/modules-load.d/**",
+    "/etc/sysctl.conf",
+    "/etc/sysctl.d/**",
+    "/etc/tmpfiles.d/**",
+    "/etc/binfmt.d/**",
+    "/etc/environment",
+    "/etc/profile",
+    "/etc/profile.d/**",
+    "/etc/bashrc",
+    "/etc/ld.so.*",
+    "/etc/ld.so.conf.d/**",
+    "/etc/fstab",
+    "/etc/crypttab",
+    "/etc/default/**",
+    "/etc/kernel/**",
+    "/etc/greetd/**",
+    "/etc/xdg/autostart/**",
+    "/etc/NetworkManager/system-connections/**",
+    "/etc/NetworkManager/dispatcher.d/**"
+];
+
+// Packages the agent may not install or upgrade: the kernel and its
+// drivers (they need a reboot and the boot loader) and goose (the agent
+// itself).
+var AI_DENIED_PACKAGES = [
+    "linux",
+    "linux-firmware",
+    "nvidia-open",
+    "nvidia-utils",
+    "goose"
+];
+
+function aiPathMatches(pattern, path) {
+    var re = "^" + pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&")
+        .replace(/\*\*/g, "\u0000").replace(/\*/g, "[^/]*").replace(/\u0000/g, ".*") + "$";
+    return new RegExp(re).test(path);
+}
+
+function aiMayWrite(path) {
+    // Absolute, normalized, under /etc; the helper refuses symlinks.
+    if (!/^\/etc\/[A-Za-z0-9._+@:=\/-]+$/.test(path) || /\/\.\.?(\/|$)|\/\//.test(path)) {
+        return false;
+    }
+    for (var i = 0; i < AI_PROTECTED_FILES.length; i++) {
+        if (aiPathMatches(AI_PROTECTED_FILES[i], path)) {
+            return false;
+        }
+    }
+    for (var j = 0; j < AI_WRITABLE_FILES.length; j++) {
+        if (aiPathMatches(AI_WRITABLE_FILES[j], path)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function aiMayInstall(name) {
+    if (!/^[a-z0-9][a-z0-9+._-]{0,63}$/.test(name)) {
+        return false;
+    }
+    return AI_DENIED_PACKAGES.indexOf(name) < 0;
+}
+
+polkit.addRule(function(action, subject) {
+    if (action.id == "lfs.ainative.changes.edit-file" && subject.user == "ai") {
+        return aiMayWrite(action.lookup("path") || "") ? polkit.Result.YES : polkit.Result.NO;
+    }
+    if (action.id == "lfs.ainative.changes.install-package" && subject.user == "ai") {
+        return aiMayInstall(action.lookup("package") || "") ? polkit.Result.YES : polkit.Result.NO;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

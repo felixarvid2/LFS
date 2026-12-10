@@ -137,6 +137,7 @@ async def test_always_gives_standing_approval(goose, answer):
 def test_tool_name_from_title():
     assert cli.tool_name("actions: restart service") == "actions__restart_service"
     assert cli.tool_name("load skill") == "load_skill"
+    assert cli.tool_name("changes: edit config · /etc/locale.conf") == "changes__edit_config"
 
 
 @pytest.mark.anyio

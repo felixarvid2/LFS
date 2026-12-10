@@ -1,0 +1,33 @@
+[Unit]
+Description=Change helper for the AI agent (one request)
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+
+[Service]
+Type=oneshot
+# Root, because it writes files in /etc and takes btrfs snapshots. It only
+# changes files the polkit rule 50-ai-changes.rules allows, after asking
+# polkit (pkcheck), and starts package installations as separate units
+# (systemd-run), which do not inherit this sandbox.
+ExecStart=/opt/ai/venv/bin/ai-changesd
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=150
+
+# Sandbox. /etc, /var/lib/ai-changes and the snapshot ioctls need a writable
+# file system; everything else is shut.
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native

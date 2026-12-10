@@ -39,3 +39,14 @@ never_read = [
     "/etc/ai/credentials", "/root",
     "/home/*/.ssh", "/home/*/.gnupg",
 ]
+
+[changes]
+# The agent changes files in /etc and installs packages only through
+# ai-changesd, which takes a btrfs snapshot first (see docs/agent.md). Which
+# files and packages: /etc/polkit-1/rules.d/50-ai-changes.rules.
+# false: allow changes without a snapshot, e.g. when testing without the
+# snapshot layout. Every change is still recorded and can be undone.
+require_snapshot = true
+# lpkg and the recipes install_package builds from.
+lpkg = "/usr/bin/lpkg"
+recipes = "/usr/src/ai-native-lfs/recipes"

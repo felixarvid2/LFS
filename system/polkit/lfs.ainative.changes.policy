@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Installed to /usr/share/polkit-1/actions/ by system/install-agent.sh.
+     Asked by ai-changesd (agent/src/ai_agent/changesd.py) with the file or
+     package as a detail; 50-ai-changes.rules decides for the agent. -->
+<policyconfig>
+  <vendor>AI-native LFS</vendor>
+  <action id="lfs.ainative.changes.edit-file">
+    <description>Change a configuration file in /etc</description>
+    <message>Authentication is required to change $(path)</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+  <action id="lfs.ainative.changes.install-package">
+    <description>Build and install a package with lpkg</description>
+    <message>Authentication is required to install $(package)</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

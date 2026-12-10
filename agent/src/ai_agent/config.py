@@ -56,10 +56,22 @@ class PrivacyConfig:
 
 
 @dataclass
+class ChangesConfig:
+    # Refuse the agent's file changes and package installs when no btrfs
+    # snapshot can be taken first. false: only for systems without the
+    # snapshot layout (e.g. testing under another distribution).
+    require_snapshot: bool = True
+    # lpkg and its recipes, for install_package.
+    lpkg: str = "/usr/bin/lpkg"
+    recipes: str = "/usr/src/ai-native-lfs/recipes"
+
+
+@dataclass
 class AgentConfig:
     provider: ProviderConfig = field(default_factory=ProviderConfig)
     goose: GooseConfig = field(default_factory=GooseConfig)
     privacy: PrivacyConfig = field(default_factory=PrivacyConfig)
+    changes: ChangesConfig = field(default_factory=ChangesConfig)
 
 
 def _section(cls, data: dict, name: str):
@@ -71,14 +83,17 @@ def _section(cls, data: dict, name: str):
 
 
 def parse_config(data: dict) -> AgentConfig:
-    unknown = set(data) - {"provider", "goose", "privacy"}
+    unknown = set(data) - {"provider", "goose", "privacy", "changes"}
     if unknown:
         raise ConfigError(f"unknown sections: {', '.join(sorted(unknown))}")
     cfg = AgentConfig(
         provider=_section(ProviderConfig, data.get("provider", {}), "provider"),
         goose=_section(GooseConfig, data.get("goose", {}), "goose"),
         privacy=_section(PrivacyConfig, data.get("privacy", {}), "privacy"),
+        changes=_section(ChangesConfig, data.get("changes", {}), "changes"),
     )
+    if not isinstance(cfg.changes.require_snapshot, bool):
+        raise ConfigError("[changes] require_snapshot must be true or false")
     if cfg.provider.type not in PROVIDER_TYPES:
         raise ConfigError(f"[provider] type must be one of {', '.join(PROVIDER_TYPES)}")
     if cfg.provider.type == "openai-compatible" and not cfg.provider.base_url:

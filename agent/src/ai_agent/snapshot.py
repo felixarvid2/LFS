@@ -198,6 +198,20 @@ def agent_create(description: str, snapdir: Path = SNAPSHOT_DIR, root: str = "/"
     return create_pruned(description, "agent", keep, min_interval, snapdir, root, mountinfo)
 
 
+def agent_before_change(description: str, snapdir: Path = SNAPSHOT_DIR, root: str = "/",
+                        mountinfo: Path = Path("/proc/self/mountinfo")) -> dict:
+    """A snapshot from before a change the agent makes: a new one, or the
+    agent's newest if it is younger than AGENT_MIN_INTERVAL (that one is from
+    before this change too, so several quick changes share it)."""
+    check_layout(root, snapdir, mountinfo)
+    mine = [s for s in list_snapshots(snapdir) if s.get("created_by") == "agent"]
+    if mine:
+        age = (_now() - _dt.datetime.fromisoformat(mine[-1]["created"])).total_seconds()
+        if 0 <= age < AGENT_MIN_INTERVAL:
+            return mine[-1]
+    return agent_create(description, snapdir, root, mountinfo=mountinfo)
+
+
 def _skipped(path: str, patterns: tuple[str, ...]) -> bool:
     return any(path == p or path.startswith(p.rstrip("/") + "/") or
                ("*" in p and (fnmatch.fnmatch(path, p) or fnmatch.fnmatch(path, p + "/*")))
