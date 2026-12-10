@@ -11,8 +11,8 @@ Agenten ska kunna felsöka, konfigurera och administrera datorn, men **aldrig sj
 │ Harness      goose serve (ACP på 127.0.0.1:3284)             │
 │              Provider: Anthropic | OpenAI-kompatibel | lokal │
 ├──────────────────────────────────────────────────────────────┤
-│ Verktyg      MCP-servrar: systemd ✓ · packages ✓ · network · │
-│              hardware · snapshot (kommande)                  │
+│ Verktyg      MCP-servrar: systemd ✓ · packages ✓ ·           │
+│              network ✓ · hardware · snapshot (kommande)      │
 ├──────────────────────────────────────────────────────────────┤
 │ Säkerhet     systemd-sandlåda · polkit · maskering av        │
 │              känslig data · btrfs-snapshots · journald       │

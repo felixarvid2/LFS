@@ -15,6 +15,7 @@ test = ["pytest>=8"]
 [project.scripts]
 ai-mcp-systemd = "ai_agent.mcp_systemd:main"
 ai-mcp-packages = "ai_agent.mcp_packages:main"
+ai-mcp-network = "ai_agent.mcp_network:main"
 ai-goose-start = "ai_agent.goose_launcher:main"
 ai = "ai_agent.cli:main"
 ai-launcher-plugin = "ai_agent.launcher_plugin:main"

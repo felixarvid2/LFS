@@ -9,7 +9,7 @@ COSMIC (Wayland): launcher, panel-applet, polkit-dialoger
         │ ACP
 goose serve  ──►  provider: Anthropic / OpenAI-kompatibel / lokal llama.cpp (RTX 5060)
         │ MCP
-egna MCP-servrar: systemd · packages · (network · hardware · snapshot – kommande)
+egna MCP-servrar: systemd · packages · network · (hardware · snapshot – kommande)
         │ polkit + riskklasser + btrfs-snapshots
 LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 ```
@@ -27,7 +27,7 @@ LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 | [`docs/agent.md`](docs/agent.md) | Installera och konfigurera AI-agenten |
 | `lpkg/` | Pakethanteraren `lpkg` (Python, bara standardbiblioteket) och tester |
 | `recipes/` | Recept: `linux`, `linux-firmware`, `libglvnd`, `nvidia-open`, `nvidia-utils`, `switcheroo-control`, `goose`, `just`, `greetd` och COSMIC (`cosmic-*`, `pop-launcher`, `xdg-desktop-portal-cosmic`, metapaketet `cosmic-desktop`) |
-| `agent/` | Python-paketet `ai-agent`: MCP-servrarna för systemd och paket, maskering av känslig data, startskriptet för goose, klienten `ai` och pluginet till COSMIC:s launcher |
+| `agent/` | Python-paketet `ai-agent`: MCP-servrarna för systemd, paket och nätverk, maskering av känslig data, startskriptet för goose, klienten `ai` och pluginet till COSMIC:s launcher |
 | `tools/cosmic/` | `gen-recipes.py` som skapar COSMIC-recepten ur cosmic-epoch, och `install-all.sh` som bygger allt |
 | `system/` | Systemd-enhet, goose-konfiguration, `agent.toml`, `ai-set-key`, launcher-pluginets `plugin.ron` och `install-agent.sh` |
 
@@ -36,7 +36,7 @@ LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 | Del | Status |
 |---|---|
 | `lpkg` (bygga, installera, uppgradera, ta bort, beroenden, kernel-ombyggnad, git- och git-LFS-källor) | Fungerar, 15 automatiska tester |
-| `ai-agent`: MCP-servrarna för systemd och paket, maskering av känslig data, konfiguration, startskript för goose, klienten `ai` och launcher-pluginet | Fungerar, 57 automatiska tester. MCP-servern är provkörd över stdio |
+| `ai-agent`: MCP-servrarna för systemd, paket och nätverk, maskering av känslig data, konfiguration, startskript för goose, klienten `ai` och launcher-pluginet | Fungerar, 64 automatiska tester. MCP-servern är provkörd över stdio |
 | Kernel 7.3.8 | Byggd med `lpkg` och **startad på laptopen** (med Pop!_OS som användarland): wifi, ljudkort, Bluetooth, TPM och Lenovo-drivrutinerna fungerar. USB-C krävde en rad till i `hardware.config`. `nvidia-open` är provkompilerad på annan maskin men inte provad här. Se [`docs/provbygge.md`](docs/provbygge.md) |
 | Receptet för `libglvnd` | Byggt och installerat med `lpkg` (rökprov) |
 | Recepten för `linux`, `linux-firmware`, `nvidia-*` och `switcheroo-control` | Kontrollsummor verifierade. **Inte byggda på målhårdvaran än** |

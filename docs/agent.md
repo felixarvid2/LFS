@@ -9,6 +9,7 @@
 | Tjänst | `ai-goose.service` | Kör som användaren `ai` i en hårt låst systemd-sandlåda |
 | Verktyg | `ai-mcp-systemd` (`agent/src/ai_agent/mcp_systemd.py`) | Läser units, status, journal och boot-tider. Ändrar ingenting |
 | Verktyg | `ai-mcp-packages` (`agent/src/ai_agent/mcp_packages.py`) | Läser lpkg:s paketdatabas och recepten. Ändrar ingenting |
+| Verktyg | `ai-mcp-network` (`agent/src/ai_agent/mcp_network.py`) | Läser NetworkManagers status, enheter, anslutningar och wifi. Ändrar ingenting |
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
 | Konfiguration | `/etc/ai/agent.toml` | Leverantör, modell, goose-läge och sekretessregler |
 | Klient | `ai` (`agent/src/ai_agent/cli.py`) | Frågar agenten från en terminal via ACP och frågar dig innan verktyg körs |
@@ -139,7 +140,24 @@ Den kan testas fristående, till exempel med `npx @modelcontextprotocol/inspecto
 
 Servern läser `/var/lib/lpkg/db.sqlite` direkt i läsläge, eftersom sandlådan gör filsystemet skrivskyddat och `lpkg` självt skapar sina tabeller vid start. Paket som byggts för hand och registrerats med `lpkg adopt` syns, men har ingen fillista.
 
-**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnittet `packages` därifrån för hand.
+## MCP-servern `network`
+
+| Verktyg | Beskrivning |
+|---|---|
+| `network_status` | NetworkManager igång, anslutningsstatus (full, begränsad, portal, ingen), wifi på/av och alla enheter |
+| `device_details` | En enhet: drivrutin och firmware, anslutning, IP-adresser, gateway, DNS |
+| `connections` | Sparade anslutningar: typ, enhet, automatisk anslutning, aktiv |
+| `connection_details` | En sparad anslutning: IP-metod, DNS, wifi-nät och säkerhetstyp |
+| `wifi_networks` | Näten från senaste skanningen (ingen ny skanning): det anslutna med namn, övriga bara med signal, kanal och säkerhet |
+
+Integritet:
+- `nmcli` körs aldrig med `--show-secrets`.
+- Inställningarna för en sparad anslutning filtreras dessutom mot en lista med tillåtna nycklar. Allt som heter något med psk, password, secret, wep-key eller private-key tas bort.
+- MAC-adresser och BSSID tas också bort, eftersom de identifierar datorn och routern.
+- Grannarnas wifi-nät visas utan namn.
+- Allt passerar maskeringen innan det når modellen.
+
+**Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages` och `network` därifrån för hand.
 
 ## Verifierat mot goose 1.62.0
 

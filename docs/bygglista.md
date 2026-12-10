@@ -131,9 +131,10 @@ Klart:
 
 - `ai` i terminalen och `ai <fråga>` i COSMIC:s launcher. Båda installeras av `install-agent.sh`. Lägg till din användare med `usermod -aG ai-users <användare>`, se [agent.md](agent.md#fråga-agenten-ai-och-launchern).
 - MCP-servern `packages`: agenten kan se installerade paket, ändrade filer, paket som behöver byggas om och nya recept, se [agent.md](agent.md#mcp-servern-packages).
+- MCP-servern `network`: NetworkManagers status, enheter, anslutningar och wifi, utan lösenord, se [agent.md](agent.md#mcp-servern-network).
 
 Kommande:
 
 - Applet i COSMIC-panelen med chatt och status, som pratar med `goose serve` via ACP
 - Notiser med knapparna Godkänn och Neka
-- Fler MCP-servrar: `network` (NetworkManager), `hardware`, `snapshot` (btrfs), samt skrivande verktyg bakom polkit
+- Fler MCP-servrar: `hardware`, `snapshot` (btrfs), samt skrivande verktyg bakom polkit
