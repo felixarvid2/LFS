@@ -126,6 +126,9 @@ BUILD_DEPENDS = {
     # bindgen for PAM needs libclang (the BLFS LLVM page, with Clang);
     # dav1d is for AVIF wallpapers.
     "cosmic-greeter": ["linux-pam", "llvm", "dav1d"],
+    # Found by the test builds 2026-12-10: pkg-config fails without them.
+    "cosmic-player": ["gstreamer", "gst-plugins-base"],
+    "cosmic-settings-daemon": ["pipewire"],
 }
 
 RUN_DEPENDS = {

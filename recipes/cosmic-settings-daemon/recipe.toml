@@ -11,7 +11,7 @@ git = "https://github.com/pop-os/cosmic-settings-daemon"
 commit = "03ea96f3fa0e118491b9186a9a2df94cb6cadbee"
 
 [depends]
-build = ["rustc", "just"]
+build = ["rustc", "just", "pipewire"]
 
 [build]
 script = '''
