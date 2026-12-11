@@ -1,0 +1,60 @@
+# tpm2-tss: the TPM2 software stack. Not in BLFS, where it is only an
+# optional dependency of systemd. Build it before systemd is rebuilt in
+# phase 3 (docs/bygglista.md): with it, systemd-creds and
+# systemd-cryptenroll can bind secrets and disks to the laptop's TPM.
+# Only the libraries systemd uses are wanted (esys, mu, rc, tctildr and the
+# device TCTI). FAPI and the policy library are left out: systemd does not
+# use them, and they would need json-c, cURL and a keystore owned by tss.
+# Tarball verified against its signature (Juergen Repp, key
+# 7A8F470DA9C8B2CACED1DBAAF1B152D9441A2563, published in the project's own
+# repository as the tag juergen-repp-pub) before the sha256 was recorded.
+
+[package]
+name = "tpm2-tss"
+version = "4.2.3"
+description = "TPM2 software stack (TPM support in systemd-creds and systemd-cryptenroll)"
+
+[[source]]
+url = "https://github.com/tpm2-software/tpm2-tss/releases/download/{version}/tpm2-tss-{version}.tar.gz"
+sha256 = "8c383fca3ccc1c37c4103ecc7b10e8bfad5663bd4968237d02e9fd8367c8dae5"
+
+[depends]
+build = ["openssl"]
+run = ["openssl"]
+
+[upstream]
+git = "https://github.com/tpm2-software/tpm2-tss"
+tag = '^(\d+\.\d+\.\d+)$'
+
+[build]
+# The udev rule gives the group tss access to /dev/tpmrm0; the sysusers file
+# (only installed with FAPI upstream) creates that group.
+script = '''
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+            --with-runstatedir=/run --disable-static --disable-doxygen-doc \
+            --disable-fapi --disable-policy --disable-tcti-libtpms \
+            --disable-tcti-spi-ltt2go --disable-tcti-spi-ftdi --disable-tcti-i2c-ftdi
+make
+make DESTDIR="$PKG" install
+# FAPI's keystore and event log directories, though FAPI is not built.
+rm -r "${PKG:?}/var" "${PKG:?}/run"
+rm -f "$PKG/usr/lib/udev/rules.d/ltt2go-udev.rules"
+install -Dm644 dist/sysusers.d/tpm2-tss.conf "$PKG/usr/lib/sysusers.d/tpm2-tss.conf"
+'''
+
+[hooks]
+# tpm2-tss is built before systemd is rebuilt with systemd-sysusers, so fall
+# back to shadow's tools for the same user and group.
+post_install = '''
+if command -v systemd-sysusers >/dev/null; then
+    systemd-sysusers --root="$LPKG_ROOT" tpm2-tss.conf
+else
+    grep -q '^tss:' "$LPKG_ROOT/etc/group" || groupadd -R "$LPKG_ROOT" -r tss
+    grep -q '^tss:' "$LPKG_ROOT/etc/passwd" ||
+        useradd -R "$LPKG_ROOT" -r -g tss -d / -s /usr/sbin/nologin -c "tss user for tpm2" tss
+fi
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    udevadm control --reload
+    udevadm trigger --subsystem-match=tpmrm --subsystem-match=tpm --action=change
+fi
+'''

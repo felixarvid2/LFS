@@ -376,6 +376,7 @@ Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
 ### B2. TPM och hemligheter
 
 - [ ] `systemd-creds has-tpm2` svarar `yes` (systemd byggt med tpm2-tss)
+- [ ] `ls -l /dev/tpmrm0` visar gruppen `tss`, och `getent passwd tss` finns (`lpkg install tpm2-tss` skapade dem före systemd-sysusers)
 - [ ] Nycklarna krypteras om med `ai-set-key` och binds till TPM
 - [ ] `ai-goose.service` startar efter omstart utan att fråga efter något
 
