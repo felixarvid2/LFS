@@ -85,6 +85,7 @@ Skriptet startar inte om något riktigt, bara två provenheter som inte gör nå
 - [ ] polkit säger nej (1) för `ai` om dbus, polkit, logind, gdm, `display-manager`, `ai-goose`, getty och `user@`, och om `stop`, `start` och `reload`
 - [ ] Du får 2 (lösenord) och inte 0 för samma omstart, om du inte nyss har angett lösenordet
 - [ ] NetworkManager: `ai` får `network-control` och `wifi.scan`, men inte `enable-disable-network` eller `settings.modify.system`
+- [ ] `99-ai-deny.rules`: `ai` får 1 för UDisks montering, avstängning via logind och att ställa klockan, medan du får 2 eller 0. Flatpaks `metadata-update` ger inte 1 för `ai`
 - [ ] `systemctl restart` som `ai` lyckas för `lfs-prov-dummy.service` och nekas för `ai-prov-dummy.service`, och `stop` nekas
 - [ ] MCP-verktyget `restart_service` som `ai` lyckas för provenheten och nekar dbus med kommandot att köra själv
 

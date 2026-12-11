@@ -2,8 +2,9 @@
 # Test the agent's writing tools (MCP server "actions") on this machine
 # (Pop!_OS) with the real polkit, systemd and NetworkManager:
 #   1. the tests for mcp_actions.py
-#   2. the polkit rule asked directly (pkcheck with unit and verb) for user
-#      "ai" and for you
+#   2. the polkit rules asked directly (pkcheck with unit and verb) for user
+#      "ai" and for you, including 99-ai-deny.rules, which refuses "ai"
+#      everything the others do not handle
 #   3. systemctl run as "ai" against two harmless test units: one it may
 #      restart and one on the deny list
 #   4. NetworkManager's own view of what "ai" may do (nmcli general
@@ -19,12 +20,15 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$REPO/tools/provning/resultat-actions.txt"
 OWNER=${SUDO_USER:-}
 RULES=/etc/polkit-1/rules.d/50-ai-actions.rules
+DENY=/etc/polkit-1/rules.d/99-ai-deny.rules
 OK_UNIT=lfs-prov-dummy.service      # allowed by the rule
 NO_UNIT=ai-prov-dummy.service       # matches "ai-*.service": denied
 
 [ "$(id -u)" -eq 0 ] || { echo "kör med sudo"; exit 1; }
 [ -n "$OWNER" ] || { echo "kör med sudo från ditt vanliga konto"; exit 1; }
-[ -e "$RULES" ] && { echo "$RULES finns redan, avbryter utan att ändra något"; exit 1; }
+for f in "$RULES" "$DENY"; do
+    [ -e "$f" ] && { echo "$f finns redan, avbryter utan att ändra något"; exit 1; }
+done
 for u in $OK_UNIT $NO_UNIT; do
     [ -e "/run/systemd/system/$u" ] && { echo "$u finns redan, avbryter"; exit 1; }
 done
@@ -39,7 +43,7 @@ cleanup() {
     echo "== städar"
     for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done
     systemctl stop $OK_UNIT $NO_UNIT 2>/dev/null
-    rm -f "/run/systemd/system/$OK_UNIT" "/run/systemd/system/$NO_UNIT" "$RULES"
+    rm -f "/run/systemd/system/$OK_UNIT" "/run/systemd/system/$NO_UNIT" "$RULES" "$DENY"
     systemctl daemon-reload
     [ -n "$created_ai" ] && userdel ai
     rm -rf "$T"
@@ -59,6 +63,7 @@ echo "== 1. testerna för mcp_actions (regeltestet hoppas över utan node)"
 
 echo "== 2. polkit-regeln (0 = ja, 1 = nej, 2 = kräver lösenord)"
 install -Dm644 "$REPO/system/polkit/50-ai-actions.rules" "$RULES"
+install -Dm644 "$REPO/system/polkit/99-ai-deny.rules" "$DENY"
 if ! getent passwd ai >/dev/null; then
     useradd --system --no-create-home --shell /usr/sbin/nologin ai && created_ai=1
     echo "skapade tillfällig användare ai"
@@ -95,6 +100,11 @@ done
 for a in enable-disable-network enable-disable-wifi settings.modify.system settings.modify.own; do
     echo "ai NetworkManager $a (ska vara 1): $(ask $aipid org.freedesktop.NetworkManager.$a)"
 done
+for a in org.freedesktop.udisks2.filesystem-mount org.freedesktop.login1.power-off org.freedesktop.timedate1.set-time; do
+    echo "ai $a (ska vara 1, 99-ai-deny): $(ask $aipid $a)"
+    echo "$OWNER $a (ska inte vara 1): $(ask $mypid $a)"
+done
+echo "ai org.freedesktop.Flatpak.metadata-update (ska inte vara 1, undantaget): $(ask $aipid org.freedesktop.Flatpak.metadata-update)"
 
 echo "== 3. systemctl som ai mot två provenheter som inte gör något"
 for u in $OK_UNIT $NO_UNIT; do
