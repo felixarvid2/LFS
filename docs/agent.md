@@ -21,6 +21,7 @@
 | Hälsokollen | `ai-health` (`health.py`), `ai-health.timer`, `ai-health-notify` | Letar efter problem varje timme utan att fråga modellen och säger till med en notis |
 | Säkerhetsmeddelanden | `ai-advisories` (`advisories.py`), `ai-advisories.timer` | Hämtar LFS/BLFS:s säkerhetsmeddelanden varje dag och jämför dem med de installerade paketen |
 | Säkerhetskopior | `ai-backup` (`backup.py`), `ai-home-snapshot.timer`, `ai-backup.service` | Snapshots av `/home` varje timme, och kopior av `/` och `/home` till en extern disk |
+| Batteriet | `ai-battery-charge` (`battery.py`), `/etc/battery-charge.conf`, `battery-charge.service` | Laddgränsen: Lenovos sparläge (laddar till ungefär 80 %) eller en gräns i procent |
 | Omstarter | `ai-restarts` (`restarts.py`), `ai-restarts.service` | Hittar tjänster och sessioner som fortfarande kör filer som en uppdatering har ersatt |
 | Lokal modell | `ai-local` (`local.py`), `ai-llm.service`, `llama-server` (`recipes/llama-cpp`) | Reserven när nätet ligger nere: en modell på RTX 5060 som agenten byter till med `sudo ai-local on` |
 | Stående godkännanden | `ai-approvals` (`approvals.py`) | Vilka verktyg goose kör utan att fråga, eller aldrig kör |
@@ -359,7 +360,7 @@ Integritet:
 | `gpus` | Grafikkorten: drivrutin, vilket som har skärmen (`boot_vga`), och om kortet är vaket eller sover (`runtime_pm`). NVIDIA-kortet ska vara `suspended` när inget program använder det |
 | `usb_devices` | USB-enheter med tillverkare, produkt, hastighet och drivrutiner |
 | `temperatures` | Temperaturer och fläktar från hwmon (k10temp, amdgpu, nvme, ...) |
-| `battery` | Laddning, status, hälsa (full kapacitet mot ursprunglig), cykler, effekt och laddgräns |
+| `battery` | Laddning, status, hälsa (full kapacitet mot ursprunglig), cykler och effekt. Dessutom laddläget (`charge_mode`: `standard`, `long-life` eller `fast`), laddgränsen i procent där datorn har en, och inställningen i `/etc/battery-charge.conf`, se [Batteriet](#batteriet) |
 | `radios` | Wifi och Bluetooth i rfkill: avstängda i mjukvara eller hårdvara |
 | `power` | Lenovos plattformsprofil (low-power, balanced, performance) och CPU:ns governor och energiläge |
 | `memory_and_disk` | Minne, swap och ledigt utrymme på `/` och `/boot/efi` |
@@ -425,6 +426,7 @@ Listan finns bara i regeln. `ai-mcp-actions` läser den ur en läsbar kopia i `/
 - `/etc/NetworkManager/conf.d/*.conf`
 - `/etc/bluetooth/main.conf` och `input.conf`
 - `/etc/xdg/mimeapps.list`, `/etc/locale.conf` och `/etc/vconsole.conf`
+- `/etc/battery-charge.conf` (laddgränsen, se [Batteriet](#batteriet))
 
 Det är filer som bara ställer in något. En fil som kan peka ut ett program att köra ger root till den som skriver i den, till exempel unit-filer, udev-regler, `modprobe.d`, `profile.d`, autostart och PAM. Sådana står i `AI_PROTECTED_FILES`, som alltid vinner. Några av dem är dessutom spärrade i koden, vad regeln än säger: `/etc/ai`, polkit, sudoers, PAM, `passwd`/`shadow`, `/etc/systemd/system`, udev, `profile.d` och `ld.so`. Vill du ge agenten fler filer lägger du till dem i regeln och i kopian i `/usr/share/ai/`.
 
@@ -606,6 +608,35 @@ sudo ai-backup run              # kopiera nu, om disken sitter i
 sudo ai-backup snapshot-home    # en snapshot av /home nu
 systemctl list-timers 'ai-*'
 ```
+
+## Batteriet
+
+En laptop som mest sitter i laddaren håller längre om batteriet inte står på 100 % hela tiden. Legion 5 har Lenovos sparläge (conservation mode): laddningen stannar vid ungefär 80 %. Kärnan visar det på tre sätt, och `ai-battery-charge` klarar alla tre:
+
+| I `/sys` | Datorer | Läget |
+|---|---|---|
+| `class/power_supply/BAT0/charge_types` | Lenovo med Linux 6.17 eller senare (`ideapad_laptop`), och andra | `Fast [Standard] Long_Life`, där hakparenteserna visar det valda. `Long_Life` är sparläget |
+| `bus/platform/drivers/ideapad_acpi/*/conservation_mode` | Lenovo med äldre kärnor | `1` är sparläget på |
+| `class/power_supply/BAT0/charge_control_end_threshold` | ThinkPad, ASUS, Framework med flera | Procenten laddningen stannar vid |
+
+Kernel 7.3.8-ai har `CONFIG_IDEAPAD_LAPTOP=m`, så Legion får `charge_types`. Inställningen står i `/etc/battery-charge.conf`:
+
+```ini
+mode = long-life     # standard, long-life eller fast
+limit = 80           # bara där datorn har charge_control_end_threshold
+```
+
+`battery-charge.service` skriver den till `/sys` vid start, och udev-regeln `90-battery-charge.rules` startar tjänsten igen när batteriet eller Lenovos drivrutin dyker upp (drivrutinen lägger till `charge_types` utan att säga till). Utan filen gör tjänsten ingenting. Ett felstavat värde är ett fel, inte "ingen gräns": tjänsten misslyckas, och hälsokollen visar det som en trasig tjänst. Lenovos firmware minns dessutom sparläget själv mellan omstarter.
+
+Agenten får ändra filen med servern `changes`, så ändringen tar en snapshot först och går att ångra med `ai-changes undo`. Sedan startar den om `battery-charge.service` med `restart_service`. Tjänsten heter inte `ai-*` just för att agenten ska få starta om den. Be till exempel: "Batteriet sitter mest i laddaren, slå på sparläget."
+
+```bash
+ai-battery-charge                          # vad batteriet klarar och inställningen
+echo 'mode = long-life' | sudo tee /etc/battery-charge.conf
+sudo systemctl restart battery-charge      # eller: sudo ai-battery-charge apply
+```
+
+Behöver du full laddning inför en resa skriver du `mode = standard` och startar om tjänsten. `fast` (snabbladdning) finns på nyare Lenovo-modeller och kan inte kombineras med sparläget.
 
 ## Verifierat mot goose 1.62.0
 

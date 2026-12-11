@@ -1,0 +1,7 @@
+# Apply /etc/battery-charge.conf when a battery appears, and when the driver
+# that adds its charge controls binds: on Lenovo laptops ideapad_laptop adds
+# charge_types to BAT0 without a uevent of its own (thinkpad_acpi the same
+# for charge_control_end_threshold). battery-charge.service does nothing
+# without the file. See docs/agent.md (Batteriet).
+ACTION=="add", SUBSYSTEM=="power_supply", ATTR{type}=="Battery", TAG+="systemd", ENV{SYSTEMD_WANTS}+="battery-charge.service"
+ACTION=="bind", SUBSYSTEM=="platform", DRIVER=="ideapad_acpi|thinkpad_acpi", TAG+="systemd", ENV{SYSTEMD_WANTS}+="battery-charge.service"

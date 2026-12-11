@@ -17,6 +17,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
+from . import battery as _battery
 from . import printers as _printers
 from .mcp_common import READ_ONLY, audit, setup_logging
 
@@ -190,9 +191,15 @@ def temperatures() -> list[dict]:
 @server.tool(annotations=READ_ONLY)
 def battery() -> dict:
     """Battery and charger: charge in percent, charging state, health (full
-    capacity compared with design capacity), cycles and current power draw."""
+    capacity compared with design capacity), cycles, current power draw, and
+    the charge limit: charge_mode long-life (Lenovo's conservation mode, stops
+    at about 80 %) or charge_limit_percent. The setting is kept in
+    /etc/battery-charge.conf (charge_setting), which you may change with the
+    changes server ("mode = long-life", or "limit = 80" where the laptop has
+    charge_limit_percent), then restart battery-charge.service."""
     audit(log, "battery")
     result: dict = {"batteries": [], "ac_online": None}
+    charge = {b["name"]: b for b in _battery.batteries(SYS)}
     for ps in sorted((SYS / "class/power_supply").glob("*")):
         kind = _read(ps / "type")
         if kind == "Mains":
@@ -208,7 +215,14 @@ def battery() -> dict:
                 "cycle_count": _int(ps / "cycle_count"),
                 "power_watts": round(power / 1e6, 2) if power is not None else None,
                 "charge_limit_percent": _int(ps / "charge_control_end_threshold"),
+                "charge_mode": charge.get(ps.name, {}).get("mode"),
+                "charge_modes": charge.get(ps.name, {}).get("modes"),
             })
+    if result["batteries"]:
+        st = _battery.status(SYS)
+        result["charge_setting"] = st["config"]
+        if st["config_error"]:
+            result["charge_setting_error"] = st["config_error"]
     return result
 
 

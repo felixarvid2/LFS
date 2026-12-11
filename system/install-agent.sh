@@ -123,6 +123,12 @@ done
 install -Dm644 "$sys/udev/90-ai-backup.rules" /usr/lib/udev/rules.d/90-ai-backup.rules
 udevadm control --reload 2>/dev/null || true
 
+echo "==> battery charge limit: ai-battery-charge, /etc/battery-charge.conf (battery-charge.service)"
+ln -sf "$venv/bin/ai-battery-charge" /usr/bin/ai-battery-charge
+install -Dm644 "$sys/systemd/battery-charge.service" /usr/lib/systemd/system/battery-charge.service
+install -Dm644 "$sys/udev/90-battery-charge.rules" /usr/lib/udev/rules.d/90-battery-charge.rules
+udevadm control --reload 2>/dev/null || true
+
 echo "==> local model: ai-local, ai-llm.service (llama-server from lpkg install llama-cpp)"
 ln -sf "$venv/bin/ai-local" /usr/bin/ai-local
 install -Dm644 "$sys/systemd/ai-llm.service" /usr/lib/systemd/system/ai-llm.service
@@ -135,6 +141,8 @@ systemctl daemon-reload
 systemctl enable --now ai-snapshot.socket ai-changes.socket ai-health.timer \
     ai-advisories.timer ai-home-snapshot.timer ai-backup.timer ai-upstream.timer \
     ai-flatpak-updates.timer
+# Does nothing until /etc/battery-charge.conf exists.
+systemctl enable battery-charge.service
 
 command -v goose >/dev/null || echo "WARNING: goose is not installed yet (lpkg install goose)"
 

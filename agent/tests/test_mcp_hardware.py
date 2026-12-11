@@ -5,6 +5,7 @@ import os
 
 import pytest
 
+from ai_agent import battery
 from ai_agent import mcp_hardware as mh
 
 
@@ -16,6 +17,7 @@ def write(path, text):
 @pytest.fixture
 def sysfs(tmp_path, monkeypatch):
     sys_ = tmp_path / "sys"
+    monkeypatch.setattr(battery, "CONFIG", tmp_path / "battery-charge.conf")
     drivers = sys_ / "bus/pci/drivers"
 
     def pci(slot, vendor, device, cls, driver=None, runtime="active", boot_vga=None):
@@ -139,7 +141,8 @@ def test_battery(sysfs):
     assert b["batteries"][0] == {
         "name": "BAT0", "status": "Discharging", "capacity_percent": 83,
         "health_percent": 85.0, "cycle_count": 112, "power_watts": 14.5,
-        "charge_limit_percent": None}
+        "charge_limit_percent": None, "charge_mode": None, "charge_modes": None}
+    assert b["charge_setting"] is None
 
 
 def test_radios_and_power(sysfs):

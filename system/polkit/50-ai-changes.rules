@@ -24,6 +24,7 @@ var AI_WRITABLE_FILES = [
     "/etc/bluetooth/main.conf",
     "/etc/bluetooth/input.conf",
     "/etc/xdg/mimeapps.list",
+    "/etc/battery-charge.conf",
     "/etc/locale.conf",
     "/etc/vconsole.conf"
 ];

@@ -289,6 +289,20 @@ Skriptet lägger till en tillfällig kö mot en adress där ingen skrivare finns
 - [ ] Skriptet säger OK på båda raderna
 - [ ] `printers` (via `ai-mcp-hardware` eller agenten) listar dina riktiga skrivare med rätt läge
 
+### A17. Batteriets laddgräns
+
+Kräver att `ideapad_laptop` är laddad (`lsmod | grep ideapad`), vilket den är i Pop!_OS.
+
+```bash
+tools/provning/prova-batteri.sh
+```
+
+Skriptet läser laddläget, slår på sparläget (`long-life`) med en tillfällig inställningsfil och sudo, läser det igen och ställer tillbaka det som det var. `/etc/battery-charge.conf` rörs inte. Resultatet hamnar i `tools/provning/resultat-batteri.txt`.
+
+- [ ] Kärnan visar `charge_types` på `BAT0` (Linux 6.17 eller senare), eller `conservation_mode` på äldre kärnor
+- [ ] Skriptet säger OK på båda raderna
+- [ ] Med sparläget på och laddaren i stannar laddningen vid ungefär 80 % (kolla `capacity` efter en stund)
+
 ### B1. Start och filsystem
 
 - [ ] GRUB startar från btrfs-subvolymen `@`

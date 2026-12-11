@@ -29,7 +29,6 @@ before it installs. The MCP server follows the unit with package_job.
 from __future__ import annotations
 
 import json
-import os
 import re
 import socket
 import subprocess

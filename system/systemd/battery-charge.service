@@ -1,0 +1,38 @@
+[Unit]
+Description=Apply the battery charge limit in /etc/battery-charge.conf
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+ConditionPathExists=/etc/battery-charge.conf
+# Not named ai-*: the agent may restart it (50-ai-actions.rules denies ai-*)
+# after changing /etc/battery-charge.conf with the changes server.
+# Started at boot, and by 90-battery-charge.rules when a battery or the
+# Lenovo driver that adds the charge controls appears.
+
+[Service]
+Type=oneshot
+ExecStart=/opt/ai/venv/bin/ai-battery-charge apply
+
+# Writes only to /sys/class/power_supply and the ideapad platform device.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target
