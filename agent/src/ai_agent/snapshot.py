@@ -96,7 +96,7 @@ def check_layout(root: str = "/", snapdir: Path = SNAPSHOT_DIR,
     if s is None or s.fstype != "btrfs" or s.source != r.source:
         raise SnapshotError(
             f"{snapdir} is not mounted. Add to /etc/fstab and mount it:\n"
-            f"  UUID=<root-uuid> {snapdir} btrfs subvol=@snapshots,compress=zstd 0 0")
+            f"  UUID=<root-uuid> {snapdir} btrfs subvol=@snapshots,noatime,compress=zstd 0 0")
     if s.root.startswith(r.root.rstrip("/") + "/"):
         raise SnapshotError(f"{snapdir} lies inside {r.root}: a rollback would lose it. "
                             "Use a top-level subvolume such as @snapshots")

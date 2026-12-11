@@ -126,7 +126,7 @@ def check_home(home: str = HOME, snapdir: Path = SNAPSHOT_DIR,
     h, s = m.get(home), m.get(str(snapdir))
     if h is None or h.fstype != "btrfs":
         raise BackupError(f"{home} is not a btrfs subvolume of its own "
-                          "(fstab: UUID=<root-uuid> /home btrfs subvol=@home,compress=zstd 0 0)")
+                          "(fstab: UUID=<root-uuid> /home btrfs subvol=@home,noatime,compress=zstd 0 0)")
     if s is None or s.fstype != "btrfs" or s.source != h.source:
         raise BackupError(f"{snapdir} is not mounted from the same btrfs file system as {home}")
 

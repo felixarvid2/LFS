@@ -75,7 +75,7 @@ Tangentbordet i COSMIC är svenskt från början, även på inloggningsskärmen 
 
 | LFS | Gör så här i stället / dessutom |
 |---|---|
-| 10.2 fstab | `UUID=<rot>  /  btrfs  subvol=@,compress=zstd  0 0`, `UUID=<rot> /home btrfs subvol=@home,compress=zstd 0 0`, `UUID=<rot> /.snapshots btrfs subvol=@snapshots,compress=zstd 0 0` (skapa katalogen med `mkdir /.snapshots`) och `UUID=<esp> /boot/efi vfat umask=0077 0 2` |
+| 10.2 fstab | `UUID=<rot>  /  btrfs  subvol=@,noatime,compress=zstd  0 0`, `UUID=<rot> /home btrfs subvol=@home,noatime,compress=zstd 0 0`, `UUID=<rot> /.snapshots btrfs subvol=@snapshots,noatime,compress=zstd 0 0` (skapa katalogen med `mkdir /.snapshots`) och `UUID=<esp> /boot/efi vfat umask=0077 0 2`. `noatime` gör att läsningar inte skriver: med snapshots skulle varje läst fil annars kopieras om i metadata. TRIM sköts av btrfs själv (`discard=async` är standard på SSD), så `fstrim.timer` behövs inte |
 | 10.3 Linux | **`lpkg install linux-firmware` och `lpkg install linux`** (7.3 med [`recipes/linux/ai-native.config`](../recipes/linux/ai-native.config)), se [kernel.md](kernel.md) |
 | 10.4 GRUB | Följ UEFI-delen i [10.4](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter10/grub.html). Kernelsökvägen blir `/@/boot/vmlinuz-ai`, som alltid pekar på den installerade kerneln, och raden `root=UUID=<rot> rootflags=subvol=@ ro`, se [kernel.md](kernel.md#grub-med-btrfs) |
 

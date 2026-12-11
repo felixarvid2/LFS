@@ -363,6 +363,7 @@ Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
 - [ ] Efter en kerneluppgradering med `lpkg upgrade` startar den nya kerneln utan att `grub.cfg` ändrats (`uname -r`)
 - [ ] `findmnt /`, `/home` och `/.snapshots` visar `@`, `@home` och `@snapshots`
 - [ ] `sudo ai-snapshot check` säger att layouten är rätt
+- [ ] `findmnt -no OPTIONS /` visar `noatime`, `compress=zstd:3`, `ssd` och `discard=async`
 - [ ] Wifi, ljud, Bluetooth och USB-C som i A1
 - [ ] `journalctl -k -b | grep -i microcode` visar att mikrokoden lästes tidigt ([kernel.md](kernel.md#firmware))
 - [ ] Sleep och väckning (lock stängt och öppnat)
