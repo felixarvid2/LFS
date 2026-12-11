@@ -1,0 +1,53 @@
+# Vardagen: vad datorn gör själv, och vad du gör
+
+En översikt för när systemet är installerat. Detaljerna står i dokumenten som länkas.
+
+## Det som sker av sig självt
+
+| När | Vad | Enhet | Mer |
+|---|---|---|---|
+| Varje timme, och fem minuter efter start | Hälsokollen letar efter problem och säger till med en notis | `ai-health.timer` | [agent.md](agent.md#hälsokollen) |
+| Varje timme | Skrivskyddad snapshot av `/home`. Sparas: en per timme ett dygn, en per dag en vecka och en per vecka en månad | `ai-home-snapshot.timer` | [agent.md](agent.md#säkerhetskopior) |
+| När backupdisken kopplas in, och varje dag om den sitter i | Kopia av `/` och `/home` till disken med etiketten `ai-backup` | `ai-backup.service`, `ai-backup.timer` | [agent.md](agent.md#kopior-till-en-extern-disk) |
+| Före varje `lpkg install`, `remove` och ändring av agenten | Snapshot av `/` | lpkg, `ai-snapshotd` | [agent.md](agent.md#snapshots) |
+| Varje dag | LFS:s och BLFS:s säkerhetsmeddelanden jämförs med de installerade paketen | `ai-advisories.timer` | [agent.md](agent.md#säkerhetsmeddelanden) |
+| Varje dag | Uppdateringar på Flathub | `ai-flatpak-updates.timer` | [flatpak.md](flatpak.md) |
+| Varje dag, och en kvart efter start | Diskarnas SMART-värden | `ai-disk-health.timer` | [agent.md](agent.md#diskhälsa) |
+| Varje vecka | Recepten jämförs med uppströms senaste versioner | `ai-upstream.timer` | [lpkg.md](lpkg.md) |
+| Varje månad | `btrfs scrub` kontrollerar alla checksummor på `/` | `btrfs-scrub@-.timer` | [agent.md](agent.md#diskhälsa) |
+| Hela tiden | zram-swap, och systemd-oomd som stänger ett program innan skrivbordet fryser | `zram-swap.service`, `systemd-oomd` | [minne.md](minne.md) |
+| Hela tiden | Brandväggen släpper inte in något som datorn inte bett om | `nftables.service` | [brandvagg.md](brandvagg.md) |
+| Vid start, och när batteriet dyker upp | Laddgränsen i `/etc/battery-charge.conf` | `battery-charge.service` | [agent.md](agent.md#batteriet) |
+
+Alla tider:
+
+```bash
+systemctl list-timers
+```
+
+Hälsokollen samlar det som behöver dig: trasiga tjänster, en nästan full disk, en kernel som väntar på omstart, säkerhetsmeddelanden, gamla säkerhetskopior, en disk som håller på att gå sönder, btrfs-fel, program som stängts när minnet tog slut och mycket mer. Problem och varningar ger en notis. Info syns i appletens popup och i `ai-health`.
+
+## Det du gör själv
+
+| Hur ofta | Vad | Kommando |
+|---|---|---|
+| När hälsokollen säger till | Fråga agenten. *Ask the agent* i notisen öppnar frågan i en terminal | `ai vad betyder varningen om …?` |
+| När säkerhetsmeddelanden eller nya recept dyker upp | Uppgradera paketen. Snapshoten före gör det ofarligt | `sudo lpkg upgrade` |
+| Efter en uppgradering | Starta om det som kör gamla filer, eller hela datorn efter en ny kernel | `ai-restarts` |
+| Ungefär varje vecka | Flatpak-programmen. COSMIC Store visar dem också | `flatpak update` |
+| Ungefär varje vecka | Koppla in backupdisken | `ai-backup` visar när den senaste kopian togs |
+| En gång | Registrera backupdisken | `sudo ai-backup enroll` |
+| Vid behov | Spara batteriet när datorn mest sitter i laddaren | Be agenten slå på sparläget, eller `echo 'mode = long-life' \| sudo tee /etc/battery-charge.conf` |
+
+## När något går fel
+
+| Läge | Gör så här |
+|---|---|
+| En uppdatering eller ändring gjorde något sämre | `ai-snapshot list`, sedan `sudo ai-snapshot rollback <id>` och starta om. Rollbacken gäller `/`, inte `/home` |
+| En fil i hemkatalogen är borta eller förstörd | `sudo ai-backup list`, sedan `sudo ai-backup restore …` från en snapshot av `/home` |
+| Agenten ändrade en konfigurationsfil | `ai-changes` listar ändringarna, `sudo ai-changes undo <id>` ångrar en |
+| Datorn startar inte alls | `/boot` ligger i `@`, så en rollback tar också tillbaka den förra kerneln. Starta värddistron på räddningspartitionen eller en live-USB och byt `@` mot en snapshot för hand, som [agent.md](agent.md#snapshots) beskriver |
+| Nätet är nere och agenten behöver en modell | `sudo ai-local on` byter till den lokala modellen på RTX 5060 |
+| En disk eller btrfs rapporterar fel | Säkerhetskopiera först (`sudo ai-backup run`), fråga sedan agenten |
+
+Allt agenten gör loggas i journalen med den anledning den angav: `journalctl -u ai-goose`.

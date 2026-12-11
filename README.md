@@ -26,6 +26,7 @@ LFS 13.1 + BLFS · Linux 7.3 + NVIDIA open modules · AMD iGPU för skärmen
 | [`docs/cosmic.md`](docs/cosmic.md) | Skrivbordet COSMIC: recept, inloggning, uppgradering |
 | [`docs/agent.md`](docs/agent.md) | Installera och konfigurera AI-agenten |
 | [`docs/brandvagg.md`](docs/brandvagg.md) | Brandväggen: nftables, regeluppsättningen och hur du öppnar en port |
+| [`docs/vardag.md`](docs/vardag.md) | Vardagen: vad datorn gör själv (timers och bevakning), vad du gör, och vad du gör när något går fel |
 | [`docs/minne.md`](docs/minne.md) | Minnet: zram-swap, systemd-oomd som stänger ett program innan skrivbordet fryser, och `vm.max_map_count` för spel |
 | [`docs/flatpak.md`](docs/flatpak.md) | Flatpak och Flathub: program som inte byggs här (Steam, Discord …), COSMIC Store och NVIDIA i sandlådan |
 | [`docs/att-prova.md`](docs/att-prova.md) | **Checklista:** allt som ska provas på laptopen, nu under Pop!_OS och sedan på LFS |
