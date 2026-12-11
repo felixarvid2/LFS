@@ -365,6 +365,7 @@ Skriptet visar PSI, swap och zram, och vilka `app-*.service` COSMIC har startat.
   - [ ] "starta om bluetooth" ger en fråga i `ai` och sedan `active/running`
   - [ ] "anslut till <sparat nät>" fungerar
   - [ ] "starta om dbus" nekas med kommandot att köra själv
+  - [ ] "byt till energisparläget" ger `power-saver`, och COSMIC:s panel visar samma läge. `performance` finns om `platform_profile` finns (ideapad), annars säger agenten att det saknas. (Provat i container mot power-profiles-daemon 0.21 med riktig polkit: `ai` får byta med regeln, nekas utan den, andra användare nekas.)
   - [ ] anledningen syns i `journalctl -u ai-goose -t ai-mcp-actions`
 - [ ] `changes` inne i sandlådan:
   - [ ] en ändring i `/etc/systemd/logind.conf.d/` tar en snapshot först (`ai-snapshot list` visar den som `agent`)
