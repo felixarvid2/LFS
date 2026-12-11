@@ -538,10 +538,10 @@ Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
 - [ ] LibreOffice som Flatpak som reserv för Kladd (ovanliga format som `.doc` och `.ppt`). Kladd letar bara efter `soffice` i `PATH` och under `/usr/lib/libreoffice`, så skapa ett omslag:
   ```bash
   flatpak install flathub org.libreoffice.LibreOffice
-  printf '#!/bin/sh\nexec flatpak run --command=soffice org.libreoffice.LibreOffice "$@"\n' | sudo tee /usr/local/bin/soffice
+  printf '#!/bin/sh\nexec flatpak run --filesystem=/tmp --command=soffice org.libreoffice.LibreOffice "$@"\n' | sudo tee /usr/local/bin/soffice
   sudo chmod 755 /usr/local/bin/soffice
   ```
-  Öppna en `.doc` i Kladd. Kladd konverterar via en katalog i `/tmp`, och Flatpak-sandlådan har en egen `/tmp`: fungerar det inte, skriv felet här, så behöver Kladd en annan katalog. …
+  Öppna en `.doc` i Kladd. Kladd lägger profilen och resultatet i en katalog under `/tmp`, och Flatpak-sandlådan har annars en egen `/tmp`, därav `--filesystem=/tmp` (Flatpak tillåter det, se `dont_export_in` i flatpak-exports.c). Själva dokumentet når LibreOffice ändå, eftersom Flatpaken har `--filesystem=host`. Fungerar det inte, skriv felet här.
 - [ ] ett spel startar på NVIDIA med `prime-run %command%` (MangoHud eller `nvidia-smi` visar processen)
 - [ ] COSMIC Store startar, listar Flathub och kan installera och ta bort ett program
 - [ ] be agenten "vilka flatpak-program har jag?": den använder `flatpak_apps`
