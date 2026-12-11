@@ -1,0 +1,55 @@
+# Memory defaults for the laptop as a daily driver (docs/minne.md):
+#   - zram swap: compressed swap in memory, used before the swap partition
+#   - systemd-oomd: kills the one program that makes the system thrash,
+#     before the desktop freezes (systemd builds it; LFS leaves it off)
+#   - vm.max_map_count for games, and swap settings that suit zram
+# Only configuration files, no sources. Needs zram in the kernel
+# (recipes/linux/ai-native.config, zstd since this recipe) and systemd's
+# oomd (on by default in LFS's systemd build).
+
+[package]
+name = "desktop-defaults"
+version = "1"
+description = "Memory defaults: zram swap, systemd-oomd, vm.max_map_count"
+
+[depends]
+run = ["util-linux"]
+
+[build]
+script = '''
+f="$RECIPE_DIR/files"
+install -Dm755 "$f/zram-swap"         "$PKG/usr/libexec/zram-swap"
+install -Dm644 "$f/zram-swap.service" "$PKG/usr/lib/systemd/system/zram-swap.service"
+install -Dm644 "$f/10-oomd-defaults.conf" "$PKG/usr/lib/systemd/oomd.conf.d/10-oomd-defaults.conf"
+install -Dm644 "$f/10-oomd-per-slice-defaults.conf" \
+        "$PKG/usr/lib/systemd/system/system.slice.d/10-oomd-per-slice-defaults.conf"
+install -Dm644 "$f/10-oomd-per-slice-defaults.conf" \
+        "$PKG/usr/lib/systemd/user/slice.d/10-oomd-per-slice-defaults.conf"
+install -Dm644 "$f/10-oomd-app-slice-swap-defaults.conf" \
+        "$PKG/usr/lib/systemd/user/app.slice.d/10-oomd-app-slice-swap-defaults.conf"
+install -Dm644 "$f/50-desktop-defaults.conf" "$PKG/usr/lib/sysctl.d/50-desktop-defaults.conf"
+'''
+
+[hooks]
+post_install = '''
+units=zram-swap.service
+if [ -e "$LPKG_ROOT/usr/lib/systemd/system/systemd-oomd.service" ]; then
+    units="systemd-oomd.socket systemd-oomd.service $units"
+else
+    echo "systemd-oomd is not installed: rebuild systemd with -D oomd=true (docs/minne.md)" >&2
+fi
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    systemctl enable --now $units
+    sysctl -q --system
+else
+    systemctl --root="$LPKG_ROOT" enable $units
+fi
+'''
+pre_remove = '''
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    systemctl disable --now zram-swap.service || true
+else
+    systemctl --root="$LPKG_ROOT" disable zram-swap.service || true
+fi
+'''

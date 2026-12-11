@@ -318,6 +318,21 @@ Skriptet läser diskarna två gånger med sudo: som vanlig root, och i sandlåda
 - [ ] Hälsokollen ger inga fynd för en frisk disk
 - [ ] Säger sandlådan nej: vilket fel står det? (`DeviceAllow` eller en capability som saknas)
 
+### A19. Minnet: systemd-oomd och zram
+
+Kör i den grafiska sessionen, utan sudo. Pop!_OS behöver systemd-oomd: `sudo apt install systemd-oomd` om skriptet säger att det inte körs.
+
+```bash
+tools/provning/prova-minne.sh
+```
+
+Skriptet visar PSI, swap och zram, och vilka `app-*.service` COSMIC har startat. Sedan skapar det en egen slice med 200 MB minne och utan swap, och kör ett Python-program som fortsätter att ta minne tills systemd-oomd stänger det (högst 150 sekunder). Resten av systemet påverkas inte. Resultatet hamnar i `tools/provning/resultat-minne.txt`.
+
+- [ ] Program som startats från dockan eller app-biblioteket syns som `app-<id>@….service` i `app.slice`
+- [ ] Skriptet säger OK på raden om systemd-oomd (`Result=oom-kill`)
+- [ ] Skriptet säger OK på raden om hälsokollen
+- [ ] På LFS-systemet efter `lpkg install desktop-defaults`: `zram-swap status` visar zram med `zstd` och prioritet 100, och `oomctl` visar `system.slice` och användarnas slices
+
 ### B1. Start och filsystem
 
 - [ ] GRUB startar från btrfs-subvolymen `@`

@@ -1,0 +1,50 @@
+#!/bin/sh
+# Compressed swap in memory: a zram device with priority 100, used before
+# the swap partition (negative priority by default). zram-swap.service runs this.
+#
+#   zram-swap start | stop | status
+#
+# Size: ZRAM_PERCENT of the memory (50), at most ZRAM_MAX_MIB (8192). Set
+# them in a drop-in for zram-swap.service (systemctl edit zram-swap).
+set -eu
+STATE=/run/zram-swap
+PERCENT="${ZRAM_PERCENT:-50}"
+MAX_MIB="${ZRAM_MAX_MIB:-8192}"
+
+case "${1:-}" in
+start)
+    if [ -s "$STATE" ] && grep -q "^$(cat "$STATE") " /proc/swaps; then
+        exit 0
+    fi
+    [ -e /sys/class/zram-control ] || modprobe zram num_devices=0
+    mem_kib=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
+    size_kib=$((mem_kib * PERCENT / 100))
+    [ "$size_kib" -gt $((MAX_MIB * 1024)) ] && size_kib=$((MAX_MIB * 1024))
+    # zstd where the kernel has it (recipes/linux/ai-native.config), else
+    # the kernel's default.
+    dev=$(zramctl --find --size "${size_kib}KiB" --algorithm zstd 2>/dev/null) ||
+        dev=$(zramctl --find --size "${size_kib}KiB")
+    if ! mkswap -L zram-swap "$dev" >/dev/null || ! swapon --discard --priority 100 "$dev"; then
+        zramctl --reset "$dev" || true
+        exit 1
+    fi
+    echo "$dev" > "$STATE"
+    echo "zram-swap: $dev, $((size_kib / 1024)) MiB, $(cat "/sys/block/${dev#/dev/}/comp_algorithm" |
+        sed 's/.*\[\(.*\)\].*/\1/')"
+    ;;
+stop)
+    [ -s "$STATE" ] || exit 0
+    dev=$(cat "$STATE")
+    swapoff "$dev" 2>/dev/null || true
+    zramctl --reset "$dev"
+    rm -f "$STATE"
+    ;;
+status)
+    zramctl
+    cat /proc/swaps
+    ;;
+*)
+    echo "usage: zram-swap start|stop|status" >&2
+    exit 2
+    ;;
+esac

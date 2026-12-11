@@ -5,6 +5,8 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
+# Small, and the way to ask what went wrong: closed last when memory runs out.
+ManagedOOMPreference=avoid
 Type=exec
 User=ai
 Group=ai

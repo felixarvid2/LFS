@@ -265,6 +265,60 @@ def crashes(run: Run = run, since: str = CRASH_WINDOW) -> list[dict]:
         for exe, n in sorted(count.items())]
 
 
+# systemd's message ids (sd-messages.h): the service manager logs one of
+# these for the unit when systemd-oomd or the kernel's OOM killer killed
+# processes in it.
+OOMD_KILL = "d989611b15e44c9dbf31e3c81256e4ed"
+KERNEL_OOM = "fe6faa94e7774663a0da52717891d8ef"
+UNIT_NAME_RE = re.compile(r"^(?:app-(?:flatpak-)?)?(?P<name>.+?)(?:@[^.]*|-\d+)?\.(?:service|scope)$")
+
+
+def program_name(unit: str) -> str:
+    """app-org.mozilla.firefox@1a2b.service -> org.mozilla.firefox;
+    app-flatpak-com.valvesoftware.Steam-4242.scope -> com.valvesoftware.Steam;
+    ai-llm.service -> ai-llm."""
+    m = UNIT_NAME_RE.match(unit)
+    return m.group("name") if m else unit
+
+
+def oom_kills(run: Run = run, since: str = CRASH_WINDOW) -> list[dict]:
+    """Programs closed because the memory ran out, in the last day: by
+    systemd-oomd (desktop-defaults) before the desktop froze, or by the
+    kernel. One finding per program."""
+    try:
+        proc = run(["journalctl", "--no-pager", "-q", "-o", "json", f"--since={since}",
+                    f"MESSAGE_ID={OOMD_KILL}", f"MESSAGE_ID={KERNEL_OOM}"])
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return []
+    if proc.returncode != 0:
+        return []
+    kills: dict[str, dict] = {}
+    for line in proc.stdout.splitlines():
+        try:
+            e = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        unit = e.get("USER_UNIT") or e.get("UNIT")
+        if not isinstance(unit, str) or not unit:
+            continue
+        name = program_name(unit)
+        k = kills.setdefault(name, {"oomd": 0, "kernel": 0})
+        k["oomd" if e.get("MESSAGE_ID") == OOMD_KILL else "kernel"] += 1
+    out = []
+    for name, k in sorted(kills.items()):
+        by = []
+        if k["oomd"]:
+            by.append(f"systemd-oomd closed it {k['oomd']} time(s) to keep the computer from freezing")
+        if k["kernel"]:
+            by.append(f"the kernel's OOM killer killed it {k['kernel']} time(s)")
+        out.append(finding(
+            f"memory:oom:{name}", "warning", f"{name} was closed: the memory ran out",
+            "In the last day " + ", and ".join(by) + ".",
+            f"{name} was closed because the memory ran out. What used the memory, "
+            "and what can I do about it?"))
+    return out
+
+
 def battery(sys_dir: Path = SYS) -> list[dict]:
     out = []
     for ps in sorted((sys_dir / "class/power_supply").glob("*")):
@@ -635,6 +689,7 @@ CHECKS: dict[str, Callable[[], list[dict]]] = {
     "security": security, "restarts": restarts, "backups": backups,
     "firewall": firewall, "upstream": upstream, "printers": printers,
     "flatpak": flatpak, "flatpak_updates": flatpak_updates, "disk_health": disk_health,
+    "oom_kills": oom_kills,
 }
 
 

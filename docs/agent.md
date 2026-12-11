@@ -144,6 +144,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Snapshots | `require_snapshot = true` men snapshots fungerar inte. Då ändrar varken agenten eller lpkg något | varning |
 | Krascher | Program som har dumpat core det senaste dygnet, ett fynd per program (`coredumpctl`) | varning |
 | Batteri | Det rymmer under 70 % av ursprunglig kapacitet | info |
+| Minne | Ett program som systemd-oomd eller kernelns OOM-killer har stängt det senaste dygnet för att minnet tog slut, ett fynd per program (se [minne.md](minne.md)) | varning |
 | Diskhälsa | En disk som enligt SMART håller på att gå sönder är ett problem: säkerhetskopiera nu. En NVMe som har förbrukat 90 % av sin livslängd, eller en disk med läsfel eller dåliga sektorer, är en varning. Visas inte om kollen är äldre än tre dagar, se [Diskhälsa](#diskhälsa) | problem eller varning |
 | Nya konfigurationer | `install-agent.sh` lämnade `agent.toml.new` eller goose `config.yaml.new` | info |
 | Säkerhet | Installerade paket som LFS och BLFS säkerhetsmeddelanden gäller, ett fynd per paket (se [Säkerhetsmeddelanden](#säkerhetsmeddelanden)) | problem, varning eller info |

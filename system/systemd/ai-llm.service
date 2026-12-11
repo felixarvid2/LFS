@@ -4,6 +4,10 @@ Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
 # Started by `ai-local on`, or enabled when [provider] type = "local".
 
 [Service]
+# The model takes gigabytes: if the kernel's OOM killer has to act, it goes
+# before the user's programs (systemd-oomd picks by memory pressure and swap
+# use, and has no "prefer"). The health check tells the user it happened.
+OOMScoreAdjust=500
 Type=exec
 User=ai-llm
 Group=ai-llm

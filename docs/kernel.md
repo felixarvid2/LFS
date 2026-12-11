@@ -28,7 +28,7 @@ Receptet bygger konfigurationen i fem steg:
    - LFS och systemd: cgroups, devtmpfs, inotify, fanotify, seccomp, BPF och PSI
    - sandlådor: namespaces och Landlock
    - UEFI: EFI-stub och efivarfs
-   - NVMe, btrfs, vfat för ESP, dm-crypt och zram
+   - NVMe, btrfs, vfat för ESP, dm-crypt och zram (med zstd och lz4)
    - Ryzen: amd-pstate, amd_pmc för suspend, pinctrl-amd och i2c-designware för touchpaden, samt k10temp
    - amdgpu med DC, fbdev-emulering och backlight
    - **nouveau som modul** (svartlistad). Precis som i GLFS byggs den bara för att NVIDIA-modulerna ska hitta de DRM-hjälpfunktioner de behöver.

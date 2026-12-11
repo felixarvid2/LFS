@@ -115,6 +115,36 @@ def test_crashes():
     assert health.crashes(missing) == []
 
 
+@pytest.mark.parametrize("unit, name", [
+    ("app-org.mozilla.firefox@1a2b3c.service", "org.mozilla.firefox"),
+    ("app-com.system76.CosmicTerm@0f9e.service", "com.system76.CosmicTerm"),
+    ("app-flatpak-com.valvesoftware.Steam-4242.scope", "com.valvesoftware.Steam"),
+    ("ai-llm.service", "ai-llm"),
+    ("cosmic-panel.scope", "cosmic-panel"),
+])
+def test_program_name(unit, name):
+    assert health.program_name(unit) == name
+
+
+def test_oom_kills():
+    entries = [
+        {"MESSAGE_ID": health.OOMD_KILL, "USER_UNIT": "app-org.mozilla.firefox@1a.service",
+         "_SYSTEMD_USER_UNIT": "init.scope"},
+        {"MESSAGE_ID": health.OOMD_KILL, "USER_UNIT": "app-org.mozilla.firefox@2b.service"},
+        {"MESSAGE_ID": health.KERNEL_OOM, "UNIT": "ai-llm.service"},
+        {"MESSAGE_ID": health.OOMD_KILL},                    # no unit: skipped
+    ]
+    calls = []
+    found = health.oom_kills(lambda argv: calls.append(argv) or proc(
+        "\n".join(json.dumps(e) for e in entries) + "\nnot json\n"))
+    assert f"MESSAGE_ID={health.OOMD_KILL}" in calls[0] and "--since=-24h" in calls[0]
+    assert [f["id"] for f in found] == ["memory:oom:ai-llm", "memory:oom:org.mozilla.firefox"]
+    assert all(f["severity"] == "warning" for f in found)
+    assert "systemd-oomd closed it 2 time(s)" in found[1]["detail"]
+    assert "the kernel's OOM killer killed it 1 time(s)" in found[0]["detail"]
+    assert health.oom_kills(lambda argv: proc("", 1)) == []
+
+
 def test_battery(tmp_path):
     bat = tmp_path / "class/power_supply/BAT0"
     bat.mkdir(parents=True)
