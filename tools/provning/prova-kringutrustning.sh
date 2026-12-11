@@ -119,6 +119,34 @@ if step "USB-sticka med NTFS" "Sätt i en NTFS-formaterad sticka efter Enter. De
     verdict
 fi
 
-rm -f /tmp/prov-mic.wav /tmp/prov-mic2.wav
+if step "Webbkamera" "Den inbyggda kameran provas: en bild tas, och ett fönster visar bilden i 5 sekunder om ffplay finns."; then
+    log "moduler: $(lsmod | awk '/^uvcvideo/{print $1}') enheter: $(ls /dev/video* 2>/dev/null | tr '\n' ' ')"
+    log "$(journalctl -k -b --no-pager -o cat | grep -i uvcvideo | tail -3)"
+    if command -v ffmpeg >/dev/null; then
+        ffmpeg -loglevel error -y -f v4l2 -i /dev/video0 -frames:v 1 /tmp/prov-cam.jpg 2>>"$OUT"
+        log "bild: $(stat -c %s /tmp/prov-cam.jpg 2>/dev/null) byte"
+    fi
+    command -v ffplay >/dev/null && asuser env WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}" timeout 6 ffplay -loglevel error -autoexit -t 5 /dev/video0 2>>"$OUT"
+    echo "Fanns inget fönster: öppna en videosamtalssida eller kameraprogrammet och se efter."
+    verdict
+fi
+
+if step "USB-nätverk med kabel" "Koppla in en USB-nätverksadapter eller docka med nätverkskabel efter Enter."; then
+    before=$(ls /sys/class/net); kmsg_mark
+    read -rp "Enter när den är inkopplad: " _; sleep 6
+    for n in $(ls /sys/class/net); do
+        echo "$before" | grep -qx "$n" || log "nytt gränssnitt $n: drivrutin $(basename "$(readlink "/sys/class/net/$n/device/driver")"), carrier $(cat "/sys/class/net/$n/carrier" 2>/dev/null)"
+    done
+    log "$(kmsg_new 8 | sed -E 's/([0-9a-f]{2}:){5}[0-9a-f]{2}/[MAC]/g')"
+    log "$(nmcli -t -f DEVICE,TYPE,STATE device | grep -v '^lo:')"; verdict
+fi
+
+if step "Play/paus på Bluetooth-hörlurar" "Anslut Bluetooth-hörlurar, spela något (musik eller video) och tryck play/paus på hörlurarna."; then
+    log "uinput: $(lsmod | awk '/^uinput/{print $1}') $(ls -l /dev/uinput 2>&1 | awk '{print $1,$3,$4}')"
+    log "$(grep -E '^N:' /proc/bus/input/devices | grep -i 'avrcp')"
+    log "$(asuser wpctl status 2>/dev/null | grep -i -m3 'bluez')"; verdict
+fi
+
+rm -f /tmp/prov-mic.wav /tmp/prov-mic2.wav /tmp/prov-cam.jpg
 chown "$U": "$OUT"
 echo; echo "Klart. Resultat: $OUT"

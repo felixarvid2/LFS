@@ -35,7 +35,8 @@ Kerneln startade 2026-12-10 (se [`provbygge.md`](provbygge.md)), men konfigurati
 - [ ] Play/paus-knappen på Bluetooth-hörlurar styr uppspelningen (`uinput`)
 - [ ] Handkontroll (`xpad`, `hid_playstation` eller motsvarande)
 - [ ] USB-sticka med NTFS (`mount -t ntfs3`)
-- [ ] Bygget skriver `linux: building in microcode amd-ucode/microcode_amd_fam19h.bin`. Skriver det i stället att filen saknas är Pop!_OS-filerna troligen komprimerade (`ls /usr/lib/firmware/amd-ucode/`), och då är det väntat. Efter omstart: `journalctl -k -b | grep -i microcode` visar revisionen
+- [x] Bygget skriver `linux: building in microcode amd-ucode/microcode_amd_fam19h.bin`. Skriver det i stället att filen saknas är Pop!_OS-filerna troligen komprimerade (`ls /usr/lib/firmware/amd-ucode/`), och då är det väntat. Efter omstart: `journalctl -k -b | grep -i microcode` visar revisionen
+  - 2026-12-11: `linux: building in microcode amd-ucode/microcode_amd_fam19h.bin`. Bygget tog 29 min (samtidigt med llama.cpp), 260 moduler, alla 214 fragmentrader stämmer.
 - [ ] Tillbaka till Pop!_OS-kerneln efter nästa omstart; ta bort med `ta-bort-kernel.sh`
 
 ### A2. NVIDIA mot 7.3.8-ai
@@ -352,9 +353,10 @@ tools/provning/prova-minne.sh
 
 Skriptet visar PSI, swap och zram, och vilka `app-*.service` COSMIC har startat. Sedan skapar det en egen slice med 200 MB minne och utan swap, och kör ett Python-program som fortsätter att ta minne tills systemd-oomd stänger det (högst 150 sekunder). Resten av systemet påverkas inte. Resultatet hamnar i `tools/provning/resultat-minne.txt`.
 
-- [ ] Program som startats från dockan eller app-biblioteket syns som `app-<id>@….service` i `app.slice`
-- [ ] Skriptet säger OK på raden om systemd-oomd (`Result=oom-kill`)
-- [ ] Skriptet säger OK på raden om hälsokollen
+- [x] Program som startats från dockan eller app-biblioteket syns som `app-<id>@….service` i `app.slice`
+- [x] Skriptet säger OK på raden om systemd-oomd (`Result=oom-kill`)
+  - 2026-12-11: `oom-kill` efter 24 s. `systemd-oomd` installerades med apt för provet och togs bort igen efteråt. Pop!_OS har redan zram (14,9 GB, zstd, prioritet 1000).
+- [x] Skriptet säger OK på raden om hälsokollen
 - [ ] På LFS-systemet efter `lpkg install desktop-defaults`: `zram-swap status` visar zram med `zstd` och prioritet 100, och `oomctl` visar `system.slice` och användarnas slices
 
 ### A20. Firmware-uppdateringar (fwupd)

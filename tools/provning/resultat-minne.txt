@@ -1,0 +1,27 @@
+== enhetstester
+...............                                                          [100%]
+15 passed, 28 deselected in 0.55s
+== kärnan och systemd
+7.2.15-76070215-generic
+  PSI: some avg10=0.00 avg60=0.15 avg300=0.22 total=8812281
+systemd 255 (255.4-1ubuntu8.19pop0~1795122377~24.04~262549a)
+  systemd-oomd: active
+  oomctl finns
+  swap:
+    NAME       TYPE       SIZE USED PRIO
+    /dev/dm-0  partition    4G   0B   -1
+    /dev/zram0 partition 14.9G 1.9G 1000
+    NAME       ALGORITHM DISKSIZE  DATA  COMPR  TOTAL STREAMS MOUNTPOINT
+    /dev/zram0 zstd         14.9G  1.9G 622.2M 634.9M         [SWAP]
+  vm.swappiness=180 vm.max_map_count=2147483642
+== program som COSMIC har startat
+  app-com.system76.CosmicFiles@5DbWuQC5.service i app-app\x2dcom.system76.CosmicFiles.slice
+  app-com.system76.CosmicTerm@J0YIaQb8.service i app-app\x2dcom.system76.CosmicTerm.slice
+  app-print\x2dapplet@autostart.service i app.slice
+  app-xpad@autostart.service i app.slice
+== låt systemd-oomd döda ett provprogram
+  efter 24 s: Result=oom-kill
+OK: systemd-oomd dödade provprogrammet
+  ai-prova-oom-hog.service: systemd-oomd killed 1 process(es) in this unit.
+== hälsokollen
+OK: hälsokollen hittar dödandet: In the last day systemd-oomd closed it 1 time(s) to keep the computer from freezing.
