@@ -488,6 +488,10 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)
 - [ ] Bluetooth-hörlurar: parkoppla i COSMIC:s inställningar, ljud spelas, och mikrofonen fungerar i ett samtal (`wpctl status` visar dem)
 - [ ] Emoji syns i färg i COSMIC Terminal och i en webbläsare (`fc-match emoji` ger Noto Color Emoji)
+- [ ] Ett USB-minne (FAT, exFAT eller NTFS) syns i filhanterarens sidopanel, monteras med ett klick utan lösenord och kan matas ut. `gio mount -l` listar det
+- [ ] Ett krypterat USB-minne (LUKS) frågar efter lösenordet och monteras
+- [ ] Säkerhetskopiedisken (`ai-backup`) monteras inte av filhanteraren när den kopplas in
+- [ ] `sftp://användare@dator/` i filhanterarens adressfält öppnar en mapp på en annan dator
 
 ### B7. Flatpak
 
