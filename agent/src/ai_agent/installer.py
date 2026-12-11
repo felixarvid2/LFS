@@ -4,6 +4,8 @@
     ai-install plan  --disk D [--json]     what would be done, changes nothing
     ai-install run   --disk D --erase D --user NAME --fullname "Full Name"
                      --hostname H --password-stdin [--json]
+    ai-install live  --source /mnt/lfs --disk D --erase D
+                                           make the live USB from a built system
 
 The whole disk is erased and gets: an EFI partition (1 GiB), swap (the size
 of the memory, for hibernation) and btrfs with the layout from the build
@@ -15,6 +17,12 @@ belongs to the live USB (its user, autologin, the installer's polkit rule)
 is listed in /usr/share/ai-live/manifest.json and removed from the copy,
 and what must be unique per machine (machine-id, host keys, the agent's
 secrets) is removed so that the first boot creates it (ai-firstboot).
+
+`live` makes the USB stick itself, on the computer where LFS was built: the
+same copy, but with no swap and with a user `live` that is logged in
+automatically, may use sudo without a password and starts the graphical
+installer. Everything it adds is written to the manifest, so the
+installation takes it away again.
 
 Run as root. The graphical installer runs `run --json` and reads one JSON
 object per line: {"step", "done", "total", "message"}, and at the end
@@ -177,6 +185,8 @@ class Options:
     nvram: bool = True                # add a UEFI boot entry with efibootmgr
     bootloader: bool = True
     allow_loop: bool = False
+    live: bool = False                # make a live USB instead of an installation
+    grub_chroot: bool = False         # run the new system's own grub-install
 
 
 STEPS = ("check", "partition", "format", "copy", "subvolumes", "clean", "configure",
@@ -197,6 +207,9 @@ def plan(o: Options) -> dict:
 def check(o: Options, tree: list[dict] | None = None, source: str | None = None) -> None:
     if os.geteuid() != 0:
         raise InstallError("ai-install must run as root")
+    if o.live:
+        _check_disk(o, tree, source)
+        return
     if not USERNAME.match(o.user or "") or o.user in ("root", "live", "ai", "ai-llm"):
         raise InstallError(f"not a usable user name: {o.user!r} (small letters, digits, - and _)")
     if any(c in o.fullname for c in ":\n,"):
@@ -205,6 +218,10 @@ def check(o: Options, tree: list[dict] | None = None, source: str | None = None)
         raise InstallError(f"not a usable host name: {o.hostname!r}")
     if len(o.password) < 1 or "\n" in o.password:
         raise InstallError("a password is needed")
+    _check_disk(o, tree, source)
+
+
+def _check_disk(o: Options, tree: list[dict] | None, source: str | None) -> None:
     usable = {d["path"]: d for d in disks(o.min_size, tree, source, o.allow_loop)}
     d = usable.get(o.disk)
     if d is None:
@@ -314,11 +331,16 @@ def live_cleanup(root: Path) -> list[str]:
         if p.exists() or p.is_symlink():
             _remove(p)
             done.append(rel)
+    for rel, saved in (data.get("restore") or {}).items():
+        src, dst = _inside(root, saved), _inside(root, rel)
+        if src.is_file():
+            shutil.copy2(src, dst)
+            done.append(rel)
     for user in data.get("users", []):
         if user in _names(root / "etc/passwd"):
             run(["userdel", "-R", str(root), user], f"removing the live user {user}")
             done.append(f"user {user}")
-    _remove(mf)
+    _remove(mf.parent)                  # the manifest and the saved originals
     return done
 
 
@@ -337,17 +359,19 @@ def _names(path: Path) -> set[str]:
         return set()
 
 
-def fstab(root_uuid: str, esp_uuid: str, swap_uuid: str) -> str:
+def fstab(root_uuid: str, esp_uuid: str, swap_uuid: str | None) -> str:
     r = f"UUID={root_uuid}"
     return (f"# Written by ai-install. See docs/bygglista.md, fas 2.\n"
             f"{r}  /            btrfs  subvol=@,{MOUNT_OPTS}           0 0\n"
             f"{r}  /home        btrfs  subvol=@home,{MOUNT_OPTS}       0 0\n"
             f"{r}  /.snapshots  btrfs  subvol=@snapshots,{MOUNT_OPTS}  0 0\n"
             f"UUID={esp_uuid}  /boot/efi  vfat  umask=0077  0 2\n"
-            f"UUID={swap_uuid}  none  swap  defaults  0 0\n")
+            + (f"UUID={swap_uuid}  none  swap  defaults  0 0\n" if swap_uuid else ""))
 
 
-def grub_cfg(root_uuid: str, root_partuuid: str, swap_partuuid: str) -> str:
+def grub_cfg(root_uuid: str, root_partuuid: str, swap_partuuid: str | None,
+             label: str = LABEL) -> str:
+    resume = f" resume=PARTUUID={swap_partuuid}" if swap_partuuid else ""
     return f"""# Written by ai-install. The kernel needs PARTUUID (no initramfs);
 # GRUB finds the files by the filesystem's UUID. See docs/kernel.md.
 set default=0
@@ -357,14 +381,14 @@ insmod part_gpt
 insmod btrfs
 search --no-floppy --fs-uuid --set=root {root_uuid}
 
-menuentry "{LABEL}" {{
-    linux /@/boot/vmlinuz-ai root=PARTUUID={root_partuuid} rootwait rootflags=subvol=@ ro resume=PARTUUID={swap_partuuid}
+menuentry "{label}" {{
+    linux /@/boot/vmlinuz-ai root=PARTUUID={root_partuuid} rootwait rootflags=subvol=@ ro{resume}
 }}
 """
 
 
 def configure(root: Path, o: Options, uuids: dict) -> None:
-    (root / "etc/fstab").write_text(fstab(uuids["root"], uuids["esp"], uuids["swap"]))
+    (root / "etc/fstab").write_text(fstab(uuids["root"], uuids["esp"], uuids.get("swap")))
     (root / "etc/hostname").write_text(o.hostname + "\n")
     zone = root / "usr/share/zoneinfo" / o.timezone
     if ".." in Path(o.timezone).parts or not zone.is_file():
@@ -411,14 +435,115 @@ def _wheel_rule(root: Path) -> bool:
 
 
 def bootloader(root: Path, o: Options, uuids: dict) -> None:
-    run(["grub-install", "--target=x86_64-efi", f"--efi-directory={root / 'boot/efi'}",
-         f"--boot-directory={root / 'boot'}", "--removable", "--no-nvram"], "installing GRUB")
+    """GRUB on the ESP's fallback path (EFI/BOOT/BOOTX64.EFI), which every
+    UEFI starts without a boot entry: needed on a USB stick, and on the
+    laptop a safety net if the firmware forgets the entry."""
+    if o.grub_chroot:       # from the build host: the new system's own GRUB
+        argv = ["chroot", str(root), "grub-install", "--target=x86_64-efi",
+                "--efi-directory=/boot/efi", "--boot-directory=/boot"]
+    else:
+        argv = ["grub-install", "--target=x86_64-efi", f"--efi-directory={root / 'boot/efi'}",
+                f"--boot-directory={root / 'boot'}"]
+    run(argv + ["--removable", "--no-nvram"], "installing GRUB")
     (root / "boot/grub").mkdir(parents=True, exist_ok=True)
     (root / "boot/grub/grub.cfg").write_text(
-        grub_cfg(uuids["root"], uuids["root_partuuid"], uuids["swap_partuuid"]))
+        grub_cfg(uuids["root"], uuids["root_partuuid"], uuids.get("swap_partuuid"),
+                 LABEL + (" (live)" if o.live else "")))
+    if o.live:
+        return
     if o.nvram and Path("/sys/firmware/efi").is_dir():
         run(["efibootmgr", "-q", "-c", "-d", o.disk, "-p", "1", "-L", LABEL,
              "-l", r"\EFI\BOOT\BOOTX64.EFI"], "adding the UEFI boot entry")
+
+
+LIVE_USER = "live"
+LIVE_DIR = "usr/share/ai-live"
+LIVE_SUDOERS = "etc/sudoers.d/10-ai-live"
+LIVE_POLKIT = "etc/polkit-1/rules.d/49-ai-live.rules"
+LIVE_DESKTOP = "usr/share/applications/ai-installer.desktop"
+LIVE_AUTOSTART = "etc/xdg/autostart/ai-installer.desktop"
+LIVE_LINK = "usr/sbin/ai-install"
+GREETER = "etc/greetd/cosmic-greeter.toml"
+DESKTOP_ENTRY = """[Desktop Entry]
+Type=Application
+Name=Install AI-native LFS
+Name[sv]=Installera AI-native LFS
+Comment=Install the system on this computer's disk
+Comment[sv]=Installera systemet på datorns disk
+Exec=ai-installer
+Icon=system-software-install
+Categories=System;
+"""
+
+
+def make_live(root: Path) -> list[str]:
+    """Turn the copy into a live system, and write down in the manifest all
+    that was added, so that the installation removes it again."""
+    added = []
+
+    def write(rel: str, text: str, mode: int = 0o644) -> None:
+        p = _inside(root, rel)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+        os.chmod(p, mode)
+        added.append(rel)
+
+    existing = _names(root / "etc/group")
+    groups = [g for g in GROUPS if g in existing]
+    if LIVE_USER not in _names(root / "etc/passwd"):
+        argv = ["useradd", "-R", str(root), "-m", "-U", "-s", "/bin/bash", "-c", "Live"]
+        run(argv + (["-G", ",".join(groups)] if groups else []) + [LIVE_USER],
+            "creating the live user")
+    run(["passwd", "-R", str(root), "-d", LIVE_USER], "clearing the live user's password")
+    run(["passwd", "-R", str(root), "-l", "root"], "locking root's password")
+    # On the stick, whoever holds it is the owner: sudo and polkit say yes.
+    write(LIVE_SUDOERS, f"# The live USB (ai-install live). Removed at installation.\n"
+                        f"{LIVE_USER} ALL=(ALL:ALL) NOPASSWD: ALL\n", 0o440)
+    write(LIVE_POLKIT, "// The live USB (ai-install live): the live user may do\n"
+                       "// anything, such as starting ai-install. Removed at installation.\n"
+                       "polkit.addRule(function (action, subject) {\n"
+                       f'    if (subject.user == "{LIVE_USER}") return polkit.Result.YES;\n'
+                       "});\n")
+    write(LIVE_DESKTOP, DESKTOP_ENTRY)
+    write(LIVE_AUTOSTART, DESKTOP_ENTRY)
+    link = _inside(root, LIVE_LINK)
+    if not (link.exists() or link.is_symlink()) and (root / "opt/ai/venv/bin/ai-install").exists():
+        link.symlink_to("/opt/ai/venv/bin/ai-install")
+        added.append(LIVE_LINK)
+    restore = {}
+    greeter = _inside(root, GREETER)
+    if greeter.is_file():
+        saved = f"{LIVE_DIR}/orig/{GREETER}"
+        dst = _inside(root, saved)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(greeter, dst)
+        restore[GREETER] = saved
+        with greeter.open("a") as f:
+            f.write("\n# The live USB (ai-install live): log in the live user at start.\n"
+                    f'[initial_session]\ncommand = "start-cosmic"\nuser = "{LIVE_USER}"\n')
+    mf = _inside(root, MANIFEST)
+    mf.parent.mkdir(parents=True, exist_ok=True)
+    mf.write_text(json.dumps({"remove": added, "restore": restore, "users": [LIVE_USER]},
+                             indent=1) + "\n")
+    return added
+
+
+# Left behind by the LFS book on the build computer: the source archives and,
+# if chapter 8's clean-up was skipped, the temporary tools. Not on the stick.
+BUILD_ONLY = ("sources", "tools")
+
+
+def _used_bytes(source: str) -> int:
+    """What the copy needs: the root without its nested subvolumes (du -x
+    stays on one subvolume) and without what is not copied, plus Flatpak."""
+    def du(path: Path) -> int:
+        if not path.is_dir():
+            return 0
+        out = run(["du", "-sxb", str(path)], f"measuring {path}")
+        return int(out.split()[0])
+    root = Path(source)
+    return (du(root) - sum(du(root / d) for d in BUILD_ONLY)
+            + sum(du(root / d) for d in CARRY))
 
 
 def install(o: Options, progress: Progress, tree: list[dict] | None = None,
@@ -426,32 +551,43 @@ def install(o: Options, progress: Progress, tree: list[dict] | None = None,
     progress.step("check", f"Checking {o.disk}")
     src_dev, src_sub = source_device(o.source)
     check(o, tree, src_dev)
-    swap = o.swap or memory_size()
+    if o.live:
+        need = _used_bytes(o.source) * 11 // 10 + ESP_SIZE
+        size = int(run(["blockdev", "--getsize64", o.disk], f"reading the size of {o.disk}"))
+        if size < need:
+            raise InstallError(f"{o.disk} is {size / GIB:.1f} GiB; the system needs "
+                               f"{need / GIB:.1f} GiB")
+    swap = 0 if o.live else (o.swap or memory_size())
+    name = "ai-live" if o.live else "lfs"
     tag = (now or _dt.datetime.now()).strftime("%Y%m%d-%H%M%S")
 
     progress.step("partition", f"Erasing {o.disk} and making partitions")
     run(["wipefs", "-a", o.disk], f"erasing {o.disk}")
-    run(["sfdisk", "-q", "--wipe", "always", o.disk], "partitioning",
-        input=(f"label: gpt\n"
-               f"size={ESP_SIZE // 512}, type=uefi, name=EFI\n"
-               f"size={swap // 512}, type=swap, name=lfs-swap\n"
-               f"type=linux, name=lfs\n"))
-    settle(o.disk, 3)
-    esp, swp, rootp = part(o.disk, 1), part(o.disk, 2), part(o.disk, 3)
+    layout = f"label: gpt\nsize={ESP_SIZE // 512}, type=uefi, name=EFI\n"
+    if swap:
+        layout += f"size={swap // 512}, type=swap, name=lfs-swap\n"
+    layout += f"type=linux, name={name}\n"
+    run(["sfdisk", "-q", "--wipe", "always", o.disk], "partitioning", input=layout)
+    n = 3 if swap else 2
+    settle(o.disk, n)
+    esp, rootp = part(o.disk, 1), part(o.disk, n)
+    swp = part(o.disk, 2) if swap else None
 
     progress.step("format", "Making the file systems")
     run(["mkfs.vfat", "-F", "32", "-n", "EFI", esp], "formatting the EFI partition")
-    run(["mkswap", "-L", "lfs-swap", swp], "making swap")
-    run(["mkfs.btrfs", "-q", "-f", "-L", "lfs", rootp], "formatting btrfs")
+    if swp:
+        run(["mkswap", "-L", "lfs-swap", swp], "making swap")
+    run(["mkfs.btrfs", "-q", "-f", "-L", name, rootp], "formatting btrfs")
 
     work = Path(tempfile.mkdtemp(prefix="ai-install-", dir="/run" if Path("/run").is_dir()
                                  else None))                           # 0700
     src_top, dst_top, root = work / "src", work / "dst", work / "root"
     mounts: list[Path] = []
 
-    def mount(dev: str, at: Path, opts: str) -> None:
+    def mount(dev: str, at: Path, opts: str, bind: bool = False) -> None:
         at.mkdir(parents=True, exist_ok=True)
-        run(["mount", "-o", opts, dev, str(at)], f"mounting {dev}")
+        run(["mount", "--rbind" if bind else "-o", *(["--make-rslave"] if bind else []),
+             *([] if bind else [opts]), dev, str(at)], f"mounting {dev}")
         mounts.append(at)
 
     try:
@@ -493,25 +629,53 @@ def install(o: Options, progress: Progress, tree: list[dict] | None = None,
         progress.step("clean", "Removing what only belongs to the live USB")
         live_cleanup(root)
         generalize(root)
+        if o.live:
+            for d in BUILD_ONLY:
+                p = root / d
+                if p.is_dir() and not p.is_symlink():
+                    shutil.rmtree(p)
 
-        uuids = {"root": _uuid(rootp), "esp": _uuid(esp), "swap": _uuid(swp),
-                 "root_partuuid": _uuid(rootp, "PARTUUID"), "swap_partuuid": _uuid(swp, "PARTUUID")}
+        uuids = {"root": _uuid(rootp), "esp": _uuid(esp),
+                 "root_partuuid": _uuid(rootp, "PARTUUID")}
+        if swp:
+            uuids.update(swap=_uuid(swp), swap_partuuid=_uuid(swp, "PARTUUID"))
         progress.step("configure", "Writing fstab, host name and time zone")
         configure(root, o, uuids)
 
-        progress.step("user", f"Creating the user {o.user}")
-        add_user(root, o)
+        if o.live:
+            progress.step("user", "Making the live user, logged in automatically")
+            make_live(root)
+        else:
+            progress.step("user", f"Creating the user {o.user}")
+            add_user(root, o)
 
         progress.step("bootloader", "Installing GRUB")
         if o.bootloader:
+            if o.grub_chroot:
+                for fs in ("dev", "proc", "sys"):
+                    mount(f"/{fs}", root / fs, "", bind=True)
             bootloader(root, o, uuids)
 
         progress.step("finish", "Writing everything to the disk")
         subprocess.run(["sync"], env=ENV)
     finally:
         for m in reversed(mounts):
-            subprocess.run(["umount", str(m)], capture_output=True, env=ENV)
-        shutil.rmtree(work, ignore_errors=True)
+            if subprocess.run(["umount", str(m)], capture_output=True, env=ENV).returncode:
+                subprocess.run(["umount", "-R", "-l", str(m)], capture_output=True, env=ENV)
+        _remove_empty_dirs(work)
+
+
+def _remove_empty_dirs(top: Path) -> None:
+    """Remove the work directory's mount points, but only empty directories:
+    if an unmount failed, a whole system (or /dev) is still under it, and
+    that must never be deleted."""
+    for dirpath, _dirs, files in os.walk(top, topdown=False):
+        if files:
+            continue
+        try:
+            os.rmdir(dirpath)
+        except OSError:
+            pass
 
 
 # --- CLI -------------------------------------------------------------------------
@@ -527,6 +691,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("disks", help="disks it can install on")
     pl = sub.add_parser("plan", help="what would be done; changes nothing")
     r = sub.add_parser("run", help="erase the disk and install")
+    lv = sub.add_parser("live", help="make the live USB from a built system")
+    lv.add_argument("--source", required=True, help="where the built system's @ is mounted")
+    lv.add_argument("--disk", required=True)
+    lv.add_argument("--erase", required=True, help="the disk again, to confirm it is erased")
+    lv.add_argument("--timezone", default="Europe/Stockholm")
     for a in (pl, r):
         a.add_argument("--disk", required=True)
         a.add_argument("--swap-gib", type=int, default=0)
@@ -548,6 +717,23 @@ def main(argv: list[str] | None = None) -> int:
                 state = "" if d["usable"] else f"  (not usable: {d['why_not']})"
                 print(f"{d['path']}  {d['size'] / GIB:.0f} GiB  {d['model']} {d['transport']}{state}",
                       file=out)
+            return 0
+        if args.cmd == "live":
+            if args.erase != args.disk:
+                raise InstallError("--erase must name the same disk as --disk")
+            o = Options(disk=args.disk, hostname="ai-live", timezone=args.timezone,
+                        source=args.source, live=True, grub_chroot=True, nvram=False,
+                        min_size=8 * GIB)
+            progress = Progress(args.json, out)
+            try:
+                install(o, progress)
+            except (InstallError, snapshot.SnapshotError, OSError) as e:
+                progress.end(str(e))
+                return 1
+            if args.json:
+                progress.end()
+            else:
+                print(f"Done: {o.disk} starts AI-native LFS (live) and installs it.", file=out)
             return 0
         o = Options(disk=args.disk, user=args.user, hostname=args.hostname,
                     timezone=args.timezone, swap=args.swap_gib * GIB)

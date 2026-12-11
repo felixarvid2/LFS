@@ -227,9 +227,10 @@ def machine(tmp_path):
     try:
         loops.append(_loop(tmp_path / "live.img", 512 << 20))
         loops.append(_loop(tmp_path / "disk.img", 3 * GIB))
+        loops.append(_loop(tmp_path / "stick.img", 3 * GIB))
     except (subprocess.CalledProcessError, FileNotFoundError):
         pytest.skip("no loop devices")
-    live, disk = loops
+    live, disk, stick = loops
     top, root = tmp_path / "livetop", tmp_path / "liveroot"
     top.mkdir()
     root.mkdir()
@@ -238,7 +239,8 @@ def machine(tmp_path):
         _sh("mount", live, str(top))
         _fake_live_system(top)
         _sh("mount", "-o", "subvol=@", live, str(root))
-        yield {"live": live, "disk": disk, "source": str(root), "top": top, "tmp": tmp_path}
+        yield {"live": live, "disk": disk, "stick": stick, "source": str(root), "top": top,
+               "tmp": tmp_path}
     finally:
         subprocess.run(["umount", "-R", str(root)], capture_output=True)
         subprocess.run(["umount", str(top)], capture_output=True)
@@ -254,26 +256,34 @@ def _mount(dev, at, opts=None):
 
 
 def _esp_without_vfat(machine, monkeypatch):
-    """This container's kernel has no vfat: mount a plain directory as the ESP.
-    Returns where the ESP's files end up, or None when vfat works."""
-    if "vfat" in Path("/proc/filesystems").read_text():
-        return None
-    fake = machine["tmp"] / "fake-esp"
-    fake.mkdir()
+    """Stand-ins for what this container cannot do. Its kernel has no vfat, so
+    a plain directory is mounted as the ESP, and grub-install (which refuses
+    an ESP that is not FAT) is only checked for what it is asked to do; the
+    fake systems have no GRUB of their own for the chroot either. Returns
+    where the ESP's files end up, or None when vfat works."""
+    vfat = "vfat" in Path("/proc/filesystems").read_text()
+    fake = None if vfat else machine["tmp"] / "fake-esp"
     real_run = installer.run
 
+    def fake_grub(efi: Path) -> str:
+        (efi / "EFI/BOOT").mkdir(parents=True, exist_ok=True)
+        (efi / "EFI/BOOT/BOOTX64.EFI").write_text("grub")
+        return ""
+
     def run(argv, what, input=None):
-        if argv[:3] == ["mount", "-o", "umask=0077"]:
+        if fake and argv[:3] == ["mount", "-o", "umask=0077"]:
+            shutil.rmtree(fake, ignore_errors=True)       # a new, empty ESP
+            fake.mkdir()
             argv = ["mount", "--bind", str(fake), argv[-1]]
-        elif argv[0] == "grub-install":
-            # grub-install refuses an ESP that is not FAT, so here it can
-            # only be checked that it is asked for the right thing.
+        elif argv[0] == "chroot" and argv[2] == "grub-install":
+            assert "--efi-directory=/boot/efi" in argv and "--removable" in argv
+            assert Path(argv[1], "dev/null").exists(), "/dev is not bound into the chroot"
+            return fake_grub(Path(argv[1], "boot/efi"))
+        elif fake and argv[0] == "grub-install":
             assert "--removable" in argv and "--no-nvram" in argv
-            assert any(a.startswith("--efi-directory=") and a.endswith("/boot/efi")
-                       for a in argv)
-            (fake / "EFI/BOOT").mkdir(parents=True)
-            (fake / "EFI/BOOT/BOOTX64.EFI").write_text("grub")
-            return ""
+            efi = next(a.split("=", 1)[1] for a in argv if a.startswith("--efi-directory="))
+            assert efi.endswith("/boot/efi")
+            return fake_grub(Path(efi))
         return real_run(argv, what, input)
     monkeypatch.setattr(installer, "run", run)
     return fake
@@ -385,3 +395,101 @@ def test_a_failed_install_unmounts_everything(machine, monkeypatch):
     assert machine["disk"] not in _sh("findmnt", "-rn", "-o", "SOURCE")
     assert not any(Path("/run").glob("ai-install-*"))
     assert ".ai-install" not in _sh("btrfs", "subvolume", "list", str(machine["top"]))
+
+
+GREETER = """[terminal]
+vt = 1
+
+[default_session]
+command = "cosmic-comp cosmic-greeter"
+user = "cosmic-greeter"
+"""
+
+
+def _as_built(top: Path) -> None:
+    """The fake live system turned into what the build list leaves behind:
+    no live user, no manifest, the greeter's own configuration."""
+    r = top / "@"
+    keep = lambda text: "".join(x + "\n" for x in text.splitlines()  # noqa: E731
+                                if not x.startswith("live:"))
+    (r / "etc/passwd").write_text(keep(PASSWD))
+    (r / "etc/group").write_text(keep(GROUP).replace(":live\n", ":\n"))
+    (r / "etc/shadow").write_text(keep(SHADOW))
+    (r / "etc/gshadow").write_text(keep((r / "etc/gshadow").read_text()))
+    for rel in ("etc/greetd/live-autologin.toml", "etc/polkit-1/rules.d/49-ai-live.rules",
+                installer.MANIFEST):
+        (r / rel).unlink()
+    (r / installer.GREETER).write_text(GREETER)
+    (r / "opt/ai/venv/bin").mkdir(parents=True)
+    (r / "opt/ai/venv/bin/ai-install").write_text("#!/bin/sh\n")
+    (r / "usr/sbin").mkdir(parents=True)
+    (r / "sources").mkdir()
+    (r / "sources/gcc-15.2.0.tar.xz").write_text("big")
+
+
+def test_live_usb_and_an_installation_from_it(machine, monkeypatch, tmp_path):
+    _esp_without_vfat(machine, monkeypatch)
+    _as_built(machine["top"])
+    stick, disk = machine["stick"], machine["disk"]
+
+    # 1. The live USB, from the built system (on the build computer).
+    out = io.StringIO()
+    monkeypatch.setattr("sys.stdout", out)
+    assert installer.main(["--json", "live", "--source", machine["source"], "--disk", stick,
+                           "--erase", stick]) == 1, "a loop device is not a disk"
+    o = Options(disk=stick, hostname="ai-live", source=machine["source"], live=True,
+                grub_chroot=True, nvram=False, min_size=GIB, allow_loop=True)
+    installer.install(o, installer.Progress(True, io.StringIO()), settle=_settle)
+    table = json.loads(_sh("sfdisk", "-J", stick))["partitiontable"]
+    assert [p.get("name") for p in table["partitions"]] == ["EFI", "ai-live"]
+    assert not Path("/dev", Path(stick).name + "p3").exists()
+
+    live = tmp_path / "live"
+    _mount(installer.part(stick, 2), live, "subvol=@")
+    try:
+        assert "swap" not in (live / "etc/fstab").read_text()
+        assert not (live / "sources").exists(), "the book's source archives came along"
+        assert (live / "etc/hostname").read_text() == "ai-live\n"
+        shadow = (live / "etc/shadow").read_text()
+        assert "\nlive::" in shadow, "the live user has a password"
+        assert shadow.startswith("root:!")
+        assert "NOPASSWD" in (live / installer.LIVE_SUDOERS).read_text()
+        assert 'subject.user == "live"' in (live / installer.LIVE_POLKIT).read_text()
+        greeter = (live / installer.GREETER).read_text()
+        assert greeter.startswith(GREETER) and "[initial_session]" in greeter
+        assert 'user = "live"' in greeter
+        assert os.readlink(live / installer.LIVE_LINK) == "/opt/ai/venv/bin/ai-install"
+        assert (live / installer.LIVE_AUTOSTART).is_file()
+        manifest = json.loads((live / installer.MANIFEST).read_text())
+        assert set(manifest["remove"]) == {installer.LIVE_SUDOERS, installer.LIVE_POLKIT,
+                                           installer.LIVE_DESKTOP, installer.LIVE_AUTOSTART,
+                                           installer.LIVE_LINK}
+        assert manifest["users"] == ["live"]
+        grub = (live / "boot/grub/grub.cfg").read_text()
+        partuuid = _sh("blkid", "-s", "PARTUUID", "-o", "value",
+                       installer.part(stick, 2)).strip()
+        assert f"root=PARTUUID={partuuid} rootwait" in grub and "resume=" not in grub
+        assert "(live)" in grub
+
+        # 2. Started from the stick: install onto the computer's disk.
+        o = Options(disk=disk, user="felix", hostname="legion", password="pw",
+                    swap=256 << 20, source=str(live), min_size=GIB, nvram=False,
+                    allow_loop=True)
+        installer.install(o, installer.Progress(False, io.StringIO()), settle=_settle)
+    finally:
+        subprocess.run(["umount", str(live)], capture_output=True)
+
+    new = tmp_path / "new"
+    _mount(installer.part(disk, 3), new, "subvol=@")
+    try:
+        for rel in (installer.LIVE_SUDOERS, installer.LIVE_POLKIT, installer.LIVE_DESKTOP,
+                    installer.LIVE_AUTOSTART, installer.LIVE_LINK, installer.LIVE_DIR):
+            assert not (new / rel).exists() and not (new / rel).is_symlink(), rel
+        assert (new / installer.GREETER).read_text() == GREETER
+        assert "\nlive:" not in (new / "etc/passwd").read_text()
+        assert "live" not in (new / "etc/group").read_text()
+        assert "felix:x:" in (new / "etc/passwd").read_text()
+        assert "(live)" not in (new / "boot/grub/grub.cfg").read_text()
+        assert (new / "opt/ai/venv/bin/ai-install").exists(), "the agent itself stays"
+    finally:
+        subprocess.run(["umount", str(new)], capture_output=True)
