@@ -71,4 +71,4 @@ UPower varnar vid 20 % och 5 %. Vid 2 % gör den sitt `CriticalPowerAction`, som
 
 - **Utan fungerande viloläge på disk** prövar UPower nästa åtgärd i listan, och till sist stängs datorn av. Det som inte var sparat är då borta. Ännu ett skäl att göra `resume=` ovan.
 - Nivåerna ändras i `/etc/UPower/UPower.conf` (`PercentageLow`, `PercentageCritical`, `PercentageAction`), som BLFS installerar. Starta om `upower.service` efteråt.
-- **Med laddgräns** ([agent.md](agent.md#batteriet)) slutar batteriet ladda vid till exempel 80 %. UPower vet om det och visar 80 % som fullt i panelen.
+- **Med laddgräns** ([agent.md](agent.md#batteriet)) slutar batteriet ladda vid till exempel 80 %. Panelen visar då 80 % med laddaren i, och det är meningen. Nivåerna ovan räknas fortfarande av hela batteriet.
