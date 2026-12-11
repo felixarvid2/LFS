@@ -166,6 +166,13 @@ def test_oom_kills_skips_the_user_manager_as_ancestor():
     assert [f["id"] for f in found] == ["memory:oom:org.gimp.GIMP", "memory:oom:session-2.scope"]
 
 
+def test_oom_kills_reports_the_whole_session_when_only_pid1_saw_it():
+    """The user manager itself was killed: only PID 1 can log it."""
+    (f,) = oom_found([{"MESSAGE_ID": health.KERNEL_OOM, "UNIT": "user@1000.service", **PID1}])
+    assert f["id"] == "memory:oom:user@1000"
+    assert f["title"] == "The whole session of user 1000 was closed: the memory ran out"
+
+
 @pytest.mark.parametrize("entry", [
     # any process can log MESSAGE_ID and UNIT; journald's own fields tell who did
     {"UNIT": "ai-llm.service", "_PID": "4242", "_UID": "1000"},

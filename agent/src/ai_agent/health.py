@@ -325,8 +325,8 @@ UNIT_NAME_RE = re.compile(r"^(?:app-(?:flatpak-)?)?(?P<name>.+?)(?:@[^.]*|-\d+)?
 VALID_UNIT_RE = re.compile(r"^[A-Za-z0-9:_.\\@-]{1,255}$")
 # The kernel counts an OOM kill in every ancestor cgroup, so PID 1 also logs
 # it for user@UID.service when one app in the session was killed. The user
-# manager logs the app itself: skip the ancestor.
-ANCESTOR_UNIT_RE = re.compile(r"^(?:user@\d+|user-runtime-dir@\d+)\.service$")
+# manager logs the app itself: the ancestor counts only without that.
+ANCESTOR_UNIT_RE = re.compile(r"^(?:user|user-runtime-dir)@(?P<uid>\d+)\.service$")
 SYSTEMD_EXES = ("/usr/lib/systemd/systemd", "/lib/systemd/systemd")
 
 
@@ -358,7 +358,7 @@ def _oom_unit(e: dict) -> str | None:
             return None
     else:
         return None
-    if not VALID_UNIT_RE.match(unit) or ANCESTOR_UNIT_RE.match(unit):
+    if not VALID_UNIT_RE.match(unit):
         return None
     return unit
 
@@ -375,6 +375,8 @@ def oom_kills(run: Run = run, since: str = CRASH_WINDOW) -> list[dict]:
     if proc.returncode != 0:
         return []
     kills: dict[str, dict] = {}
+    sessions: dict[str, dict] = {}       # user@UID.service, as PID 1 saw it
+    reported_by_user = set()             # UIDs whose user manager logged the app
     for line in proc.stdout.splitlines():
         try:
             e = json.loads(line)
@@ -383,20 +385,32 @@ def oom_kills(run: Run = run, since: str = CRASH_WINDOW) -> list[dict]:
         unit = _oom_unit(e)
         if unit is None:
             continue
-        name = program_name(unit)
-        k = kills.setdefault(name, {"oomd": 0, "kernel": 0})
-        k["oomd" if e.get("MESSAGE_ID") == OOMD_KILL else "kernel"] += 1
+        kind = "oomd" if e.get("MESSAGE_ID") == OOMD_KILL else "kernel"
+        if "USER_UNIT" in e and "UNIT" not in e:
+            reported_by_user.add(e["_UID"])
+        m = ANCESTOR_UNIT_RE.match(unit)
+        if m:
+            sessions.setdefault(m.group("uid"), {"oomd": 0, "kernel": 0})[kind] += 1
+            continue
+        kills.setdefault(program_name(unit), {"oomd": 0, "kernel": 0})[kind] += 1
+    # The kernel counts a kill in an app in every ancestor cgroup, so PID 1
+    # also logs it for user@UID.service, and the user manager logs the app.
+    # Only when the user manager logged nothing was the session itself hit.
+    for uid, k in sessions.items():
+        if uid not in reported_by_user:
+            kills[f"user@{uid}"] = k
     out = []
     for name, k in sorted(kills.items()):
+        what = f"The whole session of user {name[5:]}" if name.startswith("user@") else name
         by = []
         if k["oomd"]:
             by.append(f"systemd-oomd closed it {k['oomd']} time(s) to keep the computer from freezing")
         if k["kernel"]:
             by.append(f"the kernel's OOM killer killed it {k['kernel']} time(s)")
         out.append(finding(
-            f"memory:oom:{name}", "warning", f"{name} was closed: the memory ran out",
+            f"memory:oom:{name}", "warning", f"{what} was closed: the memory ran out",
             "In the last day " + ", and ".join(by) + ".",
-            f"{name} was closed because the memory ran out. What used the memory, "
+            f"{what} was closed because the memory ran out. What used the memory, "
             "and what can I do about it?"))
     return out
 
@@ -713,11 +727,7 @@ DISK_HEALTH_STALE = 3   # days: an older SMART report is not shown
 DISK_WORN = 90          # NVMe percentage_used: the rated endurance nearly spent
 
 
-# NVMe critical warning bits that mean the disk is failing: spare below the
-# threshold (0), reliability degraded (2), read-only (3), volatile memory
-# backup failed (4), persistent memory region read-only (5). Bit 1 is the
-# temperature.
-NVME_FAILING_BITS = 0x3D
+NVME_FAILING_BITS = _disks.NVME_FAILING_BITS
 
 
 def disk_health(path: Path | None = None, now: _dt.datetime | None = None) -> list[dict]:

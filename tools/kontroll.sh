@@ -38,6 +38,11 @@ import lpkg
 ctx = lpkg.Context(root=Path("/"), db_path=Path("/nonexistent"),
                    cache=Path("/nonexistent"), recipes=Path("recipes"))
 recipes = lpkg._all_recipes(ctx)       # raises if one does not load
+missing = [d.name for d in sorted(Path("recipes").iterdir())
+           if d.is_dir() and not (d / "recipe.toml").is_file()]
+if missing:
+    print("kataloger utan recipe.toml: " + ", ".join(missing))
+    sys.exit(1)
 failed = 0
 for r in recipes:
     for what, script in (("build", r.build_script), ("post_install", r.post_install),
@@ -61,10 +66,10 @@ n=0
 while IFS= read -r f; do
     n=$((n + 1))
     bash -n "$f" || bad "$f"
-done < <(git ls-files '*.sh'; grep -rlE '^#! ?/bin/(ba)?sh' recipes/*/files 2>/dev/null)
+done < <(git ls-files '*.sh'; grep -rlE '^#!.*/(env +)?(ba|da)?sh\b' recipes/*/files system/bin 2>/dev/null || true)
 echo "$n skript"
 if command -v shellcheck >/dev/null; then
-    { git ls-files '*.sh'; grep -rlE '^#! ?/bin/(ba)?sh' recipes/*/files; } |
+    { git ls-files '*.sh'; grep -rlE '^#!.*/(env +)?(ba|da)?sh\b' recipes/*/files system/bin || true; } |
         xargs shellcheck -S error && echo "shellcheck: inga fel" || bad "shellcheck"
 else
     echo "(shellcheck saknas)"

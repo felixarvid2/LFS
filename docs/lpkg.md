@@ -34,7 +34,7 @@ Miljövariabler:
 
 | Variabel | Standardvärde |
 |---|---|
-| `LPKG_RECIPES` | `/usr/src/lpkg/recipes` |
+| `LPKG_RECIPES` | recepten bredvid `lpkg.py` i repot (`/usr/src/ai-native-lfs/recipes`). Därför fungerar `sudo lpkg …`, fast sudo tar bort variabeln |
 | `LPKG_CACHE` | `/var/cache/lpkg` |
 | `LPKG_ROOT` | `/` |
 | `LPKG_DB` | `$LPKG_ROOT/var/lib/lpkg/db.sqlite` |

@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import tomllib
 import urllib.error
 import urllib.parse
@@ -39,7 +40,17 @@ VERSION = "0.1.0"
 DEFAULT_ROOT = "/"
 DEFAULT_DB = "/var/lib/lpkg/db.sqlite"
 DEFAULT_CACHE = "/var/cache/lpkg"
-DEFAULT_RECIPES = "/usr/src/lpkg/recipes"
+DEFAULT_RECIPES = "/usr/src/ai-native-lfs/recipes"
+
+
+def default_recipes() -> str:
+    """LPKG_RECIPES, else the recipes next to this file in the repository
+    (/usr/bin/lpkg is a symlink to it), else DEFAULT_RECIPES. sudo drops
+    LPKG_RECIPES from the environment, so `sudo lpkg …` relies on this."""
+    if os.environ.get("LPKG_RECIPES"):
+        return os.environ["LPKG_RECIPES"]
+    beside = Path(__file__).resolve().parent.parent / "recipes"
+    return str(beside) if beside.is_dir() else DEFAULT_RECIPES
 
 MANIFEST_NAME = ".LPKG-MANIFEST.json"
 # Files under these prefixes are treated as configuration: on removal or
@@ -1119,6 +1130,8 @@ def _all_recipes(ctx: Context) -> list[Recipe]:
                 errors.append(str(exc))
     if errors:
         raise LpkgError("cannot tell which sources are in use:\n  " + "\n  ".join(errors))
+    if not recipes:
+        raise LpkgError(f"no recipes in {ctx.recipes}: refusing to treat every source as unused")
     return recipes
 
 
@@ -1135,6 +1148,9 @@ def _size(path: Path) -> int:
     return total
 
 
+PART_GRACE = 6 * 3600    # a *.part younger than this may belong to a running build
+
+
 def clean(ctx: Context, dry_run: bool = False) -> list[dict]:
     """Remove what no installed package and no current recipe needs: package
     archives of other versions, downloads and git mirrors that no recipe
@@ -1147,14 +1163,23 @@ def clean(ctx: Context, dry_run: bool = False) -> list[dict]:
     keep_sources = {src.filename for r in recipes for src in r.sources if not src.is_git}
     keep_mirrors = {_mirror_path(ctx, src).name for r in recipes for src in r.sources if src.is_git}
 
+    def busy(f: Path) -> bool:
+        # an lpkg build may be downloading or writing it right now
+        try:
+            return f.name.endswith(".part") and time.time() - f.lstat().st_mtime < PART_GRACE
+        except OSError:
+            return True
+
     candidates: list[tuple[Path, str]] = []
     if ctx.packages_dir.is_dir():
         for f in sorted(ctx.packages_dir.iterdir()):
+            if busy(f):
+                continue
             if f.name.endswith(".part") or (f.name.endswith(".tar.xz") and f.name not in keep_archives):
                 candidates.append((f, "package archive of a version that is not installed"))
     if ctx.sources_dir.is_dir():
         for f in sorted(ctx.sources_dir.iterdir()):
-            if f.name in ("git", "lfs"):
+            if f.name in ("git", "lfs") or busy(f):
                 continue
             if f.name.endswith(".part"):
                 candidates.append((f, "interrupted download"))
@@ -1163,7 +1188,7 @@ def clean(ctx: Context, dry_run: bool = False) -> list[dict]:
         git = ctx.sources_dir / "git"
         if git.is_dir():
             for m in sorted(git.iterdir()):
-                if m.name not in keep_mirrors:
+                if m.name not in keep_mirrors and not busy(m):
                     candidates.append((m, "git mirror no recipe uses"))
 
     removed = []
@@ -1191,7 +1216,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--root", default=os.environ.get("LPKG_ROOT", DEFAULT_ROOT))
     p.add_argument("--db", default=os.environ.get("LPKG_DB"))
     p.add_argument("--cache", default=os.environ.get("LPKG_CACHE", DEFAULT_CACHE))
-    p.add_argument("--recipes", default=os.environ.get("LPKG_RECIPES", DEFAULT_RECIPES))
+    p.add_argument("--recipes", default=default_recipes())
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.add_argument("--version", action="version", version=f"lpkg {VERSION}")
     sub = p.add_subparsers(dest="cmd", required=True)

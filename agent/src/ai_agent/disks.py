@@ -43,6 +43,12 @@ EXIT_BITS = {
     6: "the device error log has errors",
     7: "the self-test log has errors",
 }
+# NVMe critical warning bits that mean the disk is failing: spare below the
+# threshold (0), reliability degraded (2), read-only (3), volatile memory
+# backup failed (4), persistent memory region read-only (5). Bit 1 is the
+# temperature, which smartctl also reports as "FAILED".
+NVME_FAILING_BITS = 0x3D
+NVME_TEMPERATURE_BIT = 0x02
 # ATA attributes that count sectors the disk has given up on or is about to.
 ATA_BAD_SECTORS = {5: "reallocated", 197: "pending", 198: "uncorrectable"}
 
@@ -115,6 +121,12 @@ def summarize(device: str, data: dict) -> dict:
             # A data unit is 1000 blocks of 512 bytes (NVMe spec).
             "written_tb": round(units * 512_000 / 1e12, 1) if units is not None else None,
         })
+        cw = out["critical_warning"] or 0
+        out["temperature_warning"] = bool(cw & NVME_TEMPERATURE_BIT)
+        if cw and not cw & NVME_FAILING_BITS:
+            # Only too hot (or cold): smartctl says FAILED, but the disk is not.
+            out["passed"] = True
+            out["smartctl_flags"] = [f for f in out["smartctl_flags"] if f != EXIT_BITS[3]]
     table = data.get("ata_smart_attributes", {}).get("table")
     if isinstance(table, list):
         bad, failing = {}, []
@@ -203,6 +215,8 @@ def describe(d: dict) -> str:
             parts.append(label.format(d[key]))
     if d.get("bad_sectors"):
         parts.append(", ".join(f"{k} {v}" for k, v in d["bad_sectors"].items()))
+    if d.get("temperature_warning"):
+        parts.append("temperature outside its limits")
     parts.extend(d.get("smartctl_flags", []))
     return " ".join(parts[:2]) + (", " + ", ".join(parts[2:]) if parts[2:] else "")
 

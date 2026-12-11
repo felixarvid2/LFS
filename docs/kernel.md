@@ -66,6 +66,8 @@ Lenovos WMI-moduler (`lenovo-wmi-gamezone`, `lenovo-wmi-other`, `lenovo-wmi-hotk
 - **CPU-mikrokod (AMD):** finns i linux-firmware under `amd-ucode/`. Kerneln letar bara efter mikrokod i en initramfs och i firmware som är inbyggd i kernelfilen. Sen laddning är avslagen. Utan initramfs skulle filen i `/usr/lib/firmware` alltså aldrig användas, och processorn skulle köra den mikrokod som BIOS har med sig.
   - Därför bygger kernelreceptet in filen för byggdatorns processorfamilj med `CONFIG_EXTRA_FIRMWARE`, till exempel `amd-ucode/microcode_amd_fam19h.bin` för Zen 4. Det kräver att `linux-firmware` är installerat före `linux`.
   - **Ny mikrokod i linux-firmware kommer inte med förrän du bygger om kerneln** (`lpkg install linux`).
+  - På Zen 3, 4 och 5 jämför kerneln varje mikrokodspatch med en lista över kända SHA256-summor (`amd_shas.c`). En patch som är nyare än kernelns lista avvisas med `No sha256 digest for patch ID …`. Då hjälper en nyare kernel, inte en nyare linux-firmware.
+  - Bygget avbryts om `CONFIG_EXTRA_FIRMWARE` försvinner i `make olddefconfig`, vilket händer med en `KCONFIG_BASE` där `CONFIG_FW_LOADER` är en modul.
   - Bygger du för en annan dator: sätt `MICROCODE_FW` till rätt fil, eller till tomt för att låta bli.
   - Kontroll efter start: `journalctl -k -b | grep -i microcode`. Raden `Updated early from: 0x… to 0x…` betyder att filen hade nyare mikrokod än BIOS. Står det bara `Current revision` var BIOS:ens lika ny, vilket är vanligt för bärbara Ryzen där AMD levererar rättningar via BIOS-uppdateringar.
 

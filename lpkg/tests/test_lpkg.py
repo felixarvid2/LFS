@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import tempfile
 import sys
 import tarfile
@@ -574,6 +575,8 @@ def test_clean_keeps_what_is_installed_or_in_a_recipe(env, capsys):
     old_build.write_bytes(b"x" * 100)
     (cache / "sources/hello-0.9.tar.gz").write_bytes(b"y" * 50)
     (cache / "sources/big.iso.part").write_bytes(b"z")
+    os.utime(cache / "sources/big.iso.part", (1, 1))            # long abandoned
+    (cache / "sources/now.tar.gz.part").write_bytes(b"n")      # a build downloading now
     (cache / "sources/git/github.com_old_repo.git/objects").mkdir(parents=True)
     (cache / "sources/git/github.com_old_repo.git/objects/pack").write_bytes(b"p" * 10)
     (cache / "sources/lfs").mkdir()
@@ -597,6 +600,7 @@ def test_clean_keeps_what_is_installed_or_in_a_recipe(env, capsys):
     assert (cache / "packages/hello-2.0.tar.xz").exists()      # the recipe
     assert (cache / "sources/hello-2.0.tar.gz").exists()
     assert (cache / "sources/lfs/abc").exists()
+    assert (cache / "sources/now.tar.gz.part").exists()
     assert lpkg.main(args + ["clean"]) == 0
     assert "nothing to remove" in capsys.readouterr().out
 
@@ -618,3 +622,22 @@ def test_upstream_none_is_treated_as_local(tmp_path):
                      extra='[upstream]\nnone = true\n')
     recipe = lpkg.load_recipe(str(d), tmp_path / "recipes")
     assert lpkg.check_upstream(recipe)["status"] == "local"
+
+
+def test_clean_refuses_an_empty_recipes_directory(env, capsys):
+    tmp, root, args = env
+    (tmp / "recipes").mkdir()
+    (tmp / "cache/sources").mkdir(parents=True)
+    (tmp / "cache/sources/keep.tar.gz").write_bytes(b"k")
+    assert lpkg.main(args + ["clean"]) == 1
+    assert "no recipes in" in capsys.readouterr().err
+    assert (tmp / "cache/sources/keep.tar.gz").exists()
+
+
+def test_default_recipes_beside_lpkg(monkeypatch):
+    """sudo drops LPKG_RECIPES: lpkg then finds the repository's recipes
+    next to itself."""
+    monkeypatch.delenv("LPKG_RECIPES", raising=False)
+    assert Path(lpkg.default_recipes()) == Path(lpkg.__file__).resolve().parent.parent / "recipes"
+    monkeypatch.setenv("LPKG_RECIPES", "/elsewhere")
+    assert lpkg.default_recipes() == "/elsewhere"

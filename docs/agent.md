@@ -661,6 +661,8 @@ limit = 80           # bara där datorn har charge_control_end_threshold
 
 Agenten får ändra filen med servern `changes`, så ändringen tar en snapshot först och går att ångra med `ai-changes undo`. Sedan startar den om `battery-charge.service` med `restart_service`. Tjänsten heter inte `ai-*` just för att agenten ska få starta om den. Be till exempel: "Batteriet sitter mest i laddaren, slå på sparläget."
 
+Tjänsten försöker igen ett par gånger om laddreglagen inte finns än (de dyker upp en stund efter batteriet), men inte om filen är fel. Mer än fem starter på en minut nekar systemd, och då får agenten vänta en minut innan den startar om tjänsten igen. Den kan inte nollställa räknaren själv.
+
 ```bash
 ai-battery-charge                          # vad batteriet klarar och inställningen
 echo 'mode = long-life' | sudo tee /etc/battery-charge.conf

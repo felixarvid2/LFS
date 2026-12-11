@@ -75,7 +75,7 @@ def test_nvme_summary_has_no_serial_number():
         "passed": True, "temperature": 38, "power_on_hours": 931, "smartctl_flags": [],
         "critical_warning": 0, "percentage_used": 2, "available_spare": 100,
         "available_spare_threshold": 10, "media_errors": 0, "unsafe_shutdowns": 27,
-        "written_tb": 10.2}
+        "written_tb": 10.2, "temperature_warning": False}
     assert "S7XX" not in json.dumps(d)
 
 
@@ -147,6 +147,23 @@ def test_failing_disk_is_a_problem(tmp_path):
     (f,) = health.disk_health(report(tmp_path, d), NOW)
     assert (f["id"], f["severity"]) == ("disk:failing:/dev/nvme0", "problem")
     assert "critical warning 0x04" in f["detail"] and "Back up now" in f["detail"]
+
+
+def test_summarize_masks_a_temperature_only_warning():
+    """What smartctl reports for a hot NVMe disk: critical warning bit 1,
+    passed false and exit bit 3. The MCP tool and the CLI must not say
+    the disk is failing."""
+    hot = json.loads(json.dumps(NVME))
+    hot["nvme_smart_health_information_log"]["critical_warning"] = 2
+    hot["smart_status"]["passed"] = False
+    hot["smartctl"]["exit_status"] = 8
+    d = disks.summarize("/dev/nvme0", hot)
+    assert d["passed"] is True and d["temperature_warning"] is True
+    assert d["smartctl_flags"] == []
+    assert "FAILING" not in disks.describe(d) and "temperature outside" in disks.describe(d)
+    hot["nvme_smart_health_information_log"]["critical_warning"] = 2 | 4   # and degraded
+    d = disks.summarize("/dev/nvme0", hot)
+    assert d["passed"] is False and "SMART status: the disk is failing" in d["smartctl_flags"]
 
 
 def test_nvme_temperature_warning_is_not_a_failing_disk(tmp_path):

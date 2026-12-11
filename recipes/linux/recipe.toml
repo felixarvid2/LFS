@@ -56,14 +56,14 @@ fwdir=/usr/lib/firmware
 if [ -z "${MICROCODE_FW+set}" ]; then
     MICROCODE_FW=
     if grep -q '^vendor_id.*AuthenticAMD' /proc/cpuinfo; then
-        case $(awk '/^cpu family/ {print $4; exit}' /proc/cpuinfo) in
-            21) MICROCODE_FW=amd-ucode/microcode_amd_fam15h.bin ;;
-            22) MICROCODE_FW=amd-ucode/microcode_amd_fam16h.bin ;;
-            23) MICROCODE_FW=amd-ucode/microcode_amd_fam17h.bin ;;
-            25) MICROCODE_FW=amd-ucode/microcode_amd_fam19h.bin ;;
-            26) MICROCODE_FW=amd-ucode/microcode_amd_fam1ah.bin ;;
-            *)  MICROCODE_FW=amd-ucode/microcode_amd.bin ;;
-        esac
+        # The name the kernel looks for (amd.c, get_builtin_microcode):
+        # family 0x15 and later have a file each, e.g. fam19h for Zen 3/4.
+        fam=$(awk '/^cpu family/ {print $4; exit}' /proc/cpuinfo)
+        if [ "$fam" -ge 21 ]; then
+            MICROCODE_FW=$(printf 'amd-ucode/microcode_amd_fam%02xh.bin' "$fam")
+        else
+            MICROCODE_FW=amd-ucode/microcode_amd.bin
+        fi
     fi
 fi
 if [ -n "$MICROCODE_FW" ]; then
@@ -77,6 +77,13 @@ if [ -n "$MICROCODE_FW" ]; then
     fi
 fi
 make olddefconfig
+# EXTRA_FIRMWARE needs FW_LOADER=y; with a KCONFIG_BASE that has it as a
+# module, olddefconfig drops it without a word.
+if [ -n "$MICROCODE_FW" ] && [ -f "$fwdir/$MICROCODE_FW" ] &&
+   ! grep -qx "CONFIG_EXTRA_FIRMWARE=\"$MICROCODE_FW\"" .config; then
+    echo "linux: CONFIG_EXTRA_FIRMWARE was dropped (needs CONFIG_FW_LOADER=y)" >&2
+    exit 1
+fi
 make
 
 KVER=$(make -s kernelrelease)
