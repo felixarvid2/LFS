@@ -546,7 +546,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] `switcherooctl list` visar två GPU:er
 - [ ] `prime-run` fungerar med både Wayland-program och X11-program via Xwayland
 - [ ] Extern skärm via HDMI (reverse PRIME)
-- [ ] NVIDIA-kortet sover på batteri
+- [ ] NVIDIA-kortet sover på batteri: `cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status` (adressen från `lspci -D | grep -i nvidia`) blir `suspended` inom ett par minuter utan program på kortet. Under Pop!_OS blev det aldrig bekräftat med 620-drivrutinen (A2: Pop!_OS egna `nvidia-smi` 595 väckte kortet hela tiden), men med Pop!_OS 595-drivrutin somnade kortet inom en minut (A10). Står det `active`: `nvidia-smi` och `sudo fuser -v /dev/nvidia*` visar vem som håller det vaket
 - [ ] `lpkg needs-rebuild` påminner om `nvidia-open` efter en kerneluppdatering
 - [ ] Hårdvaruavkodning av video: `ffmpeg -hwaccels` listar `vaapi`, och `ffmpeg -v verbose -init_hw_device vaapi=va:/dev/dri/renderD128` (eller `renderD129`) nämner radeonsi för AMD-grafiken
 - [ ] Firefox: `about:support` visar `HARDWARE_VIDEO_DECODING` som tillgänglig, och en YouTube-video i 1080p ger låg processorlast (`top`)
