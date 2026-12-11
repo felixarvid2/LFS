@@ -13,7 +13,7 @@
 #   python3 -m venv /tmp/kv && /tmp/kv/bin/pip install -e 'agent[test]'
 # GitHub Actions kör samma skript (.github/workflows/kontroll.yml).
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 PY="${PYTHON:-python3}"
 fail=0
 step() { printf '\n== %s\n' "$1"; }
@@ -31,7 +31,7 @@ command -v node >/dev/null || echo "(node saknas: polkit-reglernas tester hoppas
 
 step "recepten och deras skript"
 "$PY" - <<'EOF' || bad "recepten"
-import subprocess, sys, tomllib
+import shutil, subprocess, sys
 from pathlib import Path
 sys.path.insert(0, "lpkg")
 import lpkg
@@ -45,9 +45,13 @@ for r in recipes:
         if not script:
             continue
         proc = subprocess.run(["bash", "-n"], input=script, text=True, capture_output=True)
+        if proc.returncode == 0 and shutil.which("shellcheck"):
+            # lpkg runs them with bash -euo pipefail
+            proc = subprocess.run(["shellcheck", "-S", "error", "-s", "bash", "-"],
+                                  input=script, text=True, capture_output=True)
         if proc.returncode:
             failed += 1
-            print(f"{r.name} [{what}]: {proc.stderr.strip()}")
+            print(f"{r.name} [{what}]: {(proc.stderr or proc.stdout).strip()}")
 print(f"{len(recipes)} recept lästa")
 sys.exit(1 if failed else 0)
 EOF
@@ -59,6 +63,12 @@ while IFS= read -r f; do
     bash -n "$f" || bad "$f"
 done < <(git ls-files '*.sh'; grep -rlE '^#! ?/bin/(ba)?sh' recipes/*/files 2>/dev/null)
 echo "$n skript"
+if command -v shellcheck >/dev/null; then
+    { git ls-files '*.sh'; grep -rlE '^#! ?/bin/(ba)?sh' recipes/*/files; } |
+        xargs shellcheck -S error && echo "shellcheck: inga fel" || bad "shellcheck"
+else
+    echo "(shellcheck saknas)"
+fi
 
 step "systemd-enheter"
 if command -v systemd-analyze >/dev/null; then

@@ -88,7 +88,8 @@ fi
 if step "Mobil som USB-modem" "Koppla in mobilen med USB och slå på internetdelning via USB efter Enter."; then
     before=$(ls /sys/class/net); kmsg_mark
     read -rp "Enter när delningen är på: " _; sleep 5
-    for n in $(ls /sys/class/net); do
+    for n in /sys/class/net/*; do
+        n=${n##*/}
         echo "$before" | grep -qx "$n" || log "nytt gränssnitt $n: drivrutin $(basename "$(readlink "/sys/class/net/$n/device/driver")")"
     done
     log "$(kmsg_new 8 | sed -E 's/([0-9a-f]{2}:){5}[0-9a-f]{2}/[MAC]/g')"
