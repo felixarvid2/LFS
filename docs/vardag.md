@@ -46,7 +46,7 @@ Hälsokollen samlar det som behöver dig: trasiga tjänster, en nästan full dis
 
 | Läge | Gör så här |
 |---|---|
-| En uppdatering eller ändring gjorde något sämre | `ai-snapshot list`, sedan `sudo ai-snapshot rollback <id>` och starta om. Rollbacken gäller `/`, inte `/home` |
+| En uppdatering eller ändring gjorde något sämre | `ai-snapshot list`, sedan `sudo ai-snapshot rollback <id>` och starta om. Rollbacken gäller `/`, inte `/home`. Journalen och Flatpak-programmen följer med som de är, så du kan läsa vad som hände före. Ta bort den gamla roten när allt fungerar ([agent.md](agent.md#snapshots)) |
 | En fil i hemkatalogen är borta eller förstörd | `sudo ai-backup list`, sedan `sudo ai-backup restore …` från en snapshot av `/home` |
 | Agenten ändrade en konfigurationsfil | `ai-changes` listar ändringarna, `sudo ai-changes undo <id>` ångrar en |
 | Datorn startar inte alls | `/boot` ligger i `@`, så en rollback tar också tillbaka den förra kerneln. Starta värddistron på räddningspartitionen eller en live-USB och byt `@` mot en snapshot för hand, som [agent.md](agent.md#snapshots) beskriver |
