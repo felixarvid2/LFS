@@ -1,0 +1,48 @@
+[Unit]
+Description=Check Flathub for Flatpak updates of the system installation
+Documentation=file:///usr/share/doc/ai-native-lfs/flatpak.md
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/usr/bin/flatpak
+OnSuccess=ai-health.service
+
+[Service]
+Type=oneshot
+User=ai
+Group=ai
+# flatpak remote-ls --updates reads /var/lib/flatpak and fetches Flathub's
+# summary: no root needed. Its cache and the result (readable by the health
+# check and the agent's packages server) go to /var/cache/ai-flatpak.
+CacheDirectory=ai-flatpak
+CacheDirectoryMode=0755
+Environment=HOME=/var/cache/ai-flatpak
+Environment=XDG_CACHE_HOME=/var/cache/ai-flatpak
+ExecStart=/opt/ai/venv/bin/ai-flatpak-updates --save
+StandardOutput=null
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=10min
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+UMask=0022

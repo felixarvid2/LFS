@@ -549,13 +549,37 @@ def flatpak(status: Callable[[], dict] = _flatpaks.status) -> list[dict]:
         "Why can't my Flatpak programs use the NVIDIA card?")]
 
 
+FLATPAK_UPDATES_STALE = 3   # days: an older check of Flatpak updates is not shown
+
+
+def flatpak_updates(path: Path | None = None, now: _dt.datetime | None = None) -> list[dict]:
+    """Flatpak updates waiting (ai-flatpak-updates.timer, daily). Only info:
+    flatpak update installs them, and COSMIC Store shows them as well."""
+    data = _flatpaks.load_updates(path)
+    if not data or not data.get("updates"):
+        return []
+    age = backup.age_days(data.get("checked"), now)
+    if age is None or age > FLATPAK_UPDATES_STALE:
+        return []
+    ups = data["updates"]
+    apps = sorted(u["id"] for u in ups if u["kind"] == "app")
+    what = (", ".join(apps) if apps else "") + \
+        (f"{' and ' if apps else ''}{len(ups) - len(apps)} runtime"
+         f"{'s' if len(ups) - len(apps) != 1 else ''}" if len(ups) > len(apps) else "")
+    return [finding(
+        "flatpak-updates:" + ",".join(sorted(u["ref"] for u in ups)), "info",
+        f"{len(ups)} Flatpak update{'s' if len(ups) != 1 else ''}",
+        f"{what}. Install them with: flatpak update (or in COSMIC Store)",
+        "Which Flatpak updates are waiting, and is any of them important?")]
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
     "battery": battery, "new_configs": new_configs, "local_model": local_model,
     "security": security, "restarts": restarts, "backups": backups,
     "firewall": firewall, "upstream": upstream, "printers": printers,
-    "flatpak": flatpak,
+    "flatpak": flatpak, "flatpak_updates": flatpak_updates,
 }
 
 

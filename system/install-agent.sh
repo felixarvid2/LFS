@@ -109,6 +109,11 @@ echo "==> upstream versions: lpkg upstream, weekly (ai-upstream.timer)"
 install -Dm644 "$sys/systemd/ai-upstream.service" /usr/lib/systemd/system/ai-upstream.service
 install -Dm644 "$sys/systemd/ai-upstream.timer" /usr/lib/systemd/system/ai-upstream.timer
 
+echo "==> Flatpak updates: ai-flatpak-updates, daily (ai-flatpak-updates.timer, skipped without flatpak)"
+ln -sf "$venv/bin/ai-flatpak-updates" /usr/bin/ai-flatpak-updates
+install -Dm644 "$sys/systemd/ai-flatpak-updates.service" /usr/lib/systemd/system/ai-flatpak-updates.service
+install -Dm644 "$sys/systemd/ai-flatpak-updates.timer" /usr/lib/systemd/system/ai-flatpak-updates.timer
+
 echo "==> home snapshots and backups: ai-backup, hourly /home snapshots, disk labelled ai-backup"
 ln -sf "$venv/bin/ai-backup" /usr/bin/ai-backup
 install -d -m755 /var/lib/ai-backup
@@ -128,7 +133,8 @@ echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload
 systemctl enable --now ai-snapshot.socket ai-changes.socket ai-health.timer \
-    ai-advisories.timer ai-home-snapshot.timer ai-backup.timer ai-upstream.timer
+    ai-advisories.timer ai-home-snapshot.timer ai-backup.timer ai-upstream.timer \
+    ai-flatpak-updates.timer
 
 command -v goose >/dev/null || echo "WARNING: goose is not installed yet (lpkg install goose)"
 

@@ -39,3 +39,46 @@ def test_status(tmp_path):
     assert "nvidia_gl" not in flatpaks.status(base, tmp_path / "none", have=lambda: True)
     assert health.flatpak(lambda: {"installed": True, "apps": [], "nvidia_gl": {"installed": False}}) == []
     assert health.flatpak(lambda: {"installed": False}) == []
+
+
+# Captured from flatpak 1.18.6 (remote-ls --system --updates, C.UTF-8).
+REMOTE_LS = ("runtime/org.freedesktop.Platform.codecs-extra/x86_64/25.08-extra\t\tflathub\t14.6 MB\n"
+             "app/com.valvesoftware.Steam/x86_64/stable\t1.0.0.85\tflathub\t9.1 MB\n"
+             "Warning: something\n")
+
+
+def test_updates(tmp_path, monkeypatch):
+    import datetime as dt
+    import subprocess
+
+    from ai_agent import mcp_packages
+
+    ups = flatpaks.parse_updates(REMOTE_LS)
+    assert [(u["kind"], u["id"], u["branch"], u["version"]) for u in ups] == [
+        ("runtime", "org.freedesktop.Platform.codecs-extra", "25.08-extra", None),
+        ("app", "com.valvesoftware.Steam", "stable", "1.0.0.85")]
+    assert ups[0]["download_size"] == "14.6 MB"
+
+    ok = flatpaks.check_updates(lambda argv: subprocess.CompletedProcess(argv, 0, REMOTE_LS, ""),
+                                have=lambda: True)
+    assert len(ok["updates"]) == 2 and "error" not in ok
+    bad = flatpaks.check_updates(
+        lambda argv: subprocess.CompletedProcess(argv, 1, "", "error: <b>Unable</b> to load summary\n"),
+        have=lambda: True)
+    assert bad["updates"] == [] and bad["error"] == "error: ?b?Unable?/b? to load summary"
+
+    path = tmp_path / "updates.json"
+    assert health.flatpak_updates(path) == []
+    flatpaks.save(ok, path)
+    now = dt.datetime.fromisoformat(ok["checked"])
+    [f] = health.flatpak_updates(path, now)
+    assert f["severity"] == "info" and f["title"] == "2 Flatpak updates"
+    assert f["detail"].startswith("com.valvesoftware.Steam and 1 runtime.")
+    assert health.flatpak_updates(path, now + dt.timedelta(days=5)) == []    # stale
+
+    monkeypatch.setattr(flatpaks, "installed", lambda: True)
+    monkeypatch.setattr(flatpaks, "SYSTEM_DIR", tmp_path / "none")
+    monkeypatch.setenv("AI_FLATPAK_UPDATES", str(path))
+    out = mcp_packages.flatpak_apps()
+    assert [u["id"] for u in out["updates"]["waiting"]] == [
+        "org.freedesktop.Platform.codecs-extra", "com.valvesoftware.Steam"]

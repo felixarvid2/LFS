@@ -60,6 +60,7 @@ Flathub hade 2026-12-11 tilläggen för både 620.73.04 (receptets version) och 
 
 ## Agenten
 
-- **`flatpak_apps`** (servern `packages`) visar programmen och runtimes som är installerade för hela systemet. Den visar också om NVIDIA-tillägget stämmer med drivrutinen.
-- **Läser bara.** Verktyget läser `/var/lib/flatpak` direkt, utan nät och utan kommandot `flatpak`.
+- **`flatpak_apps`** (servern `packages`) visar programmen och runtimes som är installerade för hela systemet. Den visar också om NVIDIA-tillägget stämmer med drivrutinen, och vilka uppdateringar som väntar.
+- **Uppdateringar:** `ai-flatpak-updates.timer` frågar Flathub en gång om dagen, som användaren `ai` och utan root (`flatpak remote-ls --updates`). Resultatet hamnar i `/var/cache/ai-flatpak/updates.json`. Hälsokollen visar ett info-fynd, till exempel "2 Flatpak updates", och du installerar dem med `flatpak update` eller i COSMIC Store. `ai-flatpak-updates` kör kollen direkt.
+- **Läser bara.** Verktyget läser `/var/lib/flatpak` och resultatet av den dagliga kollen direkt, utan nät och utan kommandot `flatpak`.
 - **Kan inte installera eller uppdatera** något. Agenten har inget skrivande verktyg för Flatpak, och användaren `ai` är inte med i `wheel`.

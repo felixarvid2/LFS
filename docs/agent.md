@@ -148,6 +148,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Brandvägg | nftables är installerat men `nftables.service` körs inte. Ett fel i regelfilerna syns som en trasig unit | varning |
 | Säkerhetskopior | Ingen snapshot av `/home` på tre timmar är en varning. Ingen säkerhetskopia ännu, eller en okrypterad disk, är info. En säkerhetskopia äldre än en vecka är en varning, och påminnelsen kommer igen varje vecka | varning eller info |
 | Skrivare | En skrivare som CUPS har stoppat är en varning när jobb väntar, annars info. Jobb som väntat över en timme på en skrivare som inte är stoppad är en varning | varning eller info |
+| Flatpak-uppdateringar | Uppdateringar som väntar på Flathub (`ai-flatpak-updates.timer`, en gång om dagen). Visas inte om kollen är äldre än tre dagar | info |
 | Flatpak | Flatpak-program är installerade men NVIDIA-tillägget för den laddade drivrutinen saknas, så programmen kan inte använda NVIDIA-kortet. Åtgärd: `flatpak update` | varning |
 | Omstarter | Tjänster som fortfarande kör ersatta filer efter en uppdatering. Ett fynd för tjänsterna, ett för sessionen eller datorn (se [Omstarter efter uppdateringar](#omstarter-efter-uppdateringar)) | varning eller info |
 
@@ -327,7 +328,7 @@ Den kan testas fristående, till exempel med `npx @modelcontextprotocol/inspecto
 | `verify_package` | Jämför filerna med kontrollsummorna från installationen: saknade och ändrade filer, konfigurationsfiler för sig. Returnerar aldrig filinnehåll, och hoppar över sökvägar i `never_read` |
 | `needs_rebuild` | Paket byggda mot en annan version av ett beroende, till exempel `nvidia-open` efter en kerneluppdatering |
 | `available_updates` | Installerade paket vars recept har en annan version (efter `git pull` i `/usr/src/ai-native-lfs`) |
-| `flatpak_apps` | Flatpak-program och runtimes installerade för hela systemet, och om NVIDIA-tillägget stämmer med drivrutinen (se [flatpak.md](flatpak.md#nvidia)) |
+| `flatpak_apps` | Flatpak-program och runtimes installerade för hela systemet, om NVIDIA-tillägget stämmer med drivrutinen (se [flatpak.md](flatpak.md#nvidia)) och vilka uppdateringar som väntar på Flathub |
 | `security_advisories` | LFS/BLFS-säkerhetsmeddelanden som gäller installerade paket, eller hela texten för ett meddelande (`sa-13.1-046`). Se [Säkerhetsmeddelanden](#säkerhetsmeddelanden) |
 
 Servern läser `/var/lib/lpkg/db.sqlite` direkt i läsläge, eftersom sandlådan gör filsystemet skrivskyddat och `lpkg` självt skapar sina tabeller vid start. Paket som byggts för hand och registrerats med `lpkg adopt` syns, men har ingen fillista.

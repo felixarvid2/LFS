@@ -272,9 +272,16 @@ def flatpak_apps() -> dict:
     """Flatpak programs and runtimes installed for the whole system (from
     Flathub; ones installed in a user's home are not visible here), and
     whether the NVIDIA userspace for Flatpak matches the loaded driver
-    (org.freedesktop.Platform.GL.nvidia-<version>; fixed by flatpak update)."""
+    (org.freedesktop.Platform.GL.nvidia-<version>; fixed by flatpak update),
+    and the updates waiting on Flathub (checked daily)."""
     audit(log, "flatpak_apps")
-    return _flatpaks.status()
+    out = _flatpaks.status()
+    if out.get("installed"):
+        ups = _flatpaks.load_updates()
+        out["updates"] = ({"checked": ups.get("checked"), "waiting": ups.get("updates", []),
+                           "error": ups.get("error")} if ups else
+                          "not checked yet (ai-flatpak-updates.timer runs daily)")
+    return out
 
 
 def main() -> None:
