@@ -70,6 +70,16 @@ def test_layout_check(volume):
     assert r.root == "/@" and s.root == "/@snapshots"
 
 
+def test_missing_nested(volume):
+    root = volume["root"]
+    (root / "var").mkdir()
+    (root / "var/cache").mkdir()                                   # plain directory
+    _run("btrfs", "-q", "subvolume", "create", str(root / "var/log"))
+    assert snapshot.missing_nested(str(root)) == ["/var/cache"]
+    _run("btrfs", "-q", "subvolume", "create", str(root / "var/cache2"))
+    assert snapshot.missing_nested(str(root), ("var/log", "var/cache2", "nope")) == []
+
+
 def test_layout_rejects_snapshots_inside_root(volume):
     nested = volume["root"] / "nested"
     nested.mkdir()

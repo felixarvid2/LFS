@@ -89,6 +89,27 @@ def mounts(mountinfo: Path = Path("/proc/self/mountinfo")) -> dict[str, Mount]:
     return out
 
 
+# Directories that should be subvolumes nested in @ (docs/bygglista.md, phase
+# 0), so that snapshots of / leave them out and a rollback carries them over.
+NESTED = ("var/log", "var/cache")
+BTRFS_SUBVOLUME_INODE = 256       # the root directory of every btrfs subvolume
+
+
+def missing_nested(root: str = "/", names: tuple[str, ...] = NESTED) -> list[str]:
+    """The NESTED directories under root that are plain directories rather
+    than subvolumes of their own. Needs no privileges."""
+    out = []
+    for name in names:
+        p = Path(root) / name
+        try:
+            st = p.lstat()
+        except OSError:
+            continue
+        if stat.S_ISDIR(st.st_mode) and st.st_ino != BTRFS_SUBVOLUME_INODE:
+            out.append("/" + name)
+    return out
+
+
 def check_layout(root: str = "/", snapdir: Path = SNAPSHOT_DIR,
                  mountinfo: Path = Path("/proc/self/mountinfo")) -> tuple[Mount, Mount]:
     """The mounts of / and /.snapshots, if they follow the layout above."""

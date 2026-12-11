@@ -363,7 +363,7 @@ Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
 - [ ] GRUB startar från btrfs-subvolymen `@`, via symlänken `/@/boot/vmlinuz-ai`
 - [ ] Efter en kerneluppgradering med `lpkg upgrade` startar den nya kerneln utan att `grub.cfg` ändrats (`uname -r`)
 - [ ] `findmnt /`, `/home` och `/.snapshots` visar `@`, `@home` och `@snapshots`
-- [ ] `sudo ai-snapshot check` säger att layouten är rätt
+- [ ] `sudo ai-snapshot check` säger att layouten är rätt, utan `note:`-rader om `/var/log` och `/var/cache`
 - [ ] `findmnt -no OPTIONS /` visar `noatime`, `compress=zstd:3`, `ssd` och `discard=async`
 - [ ] `sudo btrfs subvolume list -o /` visar `@/var/log` och `@/var/cache` (och `@/var/lib/flatpak` efter fas 6)
 - [ ] Wifi, ljud, Bluetooth och USB-C som i A1

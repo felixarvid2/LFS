@@ -100,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "check":
             r, s = snapshot.check_layout()
             print(f"ok: / is {r.root}, /.snapshots is {s.root} on {r.source}")
+            for d in snapshot.missing_nested():
+                print(f"note: {d} is not a subvolume of its own, so every snapshot of / "
+                      "keeps a copy of it and a rollback takes it back (docs/bygglista.md, fas 0)")
     except snapshot.SnapshotError as exc:
         print(f"ai-snapshot: {exc}", file=sys.stderr)
         return 1

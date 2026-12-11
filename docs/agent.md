@@ -498,7 +498,7 @@ Snapshots tas av `/` (subvolymen `@`) och läggs i subvolymen `@snapshots`, mont
 
 `@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte. `/home` har egna snapshots varje timme, se [Säkerhetskopior](#säkerhetskopior). Subvolymer inuti `@`, som `/var/log`, `/var/cache` och `/var/lib/flatpak`, ingår inte heller: snapshoten har en tom katalog där, och `ai-snapshot changes` går inte in i dem.
 
-**Kontrollera uppsättningen:** `sudo ai-snapshot check`. Fstab-raden finns i bygglistan fas 2.
+**Kontrollera uppsättningen:** `sudo ai-snapshot check`. Den säger också till om `/var/log` eller `/var/cache` inte är egna subvolymer. Fstab-raden finns i bygglistan fas 2.
 
 ### Vad agenten får göra
 
