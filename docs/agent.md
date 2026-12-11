@@ -293,7 +293,7 @@ Harnessen räknas som **obetrodd**. En loggrad eller webbsida kan innehålla ins
    - agenten får bara skriva till `/var/lib/ai`
    - systemanrop filtreras
 2. **Läsande verktyg** (som `ai-mcp-systemd`) är markerade `readOnlyHint`. I läget `smart_approve` körs de utan att fråga, i `approve` frågar goose ändå (se nedan).
-3. **Skrivande verktyg** (servrarna `actions` och `changes`) går via polkit. Regeln `50-ai-actions.rules` säger ja till exakt det agenten får göra och nej till allt annat som systemd och NetworkManager frågar polkit om. Regeln `50-ai-changes.rules` räknar upp de filer agenten får ändra och de paket den inte får installera. Användaren `ai` har ingen session, så den kan aldrig få en lösenordsdialog. Dessutom frågar `ai` dig före varje anrop (i båda lägena `approve` och `smart_approve`), om du inte har gett verktyget ett [stående godkännande](#stående-godkännanden).
+3. **Skrivande verktyg** (servrarna `actions` och `changes`) går via polkit. Regeln `50-ai-actions.rules` säger ja till exakt det agenten får göra och nej till allt annat som systemd och NetworkManager frågar polkit om. Regeln `50-ai-changes.rules` räknar upp de filer agenten får ändra och de paket den inte får installera. Sist kommer `99-ai-deny.rules`, som säger nej till allt annat (se [Allt annat nekas](#allt-annat-nekas)). Användaren `ai` har ingen session, så den kan aldrig få en lösenordsdialog. Dessutom frågar `ai` dig före varje anrop (i båda lägena `approve` och `smart_approve`), om du inte har gett verktyget ett [stående godkännande](#stående-godkännanden).
    - `actions` ändrar inga filer, så ingen snapshot tas.
    - `changes` skriver aldrig själv. Root-hjälparen `ai-changesd` tar en snapshot först, och varje ändring sparas så att den kan ångras.
 4. **Maskering av känslig data** sker i varje MCP-server innan utdata lämnar datorn.
@@ -406,6 +406,10 @@ Det enda agenten får ändra. Varje anrop kräver en anledning (`reason`), som l
 - getty, `user@`, sshd, `emergency` och `rescue`
 
 Listan finns bara i regeln. `ai-mcp-actions` läser den ur en läsbar kopia i `/usr/share/ai/`, eftersom `rules.d` inte är läsbar för `ai`. Därför kan servern och polkit aldrig vara oense. Servern nekar ändå först, så att agenten får ett tydligt svar med kommandot du kan köra själv.
+
+**Allt annat nekas.** Regeln `/etc/polkit-1/rules.d/99-ai-deny.rules` körs efter de andra, eftersom polkit läser reglerna i namnordning. Den säger nej till varje åtgärd från `ai` som ingen tidigare regel har tagit ställning till. Utan den skulle sådana åtgärder falla tillbaka på tjänstens egna standardval. De flesta kräver lösenord, och det kan `ai` aldrig ge. Men några säger ja till alla, och en tjänst som installeras senare (UDisks, fwupd, BlueZ och så vidare) skulle då ge agenten förmågor som ingen valt. Nu måste varje ny förmåga stå i en regel.
+
+Undantagen är `org.freedesktop.Flatpak.appstream-update` och `metadata-update`, som får sina standardval, eftersom `ai-flatpak-updates.timer` kör `flatpak remote-ls` som `ai`. Andra användare påverkas inte. Testet `agent/tests/test_polkit_rules.py` kör alla regler i samma ordning som polkit.
 
 **Inte med avsikt:**
 

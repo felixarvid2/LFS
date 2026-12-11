@@ -92,6 +92,9 @@ if ! cmp -s /etc/polkit-1/rules.d/50-ai-changes.rules /usr/share/ai/50-ai-change
     echo "    WARNING: the two copies of 50-ai-changes.rules differ"
 fi
 
+echo "==> polkit: refuse \"ai\" every action the rules above do not handle"
+install -Dm644 "$sys/polkit/99-ai-deny.rules" /etc/polkit-1/rules.d/99-ai-deny.rules
+
 echo "==> health check: ai-health, hourly timer, notifications in the desktop"
 ln -sf "$venv/bin/ai-health" /usr/bin/ai-health
 install -Dm644 "$sys/systemd/ai-health.service" /usr/lib/systemd/system/ai-health.service

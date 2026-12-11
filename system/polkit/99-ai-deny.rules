@@ -1,0 +1,30 @@
+// Installed to /etc/polkit-1/rules.d/ by system/install-agent.sh.
+// The last word for the AI agent (user "ai"): every polkit action that no
+// earlier rule (50-ai-actions, 50-ai-changes, 50-ai-snapshot) has said yes or
+// no to is refused for "ai".
+//
+// Without this rule such actions fall back to the daemon's own defaults.
+// Most of those ask for a password, which "ai" (no login session) can never
+// give, but some say yes to anyone: a daemon installed later (UDisks, fwupd,
+// Bluetooth, ...) would then hand the agent abilities nobody chose for it.
+// polkit reads rules in file name order, so this one runs after the 50-ai-*
+// rules. Other users are not affected.
+
+// Actions "ai" may still leave to their defaults: refreshing Flatpak's
+// metadata cache (ai-flatpak-updates.timer runs flatpak remote-ls as "ai").
+var AI_DEFAULT_ACTIONS = [
+    "org.freedesktop.Flatpak.appstream-update",
+    "org.freedesktop.Flatpak.metadata-update"
+];
+
+polkit.addRule(function(action, subject) {
+    if (subject.user != "ai") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    for (var i = 0; i < AI_DEFAULT_ACTIONS.length; i++) {
+        if (action.id == AI_DEFAULT_ACTIONS[i]) {
+            return polkit.Result.NOT_HANDLED;
+        }
+    }
+    return polkit.Result.NO;
+});

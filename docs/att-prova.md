@@ -397,6 +397,12 @@ Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
   - [ ] `ai-changes undo <id>` lägger tillbaka filen
   - [ ] `install_package kladd` bygger i `ai-lpkg-kladd-*.service`, och lpkg tar sin egen snapshot före installationen
   - [ ] `ai-changes@.service` klarar sig med sin sandlåda: den skriver i `/etc`, tar snapshots och startar `systemd-run`
+- [ ] `99-ai-deny.rules` nekar `ai` det som ingen annan regel tar hand om. Båda ska ge 1 (nekad), inte 2 (lösenordsfråga):
+  ```
+  sudo -u ai sh -c 'pkcheck --action-id org.freedesktop.udisks2.filesystem-mount --process $$; echo $?'
+  sudo -u ai sh -c 'pkcheck --action-id org.freedesktop.login1.power-off --process $$; echo $?'
+  ```
+  Samma kommando som du själv (utan `sudo -u ai`) ger 2 eller 0, inte 1. `flatpak remote-ls --system --updates` fungerar fortfarande i `ai-flatpak-updates.service` (`systemctl status ai-flatpak-updates`)
 - [ ] Den lokala modellen: `lpkg install shaderc llama-cpp` mot BLFS Vulkan och SPIRV-Headers, `sudo ai-local fetch` och `sudo ai-local on` som i A10
 - [ ] Hälsokollen:
   - [ ] `ai-health.timer` kör var timme, och `journalctl -u ai-health` visar inga misslyckade kontroller
