@@ -340,6 +340,23 @@ Skriptet visar PSI, swap och zram, och vilka `app-*.service` COSMIC har startat.
 - [ ] Skriptet säger OK på raden om hälsokollen
 - [ ] På LFS-systemet efter `lpkg install desktop-defaults`: `zram-swap status` visar zram med `zstd` och prioritet 100, och `oomctl` visar `system.slice` och användarnas slices
 
+### A20. Firmware-uppdateringar (fwupd)
+
+Pop!_OS har fwupd. Svaren avgör om LFS-systemet ska få ett recept för fwupd: Lenovo lägger ut BIOS för Legion som Windows-program, men LVFS kan ha firmware för SSD:n, Secure Boot-listan (dbx) och tillbehör.
+
+```bash
+fwupdmgr refresh
+fwupdmgr get-devices > tools/provning/resultat-fwupd.txt
+fwupdmgr get-updates >> tools/provning/resultat-fwupd.txt 2>&1
+```
+
+Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
+
+- [ ] Vilka enheter listar `get-devices` som uppdaterbara (UEFI, SSD, annat)? …
+- [ ] Finns det uppdateringar i `get-updates`? …
+
+## B. På LFS-systemet
+
 ### B1. Start och filsystem
 
 - [ ] GRUB startar från btrfs-subvolymen `@`, via symlänken `/@/boot/vmlinuz-ai`
