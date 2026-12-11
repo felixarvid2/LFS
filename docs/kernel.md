@@ -80,9 +80,21 @@ menuentry "AI-native LFS" {
     insmod part_gpt
     insmod btrfs
     search --no-floppy --fs-uuid --set=root <rot-UUID>
-    linux  /@/boot/vmlinuz-ai root=UUID=<rot-UUID> rootflags=subvol=@ ro
+    linux  /@/boot/vmlinuz-ai root=PARTUUID=<rot-PARTUUID> rootwait rootflags=subvol=@ ro
+}
+
+# Bara så länge Pop!_OS finns kvar (bygglistan, fas 8 tar bort det)
+menuentry "Pop!_OS" {
+    insmod part_gpt
+    insmod fat
+    insmod chain
+    search --no-floppy --file --set=root /EFI/systemd/systemd-bootx64.efi
+    chainloader /EFI/systemd/systemd-bootx64.efi
 }
 ```
+
+- **Två olika id:n.** `search --fs-uuid` letar efter filsystemet och tar btrfs-volymens UUID (`blkid -s UUID -o value /dev/<rot>`). `root=` läses av kerneln själv, och utan initramfs förstår den bara partitionens id, `PARTUUID=` (`blkid -s PARTUUID -o value /dev/<rot>`), eller `PARTLABEL=`, inte `UUID=` (`block/early-lookup.c`). Med `root=UUID=` stannar starten med "VFS: Cannot open root device".
+- `rootwait` låter kerneln vänta tills NVMe-disken har dykt upp, i stället för att ge upp om den inte hunnit.
 
 - `/boot/vmlinuz-ai` är en symlänk som kernelreceptet lägger till och som alltid pekar på den installerade kerneln. Därför behöver `grub.cfg` inte ändras när `lpkg upgrade` byter kernel. Den gamla kernelfilen tas bort vid uppgraderingen, så en rad med versionsnumret skulle sluta fungera.
 - Ingen initramfs behövs: btrfs och NVMe är inbyggda i kerneln.

@@ -37,6 +37,7 @@ Hälsokollen samlar det som behöver dig: trasiga tjänster, en nästan full dis
 | Ungefär varje vecka | Flatpak-programmen. COSMIC Store visar dem också | `flatpak update` |
 | Ungefär varje vecka | Koppla in backupdisken | `ai-backup` visar när den senaste kopian togs |
 | Några gånger om året, eller när disken blir full | Rensa lpkg:s cache från gamla versioner | `sudo lpkg clean` |
+| Två gånger om året | Leta efter BIOS-uppdateringar från live-USB-minnet | Se [Firmware](#firmware) nedan |
 | En gång | Registrera backupdisken | `sudo ai-backup enroll` |
 | Vid behov | Byt tangentbordslayout. Svenska gäller från början, också på inloggningsskärmen | COSMIC:s inställningar, Inmatningsenheter, Tangentbord ([minne.md](minne.md#tangentbordet)) |
 | Vid behov | Fler språk i stavningskontrollen. Svenska och engelska finns från början | Lägg `.dic` och `.aff` från [LibreOffices ordlistor](https://github.com/LibreOffice/dictionaries) i `/usr/share/hunspell` |
@@ -50,10 +51,28 @@ Hälsokollen samlar det som behöver dig: trasiga tjänster, en nästan full dis
 | En uppdatering eller ändring gjorde något sämre | `ai-snapshot list`, sedan `sudo ai-snapshot rollback <id>` och starta om. Rollbacken gäller `/`, inte `/home`. Journalen och Flatpak-programmen följer med som de är, så du kan läsa vad som hände före. Ta bort den gamla roten när allt fungerar ([agent.md](agent.md#snapshots)) |
 | En fil i hemkatalogen är borta eller förstörd | `sudo ai-backup list`, sedan `sudo ai-backup restore …` från en snapshot av `/home` |
 | Agenten ändrade en konfigurationsfil | `ai-changes` listar ändringarna, `sudo ai-changes undo <id>` ångrar en |
-| Datorn startar inte alls | `/boot` ligger i `@`, så en rollback tar också tillbaka den förra kerneln. Starta värddistron på räddningspartitionen eller en live-USB och byt `@` mot en snapshot för hand, som [agent.md](agent.md#snapshots) beskriver |
+| Datorn startar inte alls | `/boot` ligger i `@`, så en rollback tar också tillbaka den förra kerneln. Starta live-USB-minnet och byt `@` mot en snapshot för hand, som [agent.md](agent.md#snapshots) beskriver |
 | Skrivbordet eller inloggningsskärmen startar inte | Ctrl+Alt+F3 ger en konsol. Logga in, anslut till nätet med `nmtui` och fråga agenten med `ai`. `journalctl -b -u greetd` visar varför inloggningsskärmen stannade |
 | Ett USB-minne syns inte i filhanteraren | `lsblk` visar om kerneln ser det, och `udisksctl status` om UDisks gör det. Monteras det inte: `journalctl -b -u udisks2` |
 | Nätet är nere och agenten behöver en modell | `sudo ai-local on` byter till den lokala modellen på RTX 5060 |
 | En disk eller btrfs rapporterar fel | Säkerhetskopiera först (`sudo ai-backup run`), fråga sedan agenten |
 
 Allt agenten gör loggas i journalen med den anledning den angav: `journalctl -u ai-goose`.
+
+## Firmware
+
+LFS-systemet har inte fwupd (det finns inte i BLFS). BIOS-uppdateringar görs i stället från live-USB-minnet från bygglistans fas 0. Lenovo lägger ut BIOS för laptopen på LVFS, som fwupd hämtar från. LVFS har ingen firmware för SSD:n, webbkameran eller fingeravtrycksläsaren (provat 2026-12-11, [att-prova.md](att-prova.md) A20).
+
+1. Sätt i laddaren och starta från live-USB-minnet (F12 vid start).
+2. Anslut till nätet och kör:
+   ```bash
+   sudo apt install fwupd          # om den saknas i live-sessionen
+   fwupdmgr refresh
+   fwupdmgr get-updates            # "No updates available" betyder att du har den senaste
+   fwupdmgr update                 # lägger uppdateringen på EFI-partitionen
+   ```
+3. Starta om. Uppdateringen installeras innan något system startar; skärmen visar Lenovos förlopp. Stäng inte av datorn under tiden.
+4. Kontrollera efteråt i LFS: `cat /sys/class/dmi/id/bios_version /sys/class/dmi/id/bios_date`.
+
+fwupd erbjuder också en ny *Secure Boot dbx*, Secure Boots spärrlista. Den gör ingen skillnad här, eftersom Secure Boot är avstängt (bygglistan, fas 0), så du kan hoppa över den. Efter en BIOS-uppdatering: kontrollera att Secure Boot fortfarande är av och grafikläget är Hybrid, eftersom en uppdatering kan återställa inställningarna.
+

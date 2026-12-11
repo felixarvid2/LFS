@@ -414,12 +414,15 @@ Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
   - 2026-12-11: uppdaterbara: System Firmware (UEFI), UEFI dbx, två "UEFI Device Firmware", SSD:n (WD SN7100S), fingeravtrycksläsaren (FTCS0038) och webbkameran. LVFS har firmware bara för två av dem: System Firmware och dbx.
 - [x] Finns det uppdateringar i `get-updates`?
   - 2026-12-11: en: Secure Boot dbx 20230501 → 20260707. System Firmware har redan den senaste på LVFS. Inget för SSD:n, kameran eller fingeravtrycksläsaren.
+- **Beslut 2026-12-11:** inget fwupd-recept. BIOS-uppdateringar görs från live-USB-minnet ungefär två gånger om året, se [vardag.md](vardag.md#firmware). dbx gör ingen skillnad med Secure Boot avstängt.
 
 ## B. På LFS-systemet
 
 ### B1. Start och filsystem
 
 - [ ] GRUB startar från btrfs-subvolymen `@`, via symlänken `/@/boot/vmlinuz-ai`
+- [ ] `cat /proc/cmdline` visar `root=PARTUUID=…` och `rootwait`, och posten "AI-native LFS" står först i `efibootmgr`. GRUB-posten "Pop!_OS" startar Pop!_OS så länge det finns kvar
+- [ ] `swapon --show` visar LFS-swap med negativ prioritet, efter zram
 - [ ] Efter en kerneluppgradering med `lpkg upgrade` startar den nya kerneln utan att `grub.cfg` ändrats (`uname -r`)
 - [ ] `findmnt /`, `/home` och `/.snapshots` visar `@`, `@home` och `@snapshots`
 - [ ] `sudo ai-snapshot check` säger att layouten är rätt, utan `note:`-rader om `/var/log` och `/var/cache`
@@ -613,3 +616,13 @@ Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
 - [ ] en ny snapshot av `/` (`sudo ai-snapshot create test`): `/.snapshots/<id>/snapshot/var/lib/flatpak` är en tom katalog, så programmen följer inte med
 - [ ] Med `steam-devices`: en handkontroll (USB och Bluetooth) fungerar i Steam och syns under Inställningar → Handkontroll
 - [ ] Dokumentskanner (`org.gnome.SimpleScan`) hittar skrivarens skanner på nätet och skannar en sida (kräver Avahi och mDNS-regeln i brandväggen)
+
+### B8. Pop!_OS borttaget (bygglistan, fas 8)
+
+- [ ] Före: säkerhetskopian är tagen, och filerna från Pop!_OS finns i LFS-hemkatalogen
+- [ ] `btrfs device remove` gick till slut, och `btrfs filesystem show /` visar en enda enhet med hela storleken
+- [ ] Datorn startar efter att `root=PARTUUID=` bytts i `grub.cfg`, och `findmnt /` visar den nya partitionen
+- [ ] `efibootmgr` visar inte Pop!_OS, och `/boot/efi` innehåller bara `EFI/BOOT` (och det fwupd lagt dit)
+- [ ] `ai-snapshot check`, `ai-health` och `sudo ai-backup run` fungerar som förut, och backupen efteråt är inkrementell (filsystemets UUID är detsamma)
+- [ ] Viloläge till disk fungerar fortfarande, om du använder det
+

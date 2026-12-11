@@ -17,30 +17,38 @@ lpkg adopt <namn> <version>        # t.ex. lpkg adopt make-ca 1.16.1
 
 ## Fas 0 – Förberedelser
 
-1. **Samla information om hårdvaran** från en live-USB med en vanlig distro på laptopen:
+**Ingen dualboot.** Disken (512 GB) räcker inte till två system. LFS byggs därför från Pop!_OS på samma disk, i en egen partition. När LFS fungerar tas Pop!_OS bort, och LFS får hela disken ([fas 8](#fas-8--ta-bort-pop_os)). Räddning och firmware-uppdateringar görs sedan från ett live-USB-minne.
+
+1. **Live-USB-minne.** Gör ett med Pop!_OS eller Ubuntu (minst 8 GB). Det behövs i steg 4 för att krympa Pop!_OS och sedan för räddning ([agent.md](agent.md#snapshots)) och BIOS-uppdateringar ([vardag.md](vardag.md#firmware)). Spara det.
+2. **Information om hårdvaran** (redan gjort, se [`recipes/linux/lsmod.txt`](../recipes/linux/lsmod.txt)). Görs om från Pop!_OS om hårdvaran byts:
    ```bash
    lspci -nnk > lspci.txt; lsusb > lsusb.txt; lsmod > lsmod.txt
-   zcat /proc/config.gz > distro.config 2>/dev/null   # om distron har den
    ```
    Spara `lsmod.txt` som `recipes/linux/lsmod.txt`, så att kernelreceptet bara behåller drivrutiner för din hårdvara.
-2. **UEFI-inställningar:**
+3. **UEFI-inställningar:**
    - Stäng av **Secure Boot**.
    - Ställ grafikläget på **Hybrid/Optimus**, inte "dGPU only". Om laptopen har MUX-switch ska den stå på hybrid.
-3. **Värdsystemet** ([LFS 2.2](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter02/hostreqs.html)):
+4. **Gör plats på disken.** Pop!_OS ext4-rot fyller nästan hela disken och måste krympas. ext4 kan bara krympas när den inte är monterad, alltså från live-USB-minnet.
+   1. I Pop!_OS: `df -h /` visar hur mycket som används. Pop!_OS behöver bara klara bygget: dina filer, värdsystemets verktyg och 20–30 GB marginal. Flytta stora filer till en extern disk, och ta bort det du inte behöver: `~/.cache/ai-prov` (provbyggen och modellen), `~/.cache/lpkg` och kernelbyggen.
+   2. Ta en säkerhetskopia av det du inte vill förlora. Att krympa en partition brukar gå bra, men ett strömavbrott mitt i kan förstöra filsystemet.
+   3. Starta från live-USB-minnet med laddaren i, och öppna **GParted** (`sudo apt install gparted` i live-sessionen om det saknas). Krymp Pop!_OS rot-partition (ext4, den stora) från **höger** så att minst 170 GB blir lediga efter den. GParted krymper filsystemet och partitionen i samma steg.
+   4. Starta Pop!_OS igen och kontrollera att allt fungerar.
+5. **Värdsystemet** ([LFS 2.2](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter02/hostreqs.html)):
    - GCC får vara högst 16.2.0 och Binutils högst 2.47.
    - Kör `version-check.sh` från boken.
-4. **Partitionera** ([LFS 2.4–2.7](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter02/creatingpartition.html)):
+6. **Partitionera** ([LFS 2.4–2.7](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter02/creatingpartition.html)) i det lediga utrymmet efter Pop!_OS rot, med `sudo fdisk /dev/nvme0n1` eller GParted:
 
-   | Partition | Storlek | Filsystem |
-   |---|---|---|
-   | EFI System Partition (befintlig) | ≥ 512 MB | FAT32 |
-   | LFS-rot | ≥ 150 GB | btrfs |
-   | swap | 16 GB | swap |
-   | (värddistron, för dualboot och räddning) | | |
+   | Partition | Storlek | Filsystem | Efter fas 8 |
+   |---|---|---|---|
+   | EFI System Partition (befintlig, 1 GB) | | FAT32 | delas: Pop!_OS filer tas bort |
+   | Pop!_OS partitioner (rot, och återställning och swap om de finns) | krympt | ext4 m.fl. | tas bort |
+   | **LFS-rot** (ny) | ≥ 150 GB | btrfs | växer och tar Pop!_OS plats |
+   | **LFS-swap** (ny) | 16 GB | swap | blir kvar |
 
-   Roten och swap krypteras inte, se [kernel.md](kernel.md) för skälen.
+   Lägg LFS-roten först i det lediga utrymmet och swap efter den. `lsblk -o NAME,SIZE,FSTYPE,PARTLABEL,MOUNTPOINTS` visar sedan vilka partitioner som är vilka; skriv upp numren. 16 GB swap rymmer hela minnet vid viloläge till disk ([vila.md](vila.md)). Roten och swap krypteras inte, se [kernel.md](kernel.md) för skälen.
 
    ```bash
+   mkswap -L lfs-swap /dev/<swap>
    mkfs.btrfs -L lfs /dev/<rot>
    mount /dev/<rot> /mnt && cd /mnt
    btrfs subvolume create @ && btrfs subvolume create @home && btrfs subvolume create @snapshots
@@ -84,9 +92,18 @@ Tangentbordet i COSMIC är svenskt från början, även på inloggningsskärmen 
 
 | LFS | Gör så här i stället / dessutom |
 |---|---|
-| 10.2 fstab | `UUID=<rot>  /  btrfs  subvol=@,noatime,compress=zstd  0 0`, `UUID=<rot> /home btrfs subvol=@home,noatime,compress=zstd 0 0`, `UUID=<rot> /.snapshots btrfs subvol=@snapshots,noatime,compress=zstd 0 0` (skapa katalogen med `mkdir /.snapshots`) och `UUID=<esp> /boot/efi vfat umask=0077 0 2`. `noatime` gör att läsningar inte skriver: med snapshots skulle varje läst fil annars kopieras om i metadata. TRIM sköts av btrfs själv (`discard=async` är standard på SSD), så `fstrim.timer` behövs inte |
+| 10.2 fstab | `UUID=<rot>  /  btrfs  subvol=@,noatime,compress=zstd  0 0`, `UUID=<rot> /home btrfs subvol=@home,noatime,compress=zstd 0 0`, `UUID=<rot> /.snapshots btrfs subvol=@snapshots,noatime,compress=zstd 0 0` (skapa katalogen med `mkdir /.snapshots`) `UUID=<esp> /boot/efi vfat umask=0077 0 2` och `UUID=<swap> none swap defaults 0 0`. Swap behöver raden: systemd hittar swap-partitionen av sig själv bara när systemd-boot startat systemet, inte GRUB. Utan `pri=` får den negativ prioritet, så zram används först ([minne.md](minne.md)). `noatime` gör att läsningar inte skriver: med snapshots skulle varje läst fil annars kopieras om i metadata. TRIM sköts av btrfs själv (`discard=async` är standard på SSD), så `fstrim.timer` behövs inte |
 | 10.3 Linux | **`lpkg install linux-firmware` och `lpkg install linux`** (7.3 med [`recipes/linux/ai-native.config`](../recipes/linux/ai-native.config)), se [kernel.md](kernel.md) |
-| 10.4 GRUB | Följ UEFI-delen i [10.4](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter10/grub.html). Kernelsökvägen blir `/@/boot/vmlinuz-ai`, som alltid pekar på den installerade kerneln, och raden `root=UUID=<rot> rootflags=subvol=@ ro`, se [kernel.md](kernel.md#grub-med-btrfs) |
+| 10.4 GRUB | Följ UEFI-delen i [10.4](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter10/grub.html) (`grub-install --target=x86_64-efi --removable`, som lägger GRUB i `EFI/BOOT/BOOTX64.EFI` på den gemensamma EFI-partitionen). Kernelsökvägen blir `/@/boot/vmlinuz-ai`, som alltid pekar på den installerade kerneln, och raden `root=PARTUUID=<rot-PARTUUID> rootwait rootflags=subvol=@ ro`. Kerneln förstår inte `root=UUID=` utan initramfs. Se [kernel.md](kernel.md#grub-med-btrfs), med en post som startar Pop!_OS medan det finns kvar |
+
+**Starta LFS i stället för Pop!_OS.** Pop!_OS startposten i UEFI pekar på dess egen systemd-boot och står först. Lägg till en post för LFS från Pop!_OS och ställ den först. Pop!_OS nås sedan från GRUB-menyn:
+
+```bash
+sudo efibootmgr -c -d /dev/nvme0n1 -p 1 -L "AI-native LFS" -l '\EFI\BOOT\BOOTX64.EFI'
+sudo efibootmgr            # -c lade posten först i BootOrder; Pop!_OS står efter den
+```
+
+`-p 1` är EFI-partitionens nummer (`lsblk`). `grub-install --removable` skriver över Pop!_OS reservkopia av systemd-boot i `EFI/BOOT`, men Pop!_OS egen post pekar på `EFI/systemd` och påverkas inte. Startar inte GRUB längre efter en uppdatering i Pop!_OS: kör `grub-install` igen från LFS (chroot). F12 vid start visar också menyn.
 
 Starta om. Nu bootar systemet med AMD-grafiken. NVIDIA-kortet används inte än.
 
@@ -230,3 +247,83 @@ Klart:
 - Säkerhetsmeddelanden `ai-advisories`: varje dag hämtas LFS- och BLFS-redaktörernas säkerhetsmeddelanden och jämförs med versionerna i lpkg-databasen, även de LFS-paket som registrerats med `lpkg adopt`. Paket som berörs blir fynd i hälsokollen, och agenten läser meddelandena med `security_advisories`. Se [agent.md](agent.md#säkerhetsmeddelanden).
 - Säkerhetsuppdateringar av LFS-paket: recept enligt LFS utvecklingsbok för de paket som säkerhetsmeddelandena träffade i ett nybyggt 13.1 (`openssl`, `expat`, `pcre2`, `util-linux`, `vim`, `zlib`, `d-bus`, `libffi`, `patch`, `pkgconf`, och `shadow` enligt BLFS). `lpkg install` ersätter den handbyggda versionen, och lpkg byter ut filer atomärt så att program som använder biblioteken inte kraschar. Se [lpkg.md](lpkg.md#säkerhetsuppdateringar-av-lfs-paket).
 - Den lokala modellen: llama.cpp med Vulkan på RTX 5060 (`recipes/shaderc`, `recipes/llama-cpp`), Qwen3.5-9B låst med sha256, `ai-llm.service` i en egen sandlåda och `sudo ai-local on|off` för att byta. Se [agent.md](agent.md#lokal-modell).
+
+## Fas 8 – Ta bort Pop!_OS
+
+När LFS har fungerat som vardagssystem ett tag tas Pop!_OS bort, och LFS-roten växer över hela dess plats. Allt görs från LFS medan det kör. btrfs flyttar roten till en ny partition där Pop!_OS låg, och en flytt som avbryts förstör ingenting. Provat på en loop-disk med samma partitionsordning: datan var intakt, och filsystemets UUID var detsamma efteråt.
+
+**Före:**
+- Kopiera det du vill ha kvar från Pop!_OS: `sudo mount -o ro /dev/<pop-rot> /mnt`, `cp -a /mnt/home/<du>/<mapp> ~/` och sedan `sudo umount /mnt`.
+- Ta en säkerhetskopia till backupdisken (`sudo ai-backup run`), och ha live-USB-minnet till hands.
+- Sätt i laddaren. Flytten tar 10–30 minuter beroende på hur mycket LFS innehåller.
+
+**1. Ta reda på numren.** Skriv upp dem; resten av stegen bygger på dem:
+
+```bash
+lsblk -o NAME,SIZE,FSTYPE,PARTLABEL,MOUNTPOINTS /dev/nvme0n1
+```
+
+- `<esp>`: EFI-partitionen (vfat, monterad på `/boot/efi`). Rör den inte.
+- `<lfs>`: LFS-roten (btrfs, monterad på `/`).
+- `<swap>`: LFS-swap. Rör den inte.
+- Pop!_OS partitioner: rot (ext4), och återställning och swap om de finns. Ingen av dem får vara monterad.
+
+**2. Ta bort Pop!_OS partitioner**, en i taget (exempel med nummer 2 och 3):
+
+```bash
+sudo sfdisk --delete /dev/nvme0n1 2 3      # "Re-reading … failed: busy" är väntat
+sudo partx -d --nr 2:3 /dev/nvme0n1        # talar om det för kerneln
+```
+
+**3. Skapa en ny partition i det lediga utrymmet** efter EFI-partitionen. Svara `n`, tryck Enter tre gånger (fdisk föreslår första lediga utrymmet och hela dess storlek) och avsluta med `w`:
+
+```bash
+sudo fdisk /dev/nvme0n1
+lsblk /dev/nvme0n1          # den nya partitionen ska synas; annars: sudo partx -a --nr <ny> /dev/nvme0n1
+```
+
+**4. Flytta roten dit.** Kontrollera med `lsblk` att `<ny>` är den nya partitionen och inte är monterad: `wipefs` tar bort Pop!_OS gamla ext4-märkning, som annars får btrfs att vägra.
+
+```bash
+sudo wipefs -a /dev/nvme0n1p<ny>
+sudo btrfs device add /dev/nvme0n1p<ny> /
+sudo btrfs device remove /dev/nvme0n1p<lfs> /    # flyttar all data, tar en stund
+sudo btrfs filesystem show /                     # en enda enhet: den nya
+```
+
+Starta **inte** om förrän `device remove` är klar och steg 6 är gjort. Under flytten består filsystemet av två partitioner, och kerneln kan inte sätta ihop dem utan initramfs. Blir det strömavbrott: starta live-USB-minnet, kör `sudo btrfs device scan`, montera den nya partitionen och kör `device remove` igen till slut.
+
+**5. Låt den nya partitionen växa** över den gamla LFS-rotens plats, fram till swap:
+
+```bash
+sudo sfdisk --delete /dev/nvme0n1 <lfs> && sudo partx -d --nr <lfs> /dev/nvme0n1
+echo ', +' | sudo sfdisk -N <ny> --no-reread /dev/nvme0n1   # samma start, största möjliga storlek
+sudo partx -u --nr <ny> /dev/nvme0n1
+sudo btrfs filesystem show /                      # devid för den nya, oftast 2
+sudo btrfs filesystem resize <devid>:max /
+```
+
+Låg Pop!_OS swap sist på disken blir de gigabyten efter LFS-swap oanvända. Det gör inget.
+
+**6. Starten.** Filsystemets UUID är detsamma, så fstab och GRUB:s `search --fs-uuid` fungerar som förut. Men kernelraden pekar på partitionens id, och den nya partitionen har ett nytt:
+
+```bash
+blkid -s PARTUUID -o value /dev/nvme0n1p<ny>
+sudo nano /boot/grub/grub.cfg     # byt root=PARTUUID=… mot det nya; ta bort posten "Pop!_OS"
+```
+
+**7. Ta bort Pop!_OS från EFI-partitionen och startmenyn:**
+
+```bash
+sudo efibootmgr                                   # posten "Pop!_OS" har ett nummer, till exempel Boot0001
+sudo efibootmgr -b 0001 -B
+sudo rm -r /boot/efi/EFI/systemd /boot/efi/EFI/Pop_OS-* /boot/efi/loader
+```
+
+`/boot/efi/EFI/BOOT` är LFS GRUB: låt den vara.
+
+**8. Starta om** och kontrollera:
+- `findmnt /` visar den nya partitionen, och `btrfs filesystem usage /` visar hela storleken
+- `swapon --show` visar LFS-swap
+- `ai-snapshot check` och `ai-health` säger inget om snapshots eller disken
+- vid viloläge till disk: `cat /sys/power/resume` är inte `0:0` ([vila.md](vila.md); swap flyttades inte, så `resume=` gäller fortfarande)
