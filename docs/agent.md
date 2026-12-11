@@ -498,7 +498,18 @@ Snapshots tas av `/` (subvolymen `@`) och läggs i subvolymen `@snapshots`, mont
 
 `@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte. `/home` har egna snapshots varje timme, se [Säkerhetskopior](#säkerhetskopior). Subvolymer inuti `@`, som `/var/log`, `/var/cache` och `/var/lib/flatpak`, ingår inte heller: snapshoten har en tom katalog där, och `ai-snapshot changes` går inte in i dem.
 
-**Kontrollera uppsättningen:** `sudo ai-snapshot check`. Den säger också till om `/var/log` eller `/var/cache` inte är egna subvolymer. Fstab-raden finns i bygglistan fas 2.
+**Kontrollera uppsättningen:** `sudo ai-snapshot check`. Den säger också till om `/var/log` eller `/var/cache` inte är egna subvolymer.
+
+**Göra om en katalog till en subvolym i efterhand**, om systemet installerades innan bygglistan skapade dem. Gör det i konsolen utan skrivbordet (Ctrl+Alt+F3), eftersom journald och andra tjänster har filer öppna i `/var/log`:
+
+```bash
+sudo systemctl isolate multi-user.target
+sudo systemctl stop systemd-journald.socket systemd-journald-dev-log.socket systemd-journald.service
+d=/var/log                                  # eller /var/cache
+sudo mv $d $d.old && sudo btrfs subvolume create $d
+sudo cp -a --reflink=auto $d.old/. $d/      # delar data där det går (inte journalens NOCOW-filer)
+sudo rm -r $d.old && sudo reboot
+``` Fstab-raden finns i bygglistan fas 2.
 
 ### Vad agenten får göra
 
