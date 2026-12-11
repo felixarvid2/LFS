@@ -12,11 +12,15 @@ permissions:
 jobs:
   kontroll:
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        # 3.14 is LFS 13.1's Python; 3.12 is the oldest pyproject.toml allows
+        python: ["3.14", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
