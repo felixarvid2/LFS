@@ -545,7 +545,7 @@ sudo ai-snapshot rollback 20261210-093034    # gäller från nästa start
 
 **Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB.
 
-Subvolymer inuti `@`, som `/var/log` och `/var/lib/flatpak`, följer med som de är nu: den nya `@` får en skrivbar kopia av dem i stället för snapshotens tomma katalog. Journalen och dina Flatpak-program finns alltså kvar efter en återställning. Kommandot skriver ut vilka som följde med. Har snapshoten riktiga filer på samma plats (subvolymen skapades efter snapshoten, där det förut låg en vanlig katalog) behålls snapshotens filer, och kommandot säger var den nuvarande subvolymen finns.
+Subvolymer inuti `@`, som `/var/log`, `/var/cache` och `/var/lib/flatpak`, följer med som de är nu: den nya `@` får en skrivbar kopia av dem i stället för snapshotens tomma katalog. Journalen och dina Flatpak-program finns alltså kvar efter en återställning. Kommandot skriver ut vilka som följde med. Har snapshoten riktiga filer på samma plats (subvolymen skapades efter snapshoten, där det förut låg en vanlig katalog) behålls snapshotens filer, och kommandot säger var den nuvarande subvolymen finns.
 
 **För hand, när datorn inte startar.** Starta värddistron på räddningspartitionen eller en live-USB med btrfs-progs och gör samma sak. Här kan subvolymerna flyttas i stället för att kopieras, eftersom systemet inte körs:
 
@@ -637,7 +637,7 @@ Backup disk: attached
   - Udev-regeln hindrar skrivbordet från att montera disken av sig själv (`UDISKS_AUTO=0`).
   - Har någon ändå monterat disken vägrar tjänsten. Mata ut den i filhanteraren och koppla in den igen.
 - **Symlänkar på disken:** den som kan skriva på disken ska inte kunna styra vad root tar bort eller tar emot. Ligger en symlänk där tjänsten väntar sig en katalog eller en kopia avbryts körningen, och ingenting utanför disken rörs.
-- **Ingår inte:** `/boot/efi` (GRUB och kernelbilden finns också i `/boot` i `@`), underliggande subvolymer och snapshots av `/` som lpkg och agenten tagit.
+- **Ingår inte:** `/boot/efi` (GRUB och kernelbilden finns också i `/boot` i `@`), underliggande subvolymer (`/var/log`, `/var/cache` och `/var/lib/flatpak`) och snapshots av `/` som lpkg och agenten tagit.
 - **Agenten** ser bara tider, id:n och fel via `backup_status`. Felet från `btrfs send`/`receive` kan nämna en fil i `/home`. Det hamnar bara i journalen, och agenten får "the backup disk is full" eller en hänvisning till journalen. Den kan inte starta en kopia (`ai-*.service` är spärrade för `restart_service`).
 
 **Återställa allt från disken**, till exempel till en ny disk från en live-USB med btrfs-layouten från bygglistan:
