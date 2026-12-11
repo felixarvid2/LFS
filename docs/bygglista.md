@@ -181,10 +181,17 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
    - **Kladd**, din egen texteditor för text, Markdown, Word, OpenDocument, PDF, PowerPoint och kod. Den installeras av `install-all.sh`, eller separat med `lpkg install kladd`. Receptet är låst till taggen v2.21.1, och för att uppgradera ändrar du version och commit i `recipes/kladd/recipe.toml`. Kladd blir **standardprogram** för text, Markdown, kod, Word, OpenDocument, PDF och CSV, men inte för webbsidor. Det styrs av `/etc/xdg/mimeapps.list`, som går före COSMIC:s egna förval. Ditt eget val i COSMIC:s inställningar går i sin tur före den filen. Kladd behöver alsa-lib (steg 1) för att bygga. Den använder också flera program när de finns:
      - `git` för Git-panelen
      - CUPS (`lp`) för utskrift
-     - LibreOffice för ovanliga format
+     - LibreOffice för ovanliga format som `.doc` och `.ppt`. Enklast som Flatpak efter steg 12, med ett litet omslag så att Kladd hittar `soffice`:
+       ```bash
+       flatpak install flathub org.libreoffice.LibreOffice
+       printf '#!/bin/sh\nexec flatpak run --filesystem=/tmp --command=soffice org.libreoffice.LibreOffice "$@"\n' | sudo tee /usr/local/bin/soffice
+       sudo chmod 755 /usr/local/bin/soffice
+       ```
+       `--filesystem=/tmp` behövs eftersom Kladd lägger konverteringen i `/tmp`, och sandlådan annars har en egen.
      - Hunspell-ordlistor i `/usr/share/hunspell` för stavningskontroll. Svenska och amerikansk engelska kommer med `hunspell-dicts`, som `install-all.sh` installerar. Andra språk: lägg `.dic`- och `.aff`-filerna från [LibreOffices ordlistor](https://github.com/LibreOffice/dictionaries) i samma katalog
    - **Firefox:** använd Mozillas egen Flatpak, `flatpak install flathub org.mozilla.firefox` efter steg 12. Firefox får säkerhetsrättningar ofta, ibland flera gånger i månaden, och Flatpaken uppdateras utan ombygge.
      - Om du hellre bygger [Firefox](https://www.linuxfromscratch.org/blfs/view/stable-systemd/xsoft/firefox.html) själv tar det några timmar varje gång. Utöver Rust, LLVM med Clang, [Node.js](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/nodejs.html) och [cbindgen](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/cbindgen.html) kräver den [GTK-3](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/gtk3.html) (med at-spi2-core och libepoxy), [PulseAudio](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/pulseaudio.html) med libsndfile (libpulse, som går via PipeWire), [startup-notification](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/startup-notification.html), libnotify och libarchive.
+   - **E-post:** Thunderbird som Flatpak, `flatpak install flathub org.mozilla.Thunderbird`, av samma skäl som Firefox.
    - COSMIC har egen terminal, filhanterare, texteditor, bildvisare och mediaspelare.
 
 11. **Utskrift:**
