@@ -28,6 +28,7 @@ Receptet bygger konfigurationen i fem steg:
    - LFS och systemd: cgroups, devtmpfs, inotify, fanotify, seccomp, BPF och PSI
    - sandlådor: namespaces och Landlock
    - UEFI: EFI-stub och efivarfs
+   - start från USB-minne utan initramfs: xHCI, USB-lagring (även UAS) och SCSI-diskdrivrutinen är inbyggda, så att kerneln hittar `root=PARTUUID=` på live-USB:n själv (se [installation.md](installation.md))
    - NVMe, btrfs, vfat för ESP, dm-crypt med XTS och zram (med zstd och lz4). Utan XTS öppnas ingen LUKS-volym, eftersom aes-xts-plain64 är cryptsetups standard. `defconfig` saknar den, och `lsmod.txt` kan inte visa den eftersom Pop!_OS har den inbyggd
    - Ryzen: amd-pstate med schedutil som reserv om den faller tillbaka till acpi-cpufreq (`defconfig` lämnar `userspace` som standard, som låser frekvensen), powersave för power-profiles-daemon, amd_pmc för suspend, pinctrl-amd och i2c-designware för touchpaden, samt k10temp
    - amdgpu med DC, fbdev-emulering och backlight
@@ -42,7 +43,7 @@ Receptet bygger konfigurationen i fem steg:
 4. **Fragmentet [`hardware.config`](../recipes/linux/hardware.config)** (om det finns) slås ihop efter `ai-native.config`. Det är framtaget ur `lsmod.txt` och slår på det `defconfig` saknar: Realtek RTL8852BE-wifi (rtw89), MediaTek-Bluetooth, AMD ACP/SOF-ljud med SoundWire, KVM, PSP/TEE och `amd_pmf`, `ideapad_laptop`, NPU:n (`amdxdna`), AES-NI och `ntsync` för Wine/Proton.
 5. **`make olddefconfig`**
 
-Båda fragmenten är validerade mot 7.3.8 genom receptets egna steg: alla 147 + 67 symboler hamnar som det står (senast kontrollerat 2026-12-11). Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
+Båda fragmenten är validerade mot 7.3.8 genom receptets egna steg: alla 152 + 66 symboler hamnar som det står (senast kontrollerat 2026-12-11, efter raderna för USB-start). Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
 
 Provbyggt 2026-12-09 med exakt den här konfigurationen (på en annan maskin, inte målet):
 - `make -j4` på 4 vCPU (Xeon 2,1 GHz): 14 min, utan varningar. Det blev 200 moduler (58 MB), och `bzImage` blev 16 MB. På laptopens Ryzen 7 med `-j16` blir det troligen 4–6 min.
