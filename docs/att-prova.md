@@ -447,6 +447,8 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Extern skärm via HDMI (reverse PRIME)
 - [ ] NVIDIA-kortet sover på batteri
 - [ ] `lpkg needs-rebuild` påminner om `nvidia-open` efter en kerneluppdatering
+- [ ] Hårdvaruavkodning av video: `ffmpeg -hwaccels` listar `vaapi`, och `ffmpeg -v verbose -init_hw_device vaapi=va:/dev/dri/renderD128` (eller `renderD129`) nämner radeonsi för AMD-grafiken
+- [ ] Firefox: `about:support` visar `HARDWARE_VIDEO_DECODING` som tillgänglig, och en YouTube-video i 1080p ger låg processorlast (`top`)
 
 ### B6. COSMIC
 
