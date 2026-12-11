@@ -38,6 +38,8 @@ lpkg adopt <namn> <version>        # t.ex. lpkg adopt make-ca 1.16.1
    | swap | 16 GB | swap |
    | (värddistron, för dualboot och räddning) | | |
 
+   Roten och swap krypteras inte, se [kernel.md](kernel.md) för skälen.
+
    ```bash
    mkfs.btrfs -L lfs /dev/<rot>
    mount /dev/<rot> /mnt && cd /mnt

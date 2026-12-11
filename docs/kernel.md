@@ -86,5 +86,5 @@ menuentry "AI-native LFS" {
 
 - `/boot/vmlinuz-ai` är en symlänk som kernelreceptet lägger till och som alltid pekar på den installerade kerneln. Därför behöver `grub.cfg` inte ändras när `lpkg upgrade` byter kernel. Den gamla kernelfilen tas bort vid uppgraderingen, så en rad med versionsnumret skulle sluta fungera.
 - Ingen initramfs behövs: btrfs och NVMe är inbyggda i kerneln.
-- Kryptering med LUKS kräver däremot en initramfs.
+- LFS-roten krypteras inte (beslut 2026-12-11), så någon initramfs behövs inte för det heller. Kryptering skulle kräva en initramfs, lösenord vid varje start, krypterad swap för viloläget och ett extra steg vid rollback från USB-minne. Upplåsning med enbart TPM skyddar dåligt med Secure Boot avstängt. Backupdisken krypteras fortfarande med LUKS, se [agent.md](agent.md#säkerhetskopior). Ändras beslutet senare måste disken krypteras i efterhand med `cryptsetup reencrypt`, och först efter en färsk säkerhetskopia.
 - `nvidia_drm.modeset=1` behövs inte på kernelraden, eftersom det sätts i `/usr/lib/modprobe.d/nvidia.conf`.
