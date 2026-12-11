@@ -136,8 +136,10 @@ Skriptet ändrar inget i den riktiga `/etc`. Hjälparen körs som root mot en ko
 
 `prova-agent.sh` provade systemenheten med en låtsasmodell. Nu ska det göras med en riktig leverantör, med nyckeln sparad med `ai-set-key`.
 
-- [ ] `sudo system/install-agent.sh` går igenom, och du hamnar i gruppen `ai-users` (logga ut och in)
-- [ ] `ai "vilka tjänster har misslyckats?"` svarar, och verktygsanropen syns i `journalctl -u ai-goose`
+- [x] `sudo system/install-agent.sh` går igenom, och du hamnar i gruppen `ai-users` (logga ut och in)
+  - 2026-12-11: gick igenom på Pop!_OS, med goose (lpkg-bygget) i `/usr/local/bin`. Leverantör: DeepSeek som `openai-compatible`, `model = "deepseek-flash"`, `base_url = "https://api.deepseek.com"`, `base_path = "chat/completions"`. Skriptet varnar för att `/.snapshots` saknas, och `ai-home-snapshot.timer` och `ai-backup.timer` slås på fast Pop!_OS har ext4. Det finns inget avinstallationsskript.
+- [x] `ai "vilka tjänster har misslyckats?"` svarar, och verktygsanropen syns i `journalctl -u ai-goose`
+  - 2026-12-11: svarar på svenska via DeepSeek. `tool=failed_units` och `tool=system_state` syns i journalen. Med `mode = "approve"` frågar den också före läsande verktyg, och utan terminal nekas verktyget med "refused: no terminal or notification to ask in".
 - [ ] En fråga som kräver ett skrivande verktyg frågar `Allow once? [y/N]`, och `n` stoppar den
 - [ ] Ctrl+C avbryter ett pågående svar
 - [ ] Svara `a` på en fråga: nästa gång körs verktyget utan fråga, också efter `sudo systemctl restart ai-goose`
