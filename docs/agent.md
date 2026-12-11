@@ -496,7 +496,7 @@ Snapshots tas av `/` (subvolymen `@`) och läggs i subvolymen `@snapshots`, mont
 /.snapshots/20261210-093034/info.json    tid, beskrivning, vem (agent, lpkg eller användarnamn), kernel
 ```
 
-`@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte. `/home` har egna snapshots varje timme, se [Säkerhetskopior](#säkerhetskopior). Subvolymer inuti `@`, som `/var/log` och `/var/lib/flatpak`, ingår inte heller: snapshoten har en tom katalog där, och `ai-snapshot changes` går inte in i dem.
+`@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte. `/home` har egna snapshots varje timme, se [Säkerhetskopior](#säkerhetskopior). Subvolymer inuti `@`, som `/var/log`, `/var/cache` och `/var/lib/flatpak`, ingår inte heller: snapshoten har en tom katalog där, och `ai-snapshot changes` går inte in i dem.
 
 **Kontrollera uppsättningen:** `sudo ai-snapshot check`. Fstab-raden finns i bygglistan fas 2.
 
@@ -542,7 +542,7 @@ Subvolymer inuti `@`, som `/var/log` och `/var/lib/flatpak`, följer med som de 
 sudo mount -o subvolid=5 /dev/<rot> /mnt && cd /mnt
 ls @snapshots                                   # välj <id>
 sudo btrfs subvolume snapshot @snapshots/<id>/snapshot @.rollback
-for sv in var/log var/lib/flatpak; do           # nästlade subvolymer: btrfs subvolume list -o @
+for sv in var/log var/cache var/lib/flatpak; do           # nästlade subvolymer: btrfs subvolume list -o @
     [ -d "@/$sv" ] || continue
     sudo rmdir "@.rollback/$sv" 2>/dev/null     # snapshotens tomma katalog
     sudo mkdir -p "@.rollback/$(dirname "$sv")"

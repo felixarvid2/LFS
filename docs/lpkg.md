@@ -121,7 +121,7 @@ sudo lpkg clean
 | Nedladdningar och git-speglar som inget recept använder längre | Det som recepten använder nu |
 | Avbrutna nedladdningar (`*.part`) | git-lfs-objekten i `sources/lfs/` |
 
-lpkg vägrar om något recept inte går att läsa, eftersom dess källor annars skulle se oanvända ut. Efter en rollback till en snapshot kan arkivet för en äldre version vara borta. Då byggs den om från receptet i stället.
+lpkg vägrar om något recept inte går att läsa, eftersom dess källor annars skulle se oanvända ut. `/var/cache` är en egen subvolym ([bygglistan](bygglista.md#fas-0--förberedelser)), så snapshots av `/` håller inte kvar det som tas bort, och en rollback tar inte tillbaka cachen. Efter en rollback till en snapshot kan arkivet för en äldre version därför vara borta. Då byggs den om från receptet i stället.
 
 ### Snapshot före ändringar
 

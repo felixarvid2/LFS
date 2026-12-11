@@ -44,10 +44,14 @@ lpkg adopt <namn> <version>        # t.ex. lpkg adopt make-ca 1.16.1
    btrfs subvolume create @ && btrfs subvolume create @home && btrfs subvolume create @snapshots
    cd / && umount /mnt
    mount -o subvol=@,noatime,compress=zstd /dev/<rot> $LFS
-   mkdir -p $LFS/var && btrfs subvolume create $LFS/var/log
+   mkdir -p $LFS/var
+   btrfs subvolume create $LFS/var/log
+   btrfs subvolume create $LFS/var/cache
    ```
 
-   `/var/log` blir en egen subvolym inuti `@`, som `/var/lib/flatpak` senare blir (Flatpak-receptet skapar den). Snapshots av `/` tar inte med den, så journalen låser inte utrymme i varje snapshot. Vid `ai-snapshot rollback` följer den med som den är, så loggarna från tiden före återställningen finns kvar, och det är ofta dem du vill läsa. Den behöver ingen rad i fstab.
+   `/var/log` och `/var/cache` blir egna subvolymer inuti `@`, som `/var/lib/flatpak` senare blir (Flatpak-receptet skapar den). Snapshots av `/` tar inte med dem, och de behöver inga rader i fstab:
+   - Journalen låser inte utrymme i varje snapshot. Vid `ai-snapshot rollback` följer loggarna med som de är, så loggarna från tiden före återställningen finns kvar, och det är ofta dem du vill läsa.
+   - lpkg:s cache (`/var/cache/lpkg`, källkod och byggda paket, många GB) hålls inte kvar av gamla snapshots, så `lpkg clean` frigör utrymmet direkt.
 
 ## Fas 1 – LFS 13.1-systemd, kapitel 3–9
 
