@@ -1,20 +1,20 @@
-# kerneltest 2026-12-10T00:21:57+01:00
+# kerneltest 2026-12-11T10:06:34+01:00
 kernel: 7.3.8-ai
-cmdline: root=PARTUUID=79c6d8d9-6710-4cbc-9cab-afbf4f39bbe5 rootfstype=ext4 ro
+cmdline: root=PARTUUID=79c6d8d9-6710-4cbc-9cab-afbf4f39bbe5 rootfstype=ext4 ro modprobe.blacklist=nvidia,nvidia_modeset,nvidia_drm,nvidia_uvm
 systemtillstånd: starting
 
 ## Wifi
 gränssnitt wlp4s0: drivrutin rtw89_8852be, operstate up
 wlp4s0:wifi:connected
 eno1:ethernet:unavailable
-synliga nät: 74
-signal på anslutet nät: 77
+synliga nät: 67
+signal på anslutet nät: 97
 gateway: finns
-3 packets transmitted, 3 received, 0% packet loss, time 2011ms
-rtt min/avg/max/mdev = 10.913/13.136/17.511/3.093 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2010ms
+rtt min/avg/max/mdev = 8.284/20.820/43.439/16.025 ms
 internet:
-3 packets transmitted, 3 received, 0% packet loss, time 2011ms
-rtt min/avg/max/mdev = 35.811/92.502/204.783/79.395 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2010ms
+rtt min/avg/max/mdev = 23.487/81.538/158.902/56.944 ms
 
 ## Bluetooth
 1: ideapad_bluetooth: Bluetooth 	Soft blocked: no 	Hard blocked: no 2: hci0: Bluetooth 	Soft blocked: no 	Hard blocked: no 
@@ -43,10 +43,10 @@ inspelning plughw:2,0: exit 0
 
 ## TPM, Lenovo, grafik
 tpm: tpm0  has-tpm2: partial +firmware +driver +system +subsystem -libraries 
-lenovo/yogafan-moduler: lenovo_wmi_other lenovo_wmi_capdata lenovo_wmi_gamezone yogafan lenovo_wmi_hotkey_utilities lenovo_wmi_helpers lenovo_wmi_events ideapad_laptop 
+lenovo/yogafan-moduler: lenovo_wmi_other lenovo_wmi_gamezone yogafan lenovo_wmi_events lenovo_wmi_capdata lenovo_wmi_helpers lenovo_wmi_hotkey_utilities ideapad_laptop 
 platform_profile: balanced
-drm-drivrutiner: amdgpu 
-laddade moduler: 116
+drm-drivrutiner: nvidia amdgpu 
+laddade moduler: 122
 
 ## Enheter utan drivrutin (PCI)
 0000:00:00.0 0x060000 0x1022:0x14e8
@@ -64,11 +64,11 @@ laddade moduler: 116
 0000:00:18.5 0x060000 0x1022:0x14f5
 0000:00:18.6 0x060000 0x1022:0x14f6
 0000:00:18.7 0x060000 0x1022:0x14f7
-0000:01:00.0 0x030000 0x10de:0x2d19
 0000:65:00.0 0x130000 0x1022:0x14ec
 0000:66:00.0 0x130000 0x1022:0x14ec
 
 ## Misslyckade enheter i systemd
+nvidia-persistenced.service
 
 ## Kernelmeddelanden: fel och firmware
 ACPI BIOS Error (bug): Could not resolve symbol [\_SB.PCI0.PB2], AE_NOT_FOUND (20260408/dswload2-162)
@@ -77,8 +77,7 @@ ACPI BIOS Error (bug): Could not resolve symbol [\_SB.PCI0.PB2], AE_NOT_FOUND (2
 ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20260408/psobject-220)
 ACPI BIOS Error (bug): Failure creating named object [\_SB.PCI0.GPP6.WLAN._DSM], AE_ALREADY_EXISTS (20260408/dswload2-326)
 ACPI Error: AE_ALREADY_EXISTS, During name lookup/catalog (20260408/psobject-220)
-ucsi_acpi USBC000:00: error -ENODEV: con1: failed to get usb role switch
-ucsi_acpi USBC000:00: error -ENODEV: PPM init failed
+
 -- firmware
 ACPI BIOS Error (bug): Could not resolve symbol [\_SB.PCI0.PB2], AE_NOT_FOUND (20260408/dswload2-162)
 ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20260408/psobject-220)
@@ -100,5 +99,54 @@ rtw89_8852be 0000:04:00.0: Firmware element PWR_TRK version: 00 32 00 00
 rtw89_8852be 0000:04:00.0: Firmware element REGD version: 00 49 00 33
 amdgpu 0000:64:00.0: [drm] Loading DMUB firmware via PSP: version=0x08005E00
 amdgpu 0000:64:00.0: [VCN instance 0] Found VCN firmware Version ENC: 1.24 DEC: 9 VEP: 0 Revision: 34
-ucsi_acpi USBC000:00: error -ENODEV: con1: failed to get usb role switch
-ucsi_acpi USBC000:00: error -ENODEV: PPM init failed
+
+## NVIDIA
+före: drivrutin nvidia, power/control auto
+moduler: nvidia_uvm nvidia_drm nvidia_modeset nvidia amdgpu 
+parametrar: modeset=Y fbdev=Y
+NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  620.73.04  Release Build  (dvs-builder@U22-I3-C08-04-1)  Sat Nov 14 00:32:02 UTC 2026
+-- nvidia-smi (användarland från lpkg-paketet nvidia-utils)
+Fri Dec 11 10:06:50 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 620.73.04              KMD Version: 620.73.04     CUDA UMD Version: 13.5     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 5060 ...    Off |   00000000:01:00.0 Off |                  N/A |
+| N/A   40C    P8              5W /   30W |       2MiB /   8151MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+-- skrivbordet lever: cosmic-comp 1 st, sessioner 1
+-- strömsparläge (power/control auto)
+runtime_status efter 180 s: active
+-- kernelmeddelanden
+NVRM: API mismatch: the client 'nvidia-smi' (pid 4249)
+NVRM: has the version 595.104.02, but this kernel module has
+NVRM: the version 620.73.04.  Please make sure that this
+NVRM: kernel module and all NVIDIA driver components
+NVRM: have the same version.
+NVRM: API mismatch: the client 'nvidia-smi' (pid 4267)
+NVRM: has the version 595.104.02, but this kernel module has
+NVRM: the version 620.73.04.  Please make sure that this
+NVRM: kernel module and all NVIDIA driver components
+NVRM: have the same version.
+NVRM: API mismatch: the client 'nvidia-smi' (pid 4278)
+NVRM: has the version 595.104.02, but this kernel module has
+NVRM: the version 620.73.04.  Please make sure that this
+NVRM: kernel module and all NVIDIA driver components
+NVRM: have the same version.
+NVRM: API mismatch: the client 'nvidia-smi' (pid 4290)
+NVRM: has the version 595.104.02, but this kernel module has
+NVRM: the version 620.73.04.  Please make sure that this
+NVRM: kernel module and all NVIDIA driver components
+NVRM: have the same version.

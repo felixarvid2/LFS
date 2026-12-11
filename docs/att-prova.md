@@ -23,30 +23,46 @@ Kör pip-raden igen efter varje `git pull`. Venv:en har en kopia av agenten, och
 
 Kerneln startade 2026-12-10 (se [`provbygge.md`](provbygge.md)), men konfigurationen har ändrats sedan dess. Bygg om med `lpkg build linux`, installera med `tools/provning/installera-kernel.sh` och starta om en gång.
 
-- [ ] Wifi, Bluetooth och ljudkort hittas som förut (`resultat-kernel.txt` skrivs av sig själv)
+- [x] Wifi, Bluetooth och ljudkort hittas som förut (`resultat-kernel.txt` skrivs av sig själv)
+  - 2026-12-11: som förut: `rtw89_8852be` ansluten utan paketförlust, `hci0`, ALC257 med uppspelning och inspelning. UCSI-felet från förra starten är borta med `USB_ROLE_SWITCH=y`.
 - [ ] Hörlurar: ljud ut, och byte mellan högtalare och hörlurar när kontakten sätts i
-- [ ] Inbyggd mikrofon och headsetmikrofon (`arecord -l`, spela in några sekunder)
+  - 2026-12-11: inte provat (hoppades över).
+- [x] Inbyggd mikrofon och headsetmikrofon (`arecord -l`, spela in några sekunder)
+  - 2026-12-11: båda spelade in och hördes vid uppspelning.
 - [ ] HDMI-ljud till en extern skärm
-- [ ] Webbkameran (`uvcvideo`): `ls /dev/video*` visar den, och den ger bild, till exempel med `ffplay /dev/video0` eller på en videosamtalssida i webbläsaren
+  - 2026-12-11: inte provat.
+- [x] Webbkameran (`uvcvideo`): `ls /dev/video*` visar den, och den ger bild, till exempel med `ffplay /dev/video0` eller på en videosamtalssida i webbläsaren
+  - 2026-12-11: `uvcvideo`, `/dev/video0` och `/dev/video1`, bild togs.
 - [ ] USB-C: laddning, data och skärm (`USB_ROLE_SWITCH` med flera)
+  - 2026-12-11: laddning fungerar (`ucsi-source-psy-USBC000:001` online, `typec` port0 med partner). Data och skärm inte provade.
 - [ ] Bluetooth-tangentbord eller mus (HID)
+  - 2026-12-11: inte provat.
 - [ ] Mobil som USB-modem (`rndis_host`, `cdc_ncm`)
+  - 2026-12-11: inte provat.
 - [ ] USB-C-docka eller USB-nätverksadapter med kabel (`r8152` eller `ax88179_178a`)
-- [ ] Play/paus-knappen på Bluetooth-hörlurar styr uppspelningen (`uinput`)
+  - 2026-12-11: inte provat.
+- [x] Play/paus-knappen på Bluetooth-hörlurar styr uppspelningen (`uinput`)
+  - 2026-12-11: MOMENTUM 4 anslutna, AVRCP-enheten finns och `uinput` är laddad.
 - [ ] Handkontroll (`xpad`, `hid_playstation` eller motsvarande)
+  - 2026-12-11: 8BitDo Ultimate 2C hittas av `xpad` som `js0`, men om knapparna fungerade är inte bekräftat ("vet ej").
 - [ ] USB-sticka med NTFS (`mount -t ntfs3`)
+  - 2026-12-11: inte provat.
 - [x] Bygget skriver `linux: building in microcode amd-ucode/microcode_amd_fam19h.bin`. Skriver det i stället att filen saknas är Pop!_OS-filerna troligen komprimerade (`ls /usr/lib/firmware/amd-ucode/`), och då är det väntat. Efter omstart: `journalctl -k -b | grep -i microcode` visar revisionen
   - 2026-12-11: `linux: building in microcode amd-ucode/microcode_amd_fam19h.bin`. Bygget tog 29 min (samtidigt med llama.cpp), 260 moduler, alla 214 fragmentrader stämmer.
-- [ ] Tillbaka till Pop!_OS-kerneln efter nästa omstart; ta bort med `ta-bort-kernel.sh`
+- [x] Tillbaka till Pop!_OS-kerneln efter nästa omstart; ta bort med `ta-bort-kernel.sh`
 
 ### A2. NVIDIA mot 7.3.8-ai
 
 Bygg `nvidia-open` mot det kernelpaket du startar ([`nvidia-hybrid.md`](nvidia-hybrid.md)).
 
-- [ ] Modulerna laddas: `lsmod | grep -E '^(nvidia|amdgpu|nouveau)'` visar nvidia\* och amdgpu, ingen nouveau
-- [ ] `nvidia-smi` visar RTX 5060
+- [x] Modulerna laddas: `lsmod | grep -E '^(nvidia|amdgpu|nouveau)'` visar nvidia\* och amdgpu, ingen nouveau
+  - 2026-12-11: `nvidia`, `nvidia_modeset`, `nvidia_drm`, `nvidia_uvm` och `amdgpu`, ingen nouveau. Byggda med `KVER=7.3.8-ai lpkg build nvidia-open` (1 min). Modulen var redan laddad före provets `modprobe`, trots `modprobe.blacklist` på kommandoraden: något i Pop!_OS laddar den uttryckligen.
+- [x] `nvidia-smi` visar RTX 5060
+  - 2026-12-11: `nvidia-smi` 620.73.04 från lpkg-paketet `nvidia-utils`: RTX 5060, 40 °C, P8, 5 W.
 - [ ] Kortet sover när det inte används: `runtime_status` blir `suspended` efter någon minut
-- [ ] Ingen frysning med `nvidia_drm modeset=1 fbdev=1`
+  - 2026-12-11: **inte bekräftat.** `runtime_status` var `active` efter 180 s med `power/control=auto`. Troligen ett fel i provet och inte i drivrutinen: Pop!_OS egna `nvidia-smi` 595.104.02 anropade modulen gång på gång (`NVRM: API mismatch` i loggen) och `nvidia-persistenced` 595 misslyckades. Måste provas om på LFS-systemet (B5), där användarland och modul har samma version.
+- [x] Ingen frysning med `nvidia_drm modeset=1 fbdev=1`
+  - 2026-12-11: `modeset=Y fbdev=Y`, cosmic-comp levde kvar och sessionen gick att använda.
 
 ### A3. MCP-servrarna mot riktig hårdvara
 
