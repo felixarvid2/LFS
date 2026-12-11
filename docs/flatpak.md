@@ -8,8 +8,8 @@ Flatpak finns inte i BLFS. Det byggs med lpkg tillsammans med lagringen under, l
 
 Bygg först de här från BLFS och registrera dem med `lpkg adopt`:
 
-- [libassuan](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libassuan.html), [libksba](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libksba.html), [npth](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/npth.html), [GnuPG](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/gnupg.html) och [GPGME](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/gpgme.html), för Flathubs signaturer. BLFS listar också OpenLDAP för GnuPG. Den behövs bara för nyckelservrar via LDAP: lägg till `--disable-ldap` i GnuPG:s `configure` i stället.
-- [AppStream](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/appstream.html), med libxmlb, libfyaml och itstool enligt sidan
+- [GPGME](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/gpgme.html), för Flathubs signaturer. GnuPG med libassuan, libksba och npth byggdes före Gcr i fas 6 steg 6, med `--disable-ldap` (BLFS listar OpenLDAP, som bara behövs för nyckelservrar via LDAP).
+- [AppStream](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/appstream.html), med libxmlb, libfyaml och itstool enligt sidan. itstool kräver Python-modulen [lxml](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/python-modules.html#lxml), som bygger på libxml2 och libxslt från fas 3. Lägg till `-D man=false` i AppStreams `meson setup`: man-sidorna kräver docbook-xsl-ns, och bara docbook-xsl-nons är byggd.
 - [xdg-dbus-proxy](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/xdg-dbus-proxy.html)
 
 Bubblewrap, libseccomp, Polkit, Wayland, cURL, libarchive och libxml2 finns redan från fas 3 och 4. FUSE, JSON-GLib och gdk-pixbuf med glycin finns från fas 6 (steg 4 i [bygglistan](bygglista.md#fas-6--skrivbord-cosmic-på-wayland)). Sedan:
