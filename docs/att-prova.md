@@ -27,6 +27,7 @@ Kerneln startade 2026-12-10 (se [`provbygge.md`](provbygge.md)), men konfigurati
 - [ ] Hörlurar: ljud ut, och byte mellan högtalare och hörlurar när kontakten sätts i
 - [ ] Inbyggd mikrofon och headsetmikrofon (`arecord -l`, spela in några sekunder)
 - [ ] HDMI-ljud till en extern skärm
+- [ ] Webbkameran (`uvcvideo`): `ls /dev/video*` visar den, och den ger bild, till exempel med `ffplay /dev/video0` eller på en videosamtalssida i webbläsaren
 - [ ] USB-C: laddning, data och skärm (`USB_ROLE_SWITCH` med flera)
 - [ ] Bluetooth-tangentbord eller mus (HID)
 - [ ] Mobil som USB-modem (`rndis_host`, `cdc_ncm`)
