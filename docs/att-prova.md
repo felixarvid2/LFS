@@ -453,6 +453,12 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Hårdvaruavkodning av video: `ffmpeg -hwaccels` listar `vaapi`, och `ffmpeg -v verbose -init_hw_device vaapi=va:/dev/dri/renderD128` (eller `renderD129`) nämner radeonsi för AMD-grafiken
 - [ ] Firefox: `about:support` visar `HARDWARE_VIDEO_DECODING` som tillgänglig, och en YouTube-video i 1080p ger låg processorlast (`top`)
 
+### B5b. Viloläge
+
+- [ ] Vanligt viloläge: stäng locket, öppna det igen. Skärmen, wifi, ljud och NVIDIA-kortet (`prime-run glxinfo -B`) fungerar efteråt
+- [ ] Valfritt viloläge till disk enligt [vila.md](vila.md): `cat /sys/power/resume` är inte `0:0`, och `systemctl hibernate` fortsätter där du var efter start
+- [ ] Med `suspend-then-hibernate` och `HibernateDelaySec=2h`: datorn är avstängd två timmar efter att locket stängts, och fortsätter där du var
+
 ### B6. COSMIC
 
 - [ ] `tools/cosmic/install-all.sh` går igenom
