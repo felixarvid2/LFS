@@ -1,0 +1,26 @@
+# Kör tools/kontroll.sh vid varje push och pull request: lpkg:s och agentens
+# tester, recepten, skalskripten, systemd-enheterna och udev-reglerna.
+name: kontroll
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  kontroll:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pythonpaket
+        run: python -m pip install -e 'agent[test]'
+      - name: Kontroll
+        run: tools/kontroll.sh
