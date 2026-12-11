@@ -95,8 +95,9 @@ def main(argv: list[str] | None = None) -> int:
             for p in out["carried_over"]:
                 print(f"  {p}: its own subvolume, carried over as it is now")
             for p in out["not_carried_over"]:
-                print(f"  {p}: NOT carried over, the snapshot has files there; "
-                      f"the current one is in {out['previous_root']}{p}")
+                print(f"  {p}: NOT carried over (the snapshot has files there, or it is "
+                      f"read-only or not root's alone); the current one is in "
+                      f"{out['previous_root']}{p}")
         elif args.cmd == "check":
             r, s = snapshot.check_layout()
             print(f"ok: / is {r.root}, /.snapshots is {s.root} on {r.source}")
