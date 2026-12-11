@@ -35,7 +35,13 @@ start)
 stop)
     [ -s "$STATE" ] || exit 0
     dev=$(cat "$STATE")
-    swapoff "$dev" 2>/dev/null || true
+    # swapoff fails when what is in zram does not fit back in the memory.
+    # Then the device stays in use, and the state file with it, so that the
+    # next start sees it.
+    if grep -q "^$dev " /proc/swaps && ! swapoff "$dev"; then
+        echo "zram-swap: $dev is still in use (not enough free memory to empty it)" >&2
+        exit 0
+    fi
     zramctl --reset "$dev"
     rm -f "$STATE"
     ;;

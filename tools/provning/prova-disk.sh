@@ -49,8 +49,11 @@ else
 fi
 
 echo "== hälsokollen med den här rapporten"
-TMPR="$(mktemp)"
-trap 'rm -f -- "$TMPR"' EXIT
+# A directory: root replaces the report file inside it, and in the sticky
+# /tmp the user could then not remove a root-owned file.
+TMPD="$(mktemp -d)"
+TMPR="$TMPD/report.json"
+trap '$SUDO rm -rf -- "$TMPD"' EXIT
 (cd "$REPO/agent" && $SUDO env AI_DISK_HEALTH="$TMPR" "$VENV/bin/python" -m ai_agent.disks --save >/dev/null)
 (cd "$REPO/agent" && "$VENV/bin/python" -c '
 import sys

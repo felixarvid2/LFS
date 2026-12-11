@@ -148,9 +148,11 @@ def parse_config(text: str) -> dict:
 def load_config(path: Path | None = None) -> dict | None:
     path = path or CONFIG
     try:
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return None
+    except UnicodeDecodeError:
+        raise ConfigError("the file is not UTF-8 text") from None
     return parse_config(text)
 
 
@@ -225,9 +227,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         config = load_config()
-        if config is None:
-            print(f"ai-battery-charge: {CONFIG} does not exist; nothing to do")
-            return 0
+    except ConfigError as exc:
+        print(f"ai-battery-charge: {CONFIG}: {exc}", file=sys.stderr)
+        return 2                        # battery-charge.service: do not retry
+    except OSError as exc:
+        print(f"ai-battery-charge: {exc.strerror}: {exc.filename}", file=sys.stderr)
+        return 1
+    if config is None:
+        print(f"ai-battery-charge: {CONFIG} does not exist; nothing to do")
+        return 0
+    try:
         for line in apply(config):
             print(line)
     except ConfigError as exc:

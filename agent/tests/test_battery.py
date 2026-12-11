@@ -107,7 +107,14 @@ def test_main_apply(legion, tmp_path, monkeypatch, capsys):
     assert bat.main(["apply"]) == 0
     assert (legion / "class/power_supply/BAT0/charge_types").read_text() == "Long_Life"
     conf.write_text("mode = turbo\n")
-    assert bat.main(["apply"]) == 1
+    assert bat.main(["apply"]) == 2                 # a mistake in the file: no retry
     assert "mode must be one of" in capsys.readouterr().err
     st = bat.status()
     assert st["config"] is None and "mode must be one of" in st["config_error"]
+    conf.write_bytes(b"mode = long-life \xe4\n")    # Latin-1, not UTF-8
+    assert bat.main(["apply"]) == 2
+    assert "not UTF-8" in bat.status()["config_error"]
+    conf.write_text("mode = fast\n")
+    (legion / "class/power_supply/BAT0/charge_types").unlink()   # not there (yet): retry
+    assert bat.main(["apply"]) == 1
+    assert "does not support" in capsys.readouterr().err

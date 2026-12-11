@@ -2,6 +2,9 @@
 Description=Apply the battery charge limit in /etc/battery-charge.conf
 Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
 ConditionPathExists=/etc/battery-charge.conf
+# Room for the retries below
+StartLimitIntervalSec=60s
+StartLimitBurst=5
 # Not named ai-*: the agent may restart it (50-ai-actions.rules denies ai-*)
 # after changing /etc/battery-charge.conf with the changes server.
 # Started at boot, and by 90-battery-charge.rules when a battery or the
@@ -10,6 +13,12 @@ ConditionPathExists=/etc/battery-charge.conf
 [Service]
 Type=oneshot
 ExecStart=/opt/ai/venv/bin/ai-battery-charge apply
+# The charge controls can appear a moment after the udev event that started
+# us: try again. Exit status 2 is a mistake in the file, which a retry
+# cannot fix.
+Restart=on-failure
+RestartSec=3s
+RestartPreventExitStatus=2
 
 # Writes only to /sys/class/power_supply and the ideapad platform device.
 NoNewPrivileges=yes

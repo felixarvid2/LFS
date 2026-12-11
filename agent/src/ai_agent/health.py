@@ -319,14 +319,47 @@ def crashes(run: Run = run, since: str = CRASH_WINDOW) -> list[dict]:
 OOMD_KILL = "d989611b15e44c9dbf31e3c81256e4ed"
 KERNEL_OOM = "fe6faa94e7774663a0da52717891d8ef"
 UNIT_NAME_RE = re.compile(r"^(?:app-(?:flatpak-)?)?(?P<name>.+?)(?:@[^.]*|-\d+)?\.(?:service|scope)$")
+# What systemd accepts in a unit name (unit_name_is_valid). Anything else in
+# UNIT/USER_UNIT is forged text, which must not reach the report.
+VALID_UNIT_RE = re.compile(r"^[A-Za-z0-9:_.\\@-]{1,255}$")
+# The kernel counts an OOM kill in every ancestor cgroup, so PID 1 also logs
+# it for user@UID.service when one app in the session was killed. The user
+# manager logs the app itself: skip the ancestor.
+ANCESTOR_UNIT_RE = re.compile(r"^(?:user@\d+|user-runtime-dir@\d+)\.service$")
+SYSTEMD_EXES = ("/usr/lib/systemd/systemd", "/lib/systemd/systemd")
 
 
 def program_name(unit: str) -> str:
     """app-org.mozilla.firefox@1a2b.service -> org.mozilla.firefox;
     app-flatpak-com.valvesoftware.Steam-4242.scope -> com.valvesoftware.Steam;
-    ai-llm.service -> ai-llm."""
+    ai-llm.service -> ai-llm. A login session scope keeps its name."""
+    if re.fullmatch(r"session-\w+\.scope", unit):
+        return unit
     m = UNIT_NAME_RE.match(unit)
     return m.group("name") if m else unit
+
+
+def _oom_unit(e: dict) -> str | None:
+    """The unit an OOM message is about, if a service manager wrote it.
+    MESSAGE_ID, UNIT and USER_UNIT can be logged by any process; the fields
+    starting with _ are added by journald and cannot be forged. PID 1 logs
+    UNIT. A user manager logs USER_UNIT from user@UID.service/init.scope,
+    running systemd, as that UID."""
+    if isinstance(e.get("UNIT"), str):
+        unit = e["UNIT"]
+        if e.get("_PID") != "1" or e.get("_UID") != "0":
+            return None
+    elif isinstance(e.get("USER_UNIT"), str):
+        unit, uid = e["USER_UNIT"], e.get("_UID")
+        if not (isinstance(uid, str) and uid.isdigit()
+                and e.get("_EXE") in SYSTEMD_EXES
+                and str(e.get("_SYSTEMD_CGROUP", "")).endswith(f"/user@{uid}.service/init.scope")):
+            return None
+    else:
+        return None
+    if not VALID_UNIT_RE.match(unit) or ANCESTOR_UNIT_RE.match(unit):
+        return None
+    return unit
 
 
 def oom_kills(run: Run = run, since: str = CRASH_WINDOW) -> list[dict]:
@@ -346,8 +379,8 @@ def oom_kills(run: Run = run, since: str = CRASH_WINDOW) -> list[dict]:
             e = json.loads(line)
         except json.JSONDecodeError:
             continue
-        unit = e.get("USER_UNIT") or e.get("UNIT")
-        if not isinstance(unit, str) or not unit:
+        unit = _oom_unit(e)
+        if unit is None:
             continue
         name = program_name(unit)
         k = kills.setdefault(name, {"oomd": 0, "kernel": 0})
@@ -679,6 +712,13 @@ DISK_HEALTH_STALE = 3   # days: an older SMART report is not shown
 DISK_WORN = 90          # NVMe percentage_used: the rated endurance nearly spent
 
 
+# NVMe critical warning bits that mean the disk is failing: spare below the
+# threshold (0), reliability degraded (2), read-only (3), volatile memory
+# backup failed (4), persistent memory region read-only (5). Bit 1 is the
+# temperature.
+NVME_FAILING_BITS = 0x3D
+
+
 def disk_health(path: Path | None = None, now: _dt.datetime | None = None) -> list[dict]:
     """SMART from ai-disk-health.timer (daily, root). A disk that says it is
     failing is a problem: back up now. Worn, or with media errors or bad
@@ -696,12 +736,24 @@ def disk_health(path: Path | None = None, now: _dt.datetime | None = None) -> li
             continue
         dev, model = d["device"], d.get("model") or "the disk"
         why = list(d.get("smartctl_flags") or [])
-        if d.get("critical_warning"):
-            why.append(f"NVMe critical warning 0x{d['critical_warning']:02x}")
+        cw = d.get("critical_warning") or 0
+        if cw:
+            why.append(f"NVMe critical warning 0x{cw:02x}")
         if d.get("failing_attributes"):
             why.append("failing: " + ", ".join(d["failing_attributes"]))
-        failing = d.get("passed") is False or bool(d.get("critical_warning")) or \
-            any("now" in a for a in d.get("failing_attributes") or [])
+        # smartctl reports an NVMe disk as failed for any critical warning,
+        # also when it only was too hot (bit 1) at the moment of the check.
+        temperature_only = bool(cw) and not cw & NVME_FAILING_BITS
+        failing = (d.get("passed") is False and not temperature_only) \
+            or bool(cw & NVME_FAILING_BITS) \
+            or any(a.endswith("(now)") for a in d.get("failing_attributes") or [])
+        if temperature_only and not failing:
+            out.append(finding(
+                f"disk:temperature:{dev}", "warning", f"{dev} was too hot or too cold",
+                f"{model} reported a temperature outside its limits at the last check "
+                f"(NVMe critical warning 0x{cw:02x}). It slows down to protect itself. "
+                "Keep the air vents free and check again when the computer is idle.",
+                f"{dev} reported a temperature warning. Is it overheating?"))
         if failing:
             out.append(finding(
                 f"disk:failing:{dev}", "problem", f"{dev} reports that it is failing",

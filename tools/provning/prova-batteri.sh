@@ -52,7 +52,15 @@ apply long-life
 after="$(mode)"
 [ "$after" = long-life ] && echo "OK: läget är long-life" || echo "INTE OK: läget är $after"
 
-echo "== tillbaka till $before"
-apply "$before"
-back="$(mode)"
-[ "$back" = "$before" ] && echo "OK: läget är $before igen" || echo "INTE OK: läget är $back"
+case "$before" in
+standard|long-life|fast)
+    echo "== tillbaka till $before"
+    apply "$before"
+    back="$(mode)"
+    [ "$back" = "$before" ] && echo "OK: läget är $before igen" || echo "INTE OK: läget är $back"
+    ;;
+*)
+    echo "OBS: läget var $before, som ai-battery-charge inte kan ställa in. Ställ tillbaka det själv,"
+    echo "     till exempel: echo ... | sudo tee /sys/class/power_supply/BAT0/charge_types"
+    ;;
+esac

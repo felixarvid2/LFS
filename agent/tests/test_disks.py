@@ -149,6 +149,27 @@ def test_failing_disk_is_a_problem(tmp_path):
     assert "critical warning 0x04" in f["detail"] and "Back up now" in f["detail"]
 
 
+def test_nvme_temperature_warning_is_not_a_failing_disk(tmp_path):
+    """smartctl sets passed=False for any NVMe critical warning, also for
+    bit 1 (temperature) alone."""
+    d = disks.summarize("/dev/nvme0", NVME) | {"passed": False, "critical_warning": 2}
+    (f,) = health.disk_health(report(tmp_path, d), NOW)
+    assert (f["id"], f["severity"]) == ("disk:temperature:/dev/nvme0", "warning")
+    d["critical_warning"] = 2 | 8                                 # hot and read-only
+    (f,) = health.disk_health(report(tmp_path, d), NOW)
+    assert f["id"] == "disk:failing:/dev/nvme0"
+
+
+def test_attribute_failed_in_the_past_is_not_failing_now(tmp_path):
+    # "Unknown_Attribute" contains "now"
+    sata = disks.summarize("/dev/sda", ATA) | {"bad_sectors": {},
+                                               "failing_attributes": ["Unknown_Attribute (past)"]}
+    assert health.disk_health(report(tmp_path, sata), NOW) == []
+    sata["failing_attributes"] = ["Reallocated_Sector_Ct (now)"]
+    (f,) = health.disk_health(report(tmp_path, sata), NOW)
+    assert f["id"] == "disk:failing:/dev/sda"
+
+
 def test_worn_and_errors_are_warnings(tmp_path):
     worn = disks.summarize("/dev/nvme0", NVME) | {"percentage_used": 93, "media_errors": 2}
     sata = disks.summarize("/dev/sda", ATA)

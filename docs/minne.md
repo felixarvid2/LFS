@@ -41,7 +41,7 @@ systemd-oomd läser PSI (`/proc/pressure/memory`): hur stor del av tiden program
 | `/usr/lib/systemd/user/app.slice.d/10-oomd-app-slice-swap-defaults.conf` | När swap är fylld till 90 % stängs det program som använder mest swap |
 | `/usr/lib/systemd/oomd.conf.d/10-oomd-defaults.conf` | 20 sekunder i stället för 30 |
 
-COSMIC startar varje program från dockan, app-biblioteket och launchern som en egen enhet, `app-<id>@<slump>.service` i `app.slice` (libcosmic, `cosmic-launch`). Därför stänger oomd ett program och inte hela sessionen. Agenten (`ai-goose.service`) har `ManagedOOMPreference=avoid` och stängs sist. Den lokala modellen (`ai-llm.service`) har `OOMScoreAdjust=500`, så att kernelns OOM-killer tar den före dina program om det går så långt.
+COSMIC startar varje program från dockan, app-biblioteket och launchern som en egen enhet, `app-<id>@<slump>.service` i `app.slice` (libcosmic, `cosmic-launch`). Därför stänger oomd ett program och inte hela sessionen. Agenten (`ai-goose.service`) har `ManagedOOMPreference=avoid` och stängs sist. D-Bus, NetworkManager, logind, polkit och greetd har `omit` och stängs aldrig av oomd, eftersom skrivbordet slutar fungera utan dem. Den lokala modellen (`ai-llm.service`) har `OOMScoreAdjust=500`, så att kernelns OOM-killer tar den före dina program om det går så långt.
 
 Hälsokollen läser journalen efter systemds meddelanden om att oomd eller kernelns OOM-killer har dödat processer, och säger till med en varning per program: "org.mozilla.firefox was closed: the memory ran out". Fråga agenten vad som tog minnet.
 

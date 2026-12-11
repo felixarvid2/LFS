@@ -1,7 +1,8 @@
 # Defaults for the laptop as a daily driver (docs/minne.md):
 #   - zram swap: compressed swap in memory, used before the swap partition
 #   - systemd-oomd: kills the one program that makes the system thrash,
-#     before the desktop freezes (systemd builds it; LFS leaves it off)
+#     before the desktop freezes (systemd builds it; LFS leaves it off).
+#     Never D-Bus, NetworkManager, logind, polkit or greetd
 #   - vm.max_map_count for games, and swap settings that suit zram
 #   - a monthly btrfs scrub of / (btrfs-scrub@-.timer): finds damaged data
 #     while the backups still have a good copy (docs/agent.md, Diskhälsa)
@@ -11,7 +12,7 @@
 
 [package]
 name = "desktop-defaults"
-version = "2"
+version = "3"
 description = "Daily-driver defaults: zram swap, systemd-oomd, sysctl, monthly btrfs scrub"
 
 [depends]
@@ -29,6 +30,12 @@ install -Dm644 "$f/10-oomd-per-slice-defaults.conf" \
         "$PKG/usr/lib/systemd/user/slice.d/10-oomd-per-slice-defaults.conf"
 install -Dm644 "$f/10-oomd-app-slice-swap-defaults.conf" \
         "$PKG/usr/lib/systemd/user/app.slice.d/10-oomd-app-slice-swap-defaults.conf"
+# D-Bus, the network, logind, polkit and the login screen: never chosen by
+# systemd-oomd (a drop-in for a service that is not installed does nothing)
+for unit in dbus NetworkManager systemd-logind polkit greetd; do
+    install -Dm644 "$f/10-oomd-omit.conf" \
+            "$PKG/usr/lib/systemd/system/$unit.service.d/10-oomd-omit.conf"
+done
 install -Dm644 "$f/50-desktop-defaults.conf" "$PKG/usr/lib/sysctl.d/50-desktop-defaults.conf"
 install -Dm644 "$f/btrfs-scrub@.service" "$PKG/usr/lib/systemd/system/btrfs-scrub@.service"
 install -Dm644 "$f/btrfs-scrub@.timer"   "$PKG/usr/lib/systemd/system/btrfs-scrub@.timer"
