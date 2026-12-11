@@ -39,8 +39,11 @@ server = MCPServer(
         "profile, PCI and USB devices with the kernel driver in use, whether "
         "each GPU is active or runtime-suspended, memory and disk space. Use "
         "it to diagnose drivers, overheating, battery drain and the hybrid "
-        "AMD/NVIDIA graphics, and printers with their queued jobs (CUPS). It "
-        "cannot change anything."),
+        "AMD/NVIDIA graphics, printers with their queued jobs (CUPS), and the "
+        "disks' SMART health (disk_health) when a disk may be failing. It "
+        "cannot change anything itself: the battery's charge limit is set in "
+        "/etc/battery-charge.conf with the changes server, then restart "
+        "battery-charge.service with the actions server."),
 )
 
 
