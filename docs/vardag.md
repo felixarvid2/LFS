@@ -72,4 +72,4 @@ Allt agenten gör loggas i journalen med den anledning den angav: `journalctl -u
 - Sätt i laddaren, och stäng inte av datorn medan uppdateringen pågår.
 - Efteråt: kontrollera i BIOS-inställningarna (F2) att Secure Boot fortfarande är av och grafikläget Hybrid. Starta LFS, så ska `ai-firmware` visa den nya versionen och fyndet försvinna.
 
-Live-USB-minnet från bygglistans fas 0 behövs alltså inte för BIOS. Det är till för räddning.
+USB-minnet med AI-native LFS ([installation.md](installation.md)) behövs alltså inte för BIOS. Det är till för räddning.

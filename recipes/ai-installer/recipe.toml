@@ -1,0 +1,28 @@
+# The graphical installer on the live USB: asks for the disk, the user and a
+# confirmation, and runs `ai-install run` as root through pkexec. The source
+# is in this repository (agent/ai-installer), like cosmic-applet-ai's, so there
+# is no [[source]]. Keep the version equal to agent/ai-installer/Cargo.toml.
+#
+# Installed in the build so that the live USB has it; `ai-install live` adds
+# the menu entry and the autostart for the live user, and the installation
+# removes them again (docs/installation.md). On an installed system it does
+# nothing unless started by hand.
+
+[package]
+name = "ai-installer"
+version = "0.1.0"
+description = "Graphical installer for AI-native LFS (runs ai-install from the live USB)"
+
+[depends]
+# The same libraries as cosmic-applet-ai: libxkbcommon at build time,
+# Wayland, EGL and Vulkan opened at run time. pkexec comes with polkit.
+build = ["rustc", "libxkbcommon"]
+run = ["cosmic-session"]
+
+[build]
+script = '''
+tar -C "$RECIPE_DIR/../../agent/ai-installer" --exclude=./target -cf - . | tar -xf -
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/ai-installer "$PKG/usr/bin/ai-installer"
+'''

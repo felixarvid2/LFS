@@ -450,9 +450,12 @@ def test_live_usb_and_an_installation_from_it(machine, monkeypatch, tmp_path):
         assert "swap" not in (live / "etc/fstab").read_text()
         assert not (live / "sources").exists(), "the book's source archives came along"
         assert (live / "etc/hostname").read_text() == "ai-live\n"
-        shadow = (live / "etc/shadow").read_text()
-        assert "\nlive::" in shadow, "the live user has a password"
-        assert shadow.startswith("root:!")
+        shadow = {x.split(":")[0]: x.split(":")[1]
+                  for x in (live / "etc/shadow").read_text().splitlines()}
+        salt = shadow["live"].split("$")[2]
+        assert shadow["live"] == _sh("openssl", "passwd", "-6", "-salt", salt, "-stdin",
+                                     input="live\n").strip(), "the live user's password is live"
+        assert shadow["root"].startswith("!")
         assert "NOPASSWD" in (live / installer.LIVE_SUDOERS).read_text()
         assert 'subject.user == "live"' in (live / installer.LIVE_POLKIT).read_text()
         greeter = (live / installer.GREETER).read_text()

@@ -406,14 +406,7 @@ def add_user(root: Path, o: Options) -> None:
     if groups:
         argv += ["-G", ",".join(groups)]
     run(argv + [o.user], f"creating the user {o.user}")
-    # Hashed here and handed over as a hash (-e): chpasswd would otherwise
-    # start PAM inside the new system. Through stdin, never on a command line.
-    hashed = run(["openssl", "passwd", "-6", "-stdin"], "hashing the password",
-                 input=o.password + "\n").strip()
-    if not hashed.startswith("$6$"):
-        raise InstallError("hashing the password gave something unexpected")
-    run(["chpasswd", "-e", "-R", str(root)], "setting the password",
-        input=f"{o.user}:{hashed}\n")
+    _set_password(root, o.user, o.password)
     run(["passwd", "-R", str(root), "-l", "root"], "locking root's password")
     sudoers = root / "etc/sudoers.d"
     if sudoers.is_dir() and not _wheel_rule(root):
@@ -421,6 +414,16 @@ def add_user(root: Path, o: Options) -> None:
         rule.write_text("# Written by ai-install: the user made at installation may use sudo.\n"
                         "%wheel ALL=(ALL:ALL) ALL\n")
         os.chmod(rule, 0o440)
+
+
+def _set_password(root: Path, user: str, password: str) -> None:
+    """Hashed here and handed over as a hash (-e): chpasswd would otherwise
+    start PAM inside the new system. Through stdin, never on a command line."""
+    hashed = run(["openssl", "passwd", "-6", "-stdin"], "hashing the password",
+                 input=password + "\n").strip()
+    if not hashed.startswith("$6$"):
+        raise InstallError("hashing the password gave something unexpected")
+    run(["chpasswd", "-e", "-R", str(root)], "setting the password", input=f"{user}:{hashed}\n")
 
 
 def _wheel_rule(root: Path) -> bool:
@@ -494,7 +497,10 @@ def make_live(root: Path) -> list[str]:
         argv = ["useradd", "-R", str(root), "-m", "-U", "-s", "/bin/bash", "-c", "Live"]
         run(argv + (["-G", ",".join(groups)] if groups else []) + [LIVE_USER],
             "creating the live user")
-    run(["passwd", "-R", str(root), "-d", LIVE_USER], "clearing the live user's password")
+    # The password is "live", said on the screen and in the docs: BLFS's PAM
+    # (pam_unix without nullok) refuses empty passwords on the console and in
+    # the greeter after logging out. Whoever holds the stick owns it anyway.
+    _set_password(root, LIVE_USER, LIVE_USER)
     run(["passwd", "-R", str(root), "-l", "root"], "locking root's password")
     # On the stick, whoever holds it is the owner: sudo and polkit say yes.
     write(LIVE_SUDOERS, f"# The live USB (ai-install live). Removed at installation.\n"

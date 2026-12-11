@@ -575,7 +575,7 @@ Subvolymer inuti `@`, som `/var/log`, `/var/cache` och `/var/lib/flatpak`, följ
 
 Under återställningen monteras btrfs-volymens toppnivå i en katalog som bara root kommer åt. Går något fel tas den halvfärdiga nya roten bort och ingenting ändras.
 
-**För hand, när datorn inte startar.** Starta live-USB-minnet från bygglistans fas 0 (det har btrfs-progs, annars `sudo apt install btrfs-progs`) och gör samma sak. Här kan subvolymerna flyttas i stället för att kopieras, eftersom systemet inte körs:
+**För hand, när datorn inte startar.** Starta från USB-minnet ([installation.md](installation.md#räddning)), som är samma system med btrfs-progs, och gör samma sak. Här kan subvolymerna flyttas i stället för att kopieras, eftersom systemet inte körs:
 
 ```bash
 sudo mount -o subvolid=5 /dev/<rot> /mnt && cd /mnt

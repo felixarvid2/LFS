@@ -17,9 +17,9 @@ lpkg adopt <namn> <version>        # t.ex. lpkg adopt make-ca 1.16.1
 
 ## Fas 0 – Förberedelser
 
-**Ingen dualboot.** Disken (512 GB) räcker inte till två system. LFS byggs därför från Pop!_OS på samma disk, i en egen partition. När LFS fungerar tas Pop!_OS bort, och LFS får hela disken ([fas 8](#fas-8--ta-bort-pop_os)). Räddning görs sedan från ett live-USB-minne. BIOS-uppdateringar bevakar agenten ([vardag.md](vardag.md#firmware)).
+**Ingen dualboot.** Disken (512 GB) räcker inte till två system. LFS byggs därför från Pop!_OS, i en **avbildsfil** och inte på en partition. När systemet är byggt blir avbilden ett live-USB-minne. Från det provas systemet på riktig hårdvara, och sedan installeras det över hela disken med ett grafiskt program ([fas 8](#fas-8--installera)). Pop!_OS är kvar och orört tills dess. Hela flödet beskrivs i [installation.md](installation.md). BIOS-uppdateringar bevakar agenten ([vardag.md](vardag.md#firmware)).
 
-1. **Live-USB-minne.** Gör ett med Pop!_OS eller Ubuntu (minst 8 GB). Det behövs i steg 4 för att krympa Pop!_OS och sedan för räddning ([agent.md](agent.md#snapshots)). Spara det.
+1. **USB-minne** på minst 64 GB, gärna USB 3. Det blir live-minnet och sedan räddningsminnet.
 2. **Information om hårdvaran** (redan gjort, se [`recipes/linux/lsmod.txt`](../recipes/linux/lsmod.txt)). Görs om från Pop!_OS om hårdvaran byts:
    ```bash
    lspci -nnk > lspci.txt; lsusb > lsusb.txt; lsmod > lsmod.txt
@@ -28,44 +28,31 @@ lpkg adopt <namn> <version>        # t.ex. lpkg adopt make-ca 1.16.1
 3. **UEFI-inställningar:**
    - Stäng av **Secure Boot**.
    - Ställ grafikläget på **Hybrid/Optimus**, inte "dGPU only". Om laptopen har MUX-switch ska den stå på hybrid.
-4. **Gör plats på disken.** Pop!_OS ext4-rot fyller nästan hela disken och måste krympas. ext4 kan bara krympas när den inte är monterad, alltså från live-USB-minnet.
-   1. I Pop!_OS: `df -h /` visar hur mycket som används. Pop!_OS behöver bara klara bygget: dina filer, värdsystemets verktyg och 20–30 GB marginal. Flytta stora filer till en extern disk, och ta bort det du inte behöver: `~/.cache/ai-prov` (provbyggen och modellen), `~/.cache/lpkg` och kernelbyggen.
-   2. Ta en säkerhetskopia av det du inte vill förlora. Att krympa en partition brukar gå bra, men ett strömavbrott mitt i kan förstöra filsystemet.
-   3. Starta från live-USB-minnet med laddaren i, och öppna **GParted** (`sudo apt install gparted` i live-sessionen om det saknas). Krymp Pop!_OS rot-partition (ext4, den stora) från **höger** så att minst 170 GB blir lediga efter den. GParted krymper filsystemet och partitionen i samma steg.
-   4. Starta Pop!_OS igen och kontrollera att allt fungerar.
+4. **Plats på Pop!_OS:** `df -h ~` ska visa minst 200 GB ledigt. Avbildsfilen är gles och växer med bygget. Ta bort det du inte behöver, som `~/.cache/ai-prov` (provbyggen och modellen), `~/.cache/lpkg` och kernelbyggen.
 5. **Värdsystemet** ([LFS 2.2](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter02/hostreqs.html)):
    - GCC får vara högst 16.2.0 och Binutils högst 2.47.
    - Kör `version-check.sh` från boken.
-6. **Partitionera** ([LFS 2.4–2.7](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter02/creatingpartition.html)) i det lediga utrymmet efter Pop!_OS rot, med `sudo fdisk /dev/nvme0n1` eller GParted:
-
-   | Partition | Storlek | Filsystem | Efter fas 8 |
-   |---|---|---|---|
-   | EFI System Partition (befintlig, 1 GB) | | FAT32 | delas: Pop!_OS filer tas bort |
-   | Pop!_OS partitioner (rot, och återställning och swap om de finns) | krympt | ext4 m.fl. | tas bort |
-   | **LFS-rot** (ny) | ≥ 150 GB | btrfs | växer och tar Pop!_OS plats |
-   | **LFS-swap** (ny) | 16 GB | swap | blir kvar |
-
-   Lägg LFS-roten först i det lediga utrymmet och swap efter den. `lsblk -o NAME,SIZE,FSTYPE,PARTLABEL,MOUNTPOINTS` visar sedan vilka partitioner som är vilka; skriv upp numren. 16 GB swap rymmer hela minnet vid viloläge till disk ([vila.md](vila.md)). Roten och swap krypteras inte, se [kernel.md](kernel.md) för skälen.
+   - Installera verktygen för avbilden och minnet: `sudo apt install btrfs-progs dosfstools`.
+6. **Avbildsfilen**, i stället för bokens partitionering ([LFS 2.4–2.7](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter02/creatingpartition.html)):
 
    ```bash
-   mkswap -L lfs-swap /dev/<swap>
-   mkfs.btrfs -L lfs /dev/<rot>
-   mount /dev/<rot> /mnt && cd /mnt
-   btrfs subvolume create @ && btrfs subvolume create @home && btrfs subvolume create @snapshots
-   cd / && umount /mnt
-   mount -o subvol=@,noatime,compress=zstd /dev/<rot> $LFS
-   mkdir -p $LFS/var
-   btrfs subvolume create $LFS/var/log
-   btrfs subvolume create $LFS/var/cache
+   sudo tools/lfs-avbild.sh skapa ~/lfs.img        # btrfs, 200G gles fil, @ monterad på /mnt/lfs
+   export LFS=/mnt/lfs                              # boken, 2.6
    ```
+
+   Skriptet gör samma subvolymer som installationen: `@`, `@home` och `@snapshots`, och i `@` gör det `var/log` och `var/cache`. Efter en omstart av Pop!_OS: `sudo tools/lfs-avbild.sh montera ~/lfs.img`, och sedan bokens chroot-steg igen.
 
    `/var/log` och `/var/cache` blir egna subvolymer inuti `@`, som `/var/lib/flatpak` senare blir (Flatpak-receptet skapar den). Snapshots av `/` tar inte med dem, och de behöver inga rader i fstab:
    - Journalen låser inte utrymme i varje snapshot. Vid `ai-snapshot rollback` följer loggarna med som de är, så loggarna från tiden före återställningen finns kvar, och det är ofta dem du vill läsa.
    - lpkg:s cache (`/var/cache/lpkg`, källkod och byggda paket, många GB) hålls inte kvar av gamla snapshots, så `lpkg clean` frigör utrymmet direkt.
 
+   Partitionerna på laptopens disk görs av installationen: EFI (1 GiB), swap lika stor som minnet (16 GB, för viloläge till disk, [vila.md](vila.md)) och btrfs med resten. Roten och swap krypteras inte, se [kernel.md](kernel.md) för skälen.
+
 ## Fas 1 – LFS 13.1-systemd, kapitel 3–9
 
-Följ boken [kapitel 3–9](https://www.linuxfromscratch.org/lfs/view/stable-systemd/) som den är skriven. Med 16 trådar fungerar `MAKEFLAGS=-j16` bra.
+Följ boken [kapitel 3–9](https://www.linuxfromscratch.org/lfs/view/stable-systemd/) som den är skriven, med `$LFS` på avbilden. Med 16 trådar fungerar `MAKEFLAGS=-j16` bra.
+
+**Fas 1–7 görs i chroot på Pop!_OS.** systemd körs inte där, så `systemctl enable` fungerar men inte `--now` eller `start`. Recepten och `install-agent.sh` tar hänsyn till det. Det som bara kan provas när systemet kör (grafik, viloläge, agenten mot hårdvaran) provar du från USB-minnet: gör om det med `sudo tools/lfs-avbild.sh usb ~/lfs.img /dev/sdX` och starta det med F12. Avbilden ändras inte av det.
 
 I slutet av kapitel 8, inne i chroot:
 ```bash
@@ -92,20 +79,17 @@ Tangentbordet i COSMIC är svenskt från början, även på inloggningsskärmen 
 
 | LFS | Gör så här i stället / dessutom |
 |---|---|
-| 10.2 fstab | `UUID=<rot>  /  btrfs  subvol=@,noatime,compress=zstd  0 0`, `UUID=<rot> /home btrfs subvol=@home,noatime,compress=zstd 0 0`, `UUID=<rot> /.snapshots btrfs subvol=@snapshots,noatime,compress=zstd 0 0` (skapa katalogen med `mkdir /.snapshots`) `UUID=<esp> /boot/efi vfat umask=0077 0 2` och `UUID=<swap> none swap defaults 0 0`. Swap behöver raden: systemd hittar swap-partitionen av sig själv bara när systemd-boot startat systemet, inte GRUB. Utan `pri=` får den negativ prioritet, så zram används först ([minne.md](minne.md)). `noatime` gör att läsningar inte skriver: med snapshots skulle varje läst fil annars kopieras om i metadata. TRIM sköts av btrfs själv (`discard=async` är standard på SSD), så `fstrim.timer` behövs inte |
+| 10.2 fstab | **Hoppa över.** `ai-install` skriver den för disken det installerar på: `/`, `/home` och `/.snapshots` som subvolymerna `@`, `@home` och `@snapshots` med `noatime,compress=zstd`, EFI-partitionen med `umask=0077`, och swap. Swap behöver raden: systemd hittar swap-partitionen av sig själv bara när systemd-boot startat systemet, inte GRUB. Utan `pri=` får den negativ prioritet, så zram används först ([minne.md](minne.md)). `noatime` gör att läsningar inte skriver: med snapshots skulle varje läst fil annars kopieras om i metadata. TRIM sköts av btrfs själv (`discard=async` är standard på SSD), så `fstrim.timer` behövs inte |
 | 10.3 Linux | **`lpkg install linux-firmware` och `lpkg install linux`** (7.3 med [`recipes/linux/ai-native.config`](../recipes/linux/ai-native.config)), se [kernel.md](kernel.md) |
-| 10.4 GRUB | Följ UEFI-delen i [10.4](https://www.linuxfromscratch.org/lfs/view/stable-systemd/chapter10/grub.html) (`grub-install --target=x86_64-efi --removable`, som lägger GRUB i `EFI/BOOT/BOOTX64.EFI` på den gemensamma EFI-partitionen). Kernelsökvägen blir `/@/boot/vmlinuz-ai`, som alltid pekar på den installerade kerneln, och raden `root=PARTUUID=<rot-PARTUUID> rootwait rootflags=subvol=@ ro`. Kerneln förstår inte `root=UUID=` utan initramfs. Se [kernel.md](kernel.md#grub-med-btrfs), med en post som startar Pop!_OS medan det finns kvar |
+| 10.4 GRUB | Bygg GRUB som i boken (8.x), men **kör inte `grub-install`** och skriv ingen `grub.cfg`. `ai-install` gör det med systemets egen `grub-install --removable`, som lägger GRUB i `EFI/BOOT/BOOTX64.EFI`. Kernelsökvägen blir `/@/boot/vmlinuz-ai`, som alltid pekar på den installerade kerneln, och raden `root=PARTUUID=<rot-PARTUUID> rootwait rootflags=subvol=@ ro`. Kerneln förstår inte `root=UUID=` utan initramfs. Se [kernel.md](kernel.md#grub-med-btrfs) |
 
-**Starta LFS i stället för Pop!_OS.** Pop!_OS startposten i UEFI pekar på dess egen systemd-boot och står först. Lägg till en post för LFS från Pop!_OS och ställ den först. Pop!_OS nås sedan från GRUB-menyn:
+**Första starten, från USB-minnet.** Gör minnet och starta det (F12 vid start, välj USB-minnet):
 
 ```bash
-sudo efibootmgr -c -d /dev/nvme0n1 -p 1 -L "AI-native LFS" -l '\EFI\BOOT\BOOTX64.EFI'
-sudo efibootmgr            # -c lade posten först i BootOrder; Pop!_OS står efter den
+sudo tools/lfs-avbild.sh usb ~/lfs.img /dev/sdX      # lsblk visar namnet; allt på minnet raderas
 ```
 
-`-p 1` är EFI-partitionens nummer (`lsblk`). `grub-install --removable` skriver över Pop!_OS reservkopia av systemd-boot i `EFI/BOOT`, men Pop!_OS egen post pekar på `EFI/systemd` och påverkas inte. Startar inte GRUB längre efter en uppdatering i Pop!_OS: kör `grub-install` igen från LFS (chroot). F12 vid start visar också menyn.
-
-Starta om. Nu bootar systemet med AMD-grafiken. NVIDIA-kortet används inte än.
+Logga in som `live` med lösenordet `live`. Skrivbordet kommer i fas 6, så än så länge är det konsolen. Kontrollera wifi, ljud och kernelns loggar ([att-prova.md](att-prova.md#b1-start-och-filsystem)). Nu bootar systemet med AMD-grafiken. NVIDIA-kortet används inte än. Tillbaka till Pop!_OS: ta ut minnet och starta om.
 
 ## Fas 3 – BLFS-bas
 
@@ -151,7 +135,7 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
    - Lägg till `-D glvnd=enabled`. Då installerar Mesa `libEGL_mesa` och `libGLX_mesa` bakom libglvnd, i stället för egna libGL och libEGL. BLFS-redaktörerna supportar inte det här, men GLFS beskriver det i avsnittet "About OpenGL" på [libglvnd-sidan](https://www.linuxfromscratch.org/glfs/view/dev/core/libglvnd.html).
 6. **[Xwayland](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/xwayland.html)**, för X11-program som Steam. Bygg först [libepoxy](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/libepoxy.html), [libxcvt](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/libxcvt.html), font-util från [Xorg Fonts](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/x7font.html), [xbitmaps](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/xbitmaps.html), [xcb-util](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/xcb-util.html) och [Xorg Applications](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/x7app.html). Xwayland behöver `xkbcomp` från Xorg Applications när den körs, annars får X11-program inget tangentbord. Lägg till `-D secure-rpc=false` i `meson setup`: annars kräver den libtirpc, eftersom glibc inte längre har `rpc/rpc.h`.
 7. **`lpkg install nvidia-open nvidia-utils switcheroo-control`**
-8. Starta om och **verifiera** enligt [nvidia-hybrid.md](nvidia-hybrid.md#verifiera).
+8. Gör om USB-minnet, starta det och **verifiera** enligt [nvidia-hybrid.md](nvidia-hybrid.md#verifiera).
 
 ## Fas 5 – AI-agenten
 
@@ -159,9 +143,8 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
 2. **goose:**
    - Kör `lpkg install goose`.
 3. **Installera agenten:**
-   - Kör `system/install-agent.sh`.
-   - Kör `ai-set-key`.
-   - Kör `systemctl enable --now ai-goose`.
+   - Kör `system/install-agent.sh` (i chroot: enheterna slås på, och hemligheten görs vid första starten).
+   - API-nyckeln (`ai-set-key`) och `systemctl enable --now ai-goose` gör du på det installerade systemet ([fas 8](#fas-8--installera)). Nyckeln binds till maskinens TPM och följer inte med en kopia. Vill du prova agenten på USB-minnet: kör dem där.
 
    Detaljer finns i [agent.md](agent.md).
 4. **Valfritt, den lokala modellen** som reserv när nätet ligger nere. Kräver Vulkan och SPIRV-Headers från fas 4 och CMake från fas 3:
@@ -248,82 +231,26 @@ Klart:
 - Säkerhetsuppdateringar av LFS-paket: recept enligt LFS utvecklingsbok för de paket som säkerhetsmeddelandena träffade i ett nybyggt 13.1 (`openssl`, `expat`, `pcre2`, `util-linux`, `vim`, `zlib`, `d-bus`, `libffi`, `patch`, `pkgconf`, och `shadow` enligt BLFS). `lpkg install` ersätter den handbyggda versionen, och lpkg byter ut filer atomärt så att program som använder biblioteken inte kraschar. Se [lpkg.md](lpkg.md#säkerhetsuppdateringar-av-lfs-paket).
 - Den lokala modellen: llama.cpp med Vulkan på RTX 5060 (`recipes/shaderc`, `recipes/llama-cpp`), Qwen3.5-9B låst med sha256, `ai-llm.service` i en egen sandlåda och `sudo ai-local on|off` för att byta. Se [agent.md](agent.md#lokal-modell).
 
-## Fas 8 – Ta bort Pop!_OS
+## Fas 8 – Installera
 
-När LFS har fungerat som vardagssystem ett tag tas Pop!_OS bort, och LFS-roten växer över hela dess plats. Allt görs från LFS medan det kör. btrfs flyttar roten till en ny partition där Pop!_OS låg, och en flytt som avbryts förstör ingenting. Provat på en loop-disk med samma partitionsordning: datan var intakt, och filsystemets UUID var detsamma efteråt.
+Installationen raderar hela disken, Pop!_OS med. Detaljerna står i [installation.md](installation.md).
 
 **Före:**
-- Kopiera det du vill ha kvar från Pop!_OS: `sudo mount -o ro /dev/<pop-rot> /mnt`, `cp -a /mnt/home/<du>/<mapp> ~/` och sedan `sudo umount /mnt`.
-- Ta en säkerhetskopia till backupdisken (`sudo ai-backup run`), och ha live-USB-minnet till hands.
-- Sätt i laddaren. Flytten tar 10–30 minuter beroende på hur mycket LFS innehåller.
+- Kopiera det du vill ha kvar från Pop!_OS till en extern disk.
+- `lpkg install ai-installer` i chroot, om det inte redan är gjort. Det är det grafiska installationsprogrammet, och det byggs mot COSMIC från fas 6.
+- Gör ett nytt USB-minne ur avbilden: `sudo tools/lfs-avbild.sh usb ~/lfs.img /dev/sdX`.
+- Sätt i laddaren.
 
-**1. Ta reda på numren.** Skriv upp dem; resten av stegen bygger på dem:
+**Installera:**
+1. Starta från minnet (F12). Du loggas in som `live` i COSMIC, och installationsprogrammet startar.
+2. Prova först, så mycket du vill: allt fungerar, och det du gör sparas på minnet. Wifi som du ansluter till följer med till installationen.
+3. *Installera*: välj disken (`WD PC SN7100S`, 512 GB), skriv ditt namn, användarnamn och lösenord och datorns namn, kryssa i att disken raderas och tryck på *Radera och installera*. Det tar 10–20 minuter.
+4. Ta ut minnet och starta om.
 
+**Efter:**
 ```bash
-lsblk -o NAME,SIZE,FSTYPE,PARTLABEL,MOUNTPOINTS /dev/nvme0n1
+sudo ai-set-key
+sudo systemctl enable --now ai-goose
 ```
 
-- `<esp>`: EFI-partitionen (vfat, monterad på `/boot/efi`). Rör den inte.
-- `<lfs>`: LFS-roten (btrfs, monterad på `/`).
-- `<swap>`: LFS-swap. Rör den inte.
-- Pop!_OS partitioner: rot (ext4), och återställning och swap om de finns. Ingen av dem får vara monterad.
-
-**2. Ta bort Pop!_OS partitioner**, en i taget (exempel med nummer 2 och 3):
-
-```bash
-sudo sfdisk --delete /dev/nvme0n1 2 3      # "Re-reading … failed: busy" är väntat
-sudo partx -d --nr 2:3 /dev/nvme0n1        # talar om det för kerneln
-```
-
-**3. Skapa en ny partition i det lediga utrymmet** efter EFI-partitionen. Svara `n`, tryck Enter tre gånger (fdisk föreslår första lediga utrymmet och hela dess storlek) och avsluta med `w`:
-
-```bash
-sudo fdisk /dev/nvme0n1
-lsblk /dev/nvme0n1          # den nya partitionen ska synas; annars: sudo partx -a --nr <ny> /dev/nvme0n1
-```
-
-**4. Flytta roten dit.** Kontrollera med `lsblk` att `<ny>` är den nya partitionen och inte är monterad: `wipefs` tar bort Pop!_OS gamla ext4-märkning, som annars får btrfs att vägra.
-
-```bash
-sudo wipefs -a /dev/nvme0n1p<ny>
-sudo btrfs device add /dev/nvme0n1p<ny> /
-sudo btrfs device remove /dev/nvme0n1p<lfs> /    # flyttar all data, tar en stund
-sudo btrfs filesystem show /                     # en enda enhet: den nya
-```
-
-Starta **inte** om förrän `device remove` är klar och steg 6 är gjort. Under flytten består filsystemet av två partitioner, och kerneln kan inte sätta ihop dem utan initramfs. Blir det strömavbrott: starta live-USB-minnet, kör `sudo btrfs device scan`, montera den nya partitionen och kör `device remove` igen till slut.
-
-**5. Låt den nya partitionen växa** över den gamla LFS-rotens plats, fram till swap:
-
-```bash
-sudo sfdisk --delete /dev/nvme0n1 <lfs> && sudo partx -d --nr <lfs> /dev/nvme0n1
-echo ', +' | sudo sfdisk -N <ny> --no-reread /dev/nvme0n1   # samma start, största möjliga storlek
-sudo partx -u --nr <ny> /dev/nvme0n1
-sudo btrfs filesystem show /                      # devid för den nya, oftast 2
-sudo btrfs filesystem resize <devid>:max /
-```
-
-Låg Pop!_OS swap sist på disken blir de gigabyten efter LFS-swap oanvända. Det gör inget.
-
-**6. Starten.** Filsystemets UUID är detsamma, så fstab och GRUB:s `search --fs-uuid` fungerar som förut. Men kernelraden pekar på partitionens id, och den nya partitionen har ett nytt:
-
-```bash
-blkid -s PARTUUID -o value /dev/nvme0n1p<ny>
-sudo nano /boot/grub/grub.cfg     # byt root=PARTUUID=… mot det nya; ta bort posten "Pop!_OS"
-```
-
-**7. Ta bort Pop!_OS från EFI-partitionen och startmenyn:**
-
-```bash
-sudo efibootmgr                                   # posten "Pop!_OS" har ett nummer, till exempel Boot0001
-sudo efibootmgr -b 0001 -B
-sudo rm -r /boot/efi/EFI/systemd /boot/efi/EFI/Pop_OS-* /boot/efi/loader
-```
-
-`/boot/efi/EFI/BOOT` är LFS GRUB: låt den vara.
-
-**8. Starta om** och kontrollera:
-- `findmnt /` visar den nya partitionen, och `btrfs filesystem usage /` visar hela storleken
-- `swapon --show` visar LFS-swap
-- `ai-snapshot check` och `ai-health` säger inget om snapshots eller disken
-- vid viloläge till disk: `cat /sys/power/resume` är inte `0:0` ([vila.md](vila.md); swap flyttades inte, så `resume=` gäller fortfarande)
+Förbered sedan backupdisken ([agent.md](agent.md#säkerhetskopior)) och gå igenom [att-prova.md](att-prova.md#b9-installationen). Spara USB-minnet: det är räddningsminnet. Avbildsfilen kan du ta bort när systemet fungerar, eller behålla som mall för ett nytt minne.

@@ -4,7 +4,7 @@ Allt som är byggt eller skrivet men **inte provat på riktig hårdvara** samlas
 
 Bocka av en punkt när den har gått igenom. Utdata läggs i `tools/provning/resultat-*.txt`. Läs filen innan du pushar den: den kan innehålla nätverksnamn, IP-adresser och enhetslistor. Fungerar något inte, skriv vad som hände under punkten eller i [`provbygge.md`](provbygge.md).
 
-Den första delen går att göra nu under Pop!_OS. Den andra delen kräver att LFS-systemet finns.
+Den första delen går att göra nu under Pop!_OS. Den andra delen kräver att LFS-systemet finns: på USB-minnet eller installerat ([installation.md](installation.md)).
 
 ## Förberedelse
 
@@ -435,7 +435,7 @@ AI_FIRMWARE=/tmp/fw.json /tmp/aivenv/bin/ai-firmware fetch
 ### B1. Start och filsystem
 
 - [ ] GRUB startar från btrfs-subvolymen `@`, via symlänken `/@/boot/vmlinuz-ai`
-- [ ] `cat /proc/cmdline` visar `root=PARTUUID=…` och `rootwait`, och posten "AI-native LFS" står först i `efibootmgr`. GRUB-posten "Pop!_OS" startar Pop!_OS så länge det finns kvar
+- [ ] `cat /proc/cmdline` visar `root=PARTUUID=…` och `rootwait`, och efter installationen står posten "AI-native LFS" först i `efibootmgr`
 - [ ] `swapon --show` visar LFS-swap med negativ prioritet, efter zram
 - [ ] Efter en kerneluppgradering med `lpkg upgrade` startar den nya kerneln utan att `grub.cfg` ändrats (`uname -r`)
 - [ ] `findmnt /`, `/home` och `/.snapshots` visar `@`, `@home` och `@snapshots`
@@ -631,12 +631,29 @@ Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
 - [ ] Med `steam-devices`: en handkontroll (USB och Bluetooth) fungerar i Steam och syns under Inställningar → Handkontroll
 - [ ] Dokumentskanner (`org.gnome.SimpleScan`) hittar skrivarens skanner på nätet och skannar en sida (kräver Avahi och mDNS-regeln i brandväggen)
 
-### B8. Pop!_OS borttaget (bygglistan, fas 8)
+### B8. USB-minnet ([installation.md](installation.md))
 
-- [ ] Före: säkerhetskopian är tagen, och filerna från Pop!_OS finns i LFS-hemkatalogen
-- [ ] `btrfs device remove` gick till slut, och `btrfs filesystem show /` visar en enda enhet med hela storleken
-- [ ] Datorn startar efter att `root=PARTUUID=` bytts i `grub.cfg`, och `findmnt /` visar den nya partitionen
-- [ ] `efibootmgr` visar inte Pop!_OS, och `/boot/efi` innehåller bara `EFI/BOOT` (och det fwupd lagt dit)
-- [ ] `ai-snapshot check`, `ai-health` och `sudo ai-backup run` fungerar som förut, och backupen efteråt är inkrementell (filsystemets UUID är detsamma)
-- [ ] Viloläge till disk fungerar fortfarande, om du använder det
+- [ ] `sudo tools/lfs-avbild.sh skapa ~/lfs.img` på Pop!_OS: `btrfs subvolume list /mnt/lfs` visar `@`, `@home`, `@snapshots`, `var/log` och `var/cache`, och `ls -ls ~/lfs.img` visar att filen är gles
+- [ ] Efter en omstart av Pop!_OS monterar `montera` avbilden igen, och `avmontera` lämnar inget kvar i `findmnt | grep lfs`
+- [ ] `sudo tools/lfs-avbild.sh usb ~/lfs.img /dev/sdX` frågar efter `JA` och vägrar Pop!_OS egen disk (`something on it is mounted`)
+- [ ] F12 visar USB-minnet, och GRUB-posten "AI-native LFS (live)" startar utan initramfs: inget `VFS: Unable to mount root fs`
+- [ ] `findmnt /` visar minnets `ai-live`-partition med `subvol=/@`, och `cat /etc/machine-id` är inte `uninitialized` efter starten
+- [ ] Inloggad som `live` utan att skriva något, i COSMIC efter fas 6 (`[initial_session]`), och `sudo -n true` fungerar. Efter utloggning går det att logga in igen med lösenordet `live`
+- [ ] `systemctl status ai-firstboot` visar att den körde, och `/etc/ai/client/goose-secret` finns (efter fas 5)
+- [ ] Installationsprogrammet startar av sig självt och finns i programmenyn. Sidan med diskar visar laptopens disk, och USB-minnet som "Går inte: the running system is on it"
+- [ ] En fil i hemkatalogen finns kvar efter en omstart från minnet
 
+### B9. Installationen
+
+- [ ] Före: filerna från Pop!_OS är kopierade till en extern disk
+- [ ] Användarsidan säger till om felaktiga namn och olika lösenord, och *Nästa* går inte att trycka på förrän allt stämmer
+- [ ] *Radera och installera* går inte att trycka på innan kryssrutan är ikryssad
+- [ ] Förloppet går igenom alla tio steg, och sidan *Klart* kommer. Tid: ____ minuter
+- [ ] Efter omstart utan minnet: `efibootmgr` visar "AI-native LFS" först, GRUB startar, och inloggningsskärmen visar din användare
+- [ ] `lsblk -o NAME,SIZE,FSTYPE,PARTLABEL` visar `EFI`, `lfs-swap` (16 GB) och `lfs`, och Pop!_OS partitioner är borta
+- [ ] `id` visar grupperna wheel, ai-users, audio, video, input och render, och `sudo` fungerar med ditt lösenord. `sudo passwd -S root` visar `L` (låst)
+- [ ] `getent passwd live` och `ls /etc/sudoers.d /etc/polkit-1/rules.d /etc/xdg/autostart` visar inget av live-minnet, och `/etc/greetd/cosmic-greeter.toml` har ingen `[initial_session]`
+- [ ] `/etc/machine-id` skiljer sig från minnets, och `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` skiljer sig från minnets (om OpenSSH är byggt)
+- [ ] `sudo ai-set-key` och `sudo systemctl enable --now ai-goose`, och appleten svarar
+- [ ] Wifi som du anslöt till på minnet fungerar direkt
+- [ ] B1–B7 igen på den installerade disken, särskilt viloläge till disk (`resume=` på kernelraden)

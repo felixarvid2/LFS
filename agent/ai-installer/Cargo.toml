@@ -1,0 +1,28 @@
+[package]
+name = "ai-installer"
+version = "0.1.0"
+edition = "2024"
+description = "Graphical installer for AI-native LFS: runs ai-install from the live USB"
+publish = false
+
+[dependencies]
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "macros", "process", "rt", "time"] }
+
+# The same libcosmic as cosmic-applet-ai and recipes/cosmic-applets (epoch 1.12.0).
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic"
+rev = "be7937d5c2495d002311709d0e68c3f8f845265a"
+default-features = false
+features = ["dbus-config", "tokio", "wayland", "winit"]
+
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = "thin"
+
+[features]
+# Only for screenshots in a test compositor (AI_INSTALLER_DEMO=page). Never in the package.
+demo = []

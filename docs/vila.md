@@ -9,7 +9,7 @@ Det är valfritt och kräver ett par steg för hand. Gör det när systemet i ö
 Allt detta finns redan:
 
 - **Kernel:** `CONFIG_HIBERNATION=y`, och NVMe är inbyggd (`CONFIG_BLK_DEV_NVME=y`). Kerneln hittar då swap-partitionen själv vid start, utan initramfs.
-- **Swap-partitionen** på 16 GB från bygglistan (fas 0). zram används aldrig för viloläge: systemd väljer en riktig swap-enhet.
+- **Swap-partitionen** (`lfs-swap`, lika stor som minnet), som installationen gör ([installation.md](installation.md)). zram används aldrig för viloläge: systemd väljer en riktig swap-enhet.
 - **Secure Boot avstängt** (bygglistan fas 0). Med Secure Boot låser kerneln viloläget (lockdown).
 - **NVIDIA:** `nvidia-utils` sätter `NVreg_PreserveVideoMemoryAllocations=1` och `NVreg_TemporaryFilePath=/var/tmp`, och `nvidia-hibernate.service` sparar grafikminnet före viloläget. `/var/tmp` behöver lika mycket ledigt utrymme som grafikminnet som används, högst 8 GB.
 
@@ -22,7 +22,7 @@ swapon --show                              # vilken partition som är swap, till
 blkid -s PARTUUID -o value /dev/nvme0n1p3
 ```
 
-Lägg till `resume=PARTUUID=<id>` på `linux`-raden i `/boot/grub/grub.cfg` (LFS 10.4 skrevs för hand):
+`ai-install` skriver redan `resume=PARTUUID=<id>` på `linux`-raden i `/boot/grub/grub.cfg`. Kontrollera att id:t stämmer, eller lägg till det om `grub.cfg` är skriven för hand:
 
 ```
 linux /@/boot/vmlinuz-ai root=PARTUUID=<rot-PARTUUID> rootwait rootflags=subvol=@ ro resume=PARTUUID=<id>
