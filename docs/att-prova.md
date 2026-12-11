@@ -145,9 +145,12 @@ Skriptet ändrar inget i den riktiga `/etc`. Hjälparen körs som root mot en ko
 - [x] Ctrl+C avbryter ett pågående svar
 - [x] Svara `a` på en fråga: nästa gång körs verktyget utan fråga, också efter `sudo systemctl restart ai-goose`
 - [x] `sudo ai-approvals` visar verktyget som ALWAYS ALLOWED, och `sudo ai-approvals ask <verktyg>` får goose att fråga igen
-- [ ] Utan gruppen `ai-users` får du ett tydligt fel och inte en stacktrace
-- [ ] Med `mode = "smart_approve"` i `/etc/ai/agent.toml`: `create_snapshot` frågar först, `list_snapshots` gör det inte
-- [ ] Avinstallera, eller låt den ligga kvar om allt fungerar
+- [x] Utan gruppen `ai-users` får du ett tydligt fel och inte en stacktrace
+  - 2026-12-11: som `nobody`: `ai: cannot read /etc/ai/client/goose-secret: you are not in the group 'ai-users'.` med raden om `usermod`, exitkod 1, ingen stacktrace.
+- [x] Med `mode = "smart_approve"` i `/etc/ai/agent.toml`: `create_snapshot` frågar först, `list_snapshots` gör det inte
+  - 2026-12-11: `list_snapshots` kördes utan fråga, `create_snapshot` frågade och stoppades med `n`. Läget är återställt till `approve`.
+- [x] Avinstallera, eller låt den ligga kvar om allt fungerar
+  - 2026-12-11: ligger kvar på Pop!_OS, mot DeepSeek.
 
 ### A6. Startprogrammet i Pop!_OS COSMIC
 
