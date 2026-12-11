@@ -41,6 +41,7 @@ Hälsokollen samlar det som behöver dig: trasiga tjänster, en nästan full dis
 | Vid behov | Byt tangentbordslayout. Svenska gäller från början, också på inloggningsskärmen | COSMIC:s inställningar, Inmatningsenheter, Tangentbord ([minne.md](minne.md#tangentbordet)) |
 | Vid behov | Fler språk i stavningskontrollen. Svenska och engelska finns från början | Lägg `.dic` och `.aff` från [LibreOffices ordlistor](https://github.com/LibreOffice/dictionaries) i `/usr/share/hunspell` |
 | Vid behov | Spara batteriet när datorn mest sitter i laddaren | Be agenten slå på sparläget, eller `echo 'mode = long-life' \| sudo tee /etc/battery-charge.conf` |
+| Vid behov | Skanna ett papper. De flesta nätverksskrivare med skanner hittas av sig själva | Dokumentskanner (`flatpak install flathub org.gnome.SimpleScan`), se [bygglistan](bygglista.md) fas 6 steg 11 |
 
 ## När något går fel
 
