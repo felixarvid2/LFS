@@ -25,7 +25,7 @@ blkid -s PARTUUID -o value /dev/nvme0n1p3
 Lägg till `resume=PARTUUID=<id>` på `linux`-raden i `/boot/grub/grub.cfg` (LFS 10.4 skrevs för hand):
 
 ```
-linux /@/boot/vmlinuz-7.3.8-ai root=UUID=<rot> rootflags=subvol=@ ro resume=PARTUUID=<id>
+linux /@/boot/vmlinuz-ai root=UUID=<rot> rootflags=subvol=@ ro resume=PARTUUID=<id>
 ```
 
 Starta om och kontrollera:

@@ -74,14 +74,15 @@ Lenovos WMI-moduler (`lenovo-wmi-gamezone`, `lenovo-wmi-other`, `lenovo-wmi-hotk
 Roten ligger i subvolymen `@`. GRUB ser btrfs-volymens toppnivå, så sökvägarna får prefixet `/@`:
 
 ```
-menuentry "AI-native LFS (7.3.8-ai)" {
+menuentry "AI-native LFS" {
     insmod part_gpt
     insmod btrfs
     search --no-floppy --fs-uuid --set=root <rot-UUID>
-    linux  /@/boot/vmlinuz-7.3.8-ai root=UUID=<rot-UUID> rootflags=subvol=@ ro
+    linux  /@/boot/vmlinuz-ai root=UUID=<rot-UUID> rootflags=subvol=@ ro
 }
 ```
 
+- `/boot/vmlinuz-ai` är en symlänk som kernelreceptet lägger till och som alltid pekar på den installerade kerneln. Därför behöver `grub.cfg` inte ändras när `lpkg upgrade` byter kernel. Den gamla kernelfilen tas bort vid uppgraderingen, så en rad med versionsnumret skulle sluta fungera.
 - Ingen initramfs behövs: btrfs och NVMe är inbyggda i kerneln.
 - Kryptering med LUKS kräver däremot en initramfs.
 - `nvidia_drm.modeset=1` behövs inte på kernelraden, eftersom det sätts i `/usr/lib/modprobe.d/nvidia.conf`.

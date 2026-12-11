@@ -340,7 +340,8 @@ Skriptet visar PSI, swap och zram, och vilka `app-*.service` COSMIC har startat.
 
 ### B1. Start och filsystem
 
-- [ ] GRUB startar från btrfs-subvolymen `@`
+- [ ] GRUB startar från btrfs-subvolymen `@`, via symlänken `/@/boot/vmlinuz-ai`
+- [ ] Efter en kerneluppgradering med `lpkg upgrade` startar den nya kerneln utan att `grub.cfg` ändrats (`uname -r`)
 - [ ] `findmnt /`, `/home` och `/.snapshots` visar `@`, `@home` och `@snapshots`
 - [ ] `sudo ai-snapshot check` säger att layouten är rätt
 - [ ] Wifi, ljud, Bluetooth och USB-C som i A1

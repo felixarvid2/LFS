@@ -84,6 +84,9 @@ make INSTALL_MOD_PATH="$PKG/usr" INSTALL_MOD_STRIP=1 DEPMOD=/bin/true modules_in
 install -Dm644 arch/x86/boot/bzImage "$PKG/boot/vmlinuz-$KVER"
 install -Dm644 System.map            "$PKG/boot/System.map-$KVER"
 install -Dm644 .config               "$PKG/boot/config-$KVER"
+# A fixed name for grub.cfg: an upgrade removes the old vmlinuz-$KVER, and a
+# grub.cfg that named it would no longer boot. GRUB follows symlinks on btrfs.
+ln -s "vmlinuz-$KVER" "$PKG/boot/vmlinuz-ai"
 
 # Keep a build tree for out-of-tree modules (nvidia-open). `make clean`
 # keeps .config, Module.symvers and what external modules need.
@@ -99,6 +102,10 @@ post_install = '''
 for dir in "$LPKG_ROOT"/usr/lib/modules/"$VERSION"*; do
     depmod -b "$LPKG_ROOT" "$(basename "$dir")"
 done
-echo "linux $VERSION installed in /boot. Update /boot/grub/grub.cfg (LFS 10.4)"
-echo "and rebuild kernel modules: lpkg needs-rebuild"
+echo "linux $VERSION installed in /boot; /boot/vmlinuz-ai points to it."
+if ! grep -qs 'vmlinuz-ai' "$LPKG_ROOT/boot/grub/grub.cfg"; then
+    echo "grub.cfg does not use /@/boot/vmlinuz-ai: the next boot may start an old" >&2
+    echo "or missing kernel. See docs/kernel.md (GRUB med btrfs)." >&2
+fi
+echo "Rebuild kernel modules (nvidia-open): lpkg needs-rebuild"
 '''
