@@ -134,7 +134,8 @@ fi
 if step "USB-nätverk med kabel" "Koppla in en USB-nätverksadapter eller docka med nätverkskabel efter Enter."; then
     before=$(ls /sys/class/net); kmsg_mark
     read -rp "Enter när den är inkopplad: " _; sleep 6
-    for n in $(ls /sys/class/net); do
+    for d in /sys/class/net/*; do
+        n=${d##*/}
         echo "$before" | grep -qx "$n" || log "nytt gränssnitt $n: drivrutin $(basename "$(readlink "/sys/class/net/$n/device/driver")"), carrier $(cat "/sys/class/net/$n/carrier" 2>/dev/null)"
     done
     log "$(kmsg_new 8 | sed -E 's/([0-9a-f]{2}:){5}[0-9a-f]{2}/[MAC]/g')"
