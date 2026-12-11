@@ -637,8 +637,13 @@ mount /dev/<rot> /mnt/top                              # btrfs-volymens toppniv�
 btrfs send /mnt/backup/legion/root/<id>/snapshot | btrfs receive /mnt/top
 btrfs subvolume snapshot /mnt/top/snapshot /mnt/top/@  # skrivbar kopia blir /
 btrfs subvolume delete /mnt/top/snapshot
+for sv in var/log var/cache var/lib/flatpak; do        # nästlade subvolymer, se bygglistan fas 0
+    rmdir /mnt/top/@/$sv && btrfs subvolume create /mnt/top/@/$sv
+done
 # samma för home → @home
 ```
+
+Kopian av `/` har bara tomma kataloger där de nästlade subvolymerna satt, så de skapas på nytt. Loggarna och cachen är borta, och Flatpak-programmen installeras om från Flathub: namnen står i `~/.var/app`, som kom med i kopian av `/home`.
 
 Lägg sedan in GRUB och `/boot/efi` igen (bygglistan fas 2).
 
