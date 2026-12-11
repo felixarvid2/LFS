@@ -53,6 +53,7 @@ Program i sandlådan når inte systemets NVIDIA-bibliotek. De får i stället dr
 
 - **Versionen måste stämma exakt** med kernelmodulen som är laddad. `flatpak update` och `flatpak install` hämtar rätt version själva.
 - **Efter en uppgradering av drivrutinen** (`lpkg upgrade nvidia-open nvidia-utils`) saknas den nya versionen tills du kör `flatpak update`. Fram till dess kan Flatpak-programmen inte använda NVIDIA-kortet. Hälsokollen varnar ("Flatpak programs cannot use the NVIDIA card").
+- **Handkontroller i Steam** (Steam Input: DualSense, Switch Pro, 8BitDo, Steam Controller …) kräver Valves udev-regler på själva systemet: `lpkg install steam-devices`. De ger dig som är inloggad tillgång till kontrollernas hidraw-enheter och till `/dev/uinput`. Det senare betyder att Steam, och andra Flatpak-program med `--device=all`, kan skicka tangenttryckningar till hela skrivbordet. Installera det därför bara om du spelar med handkontroll i Steam. Agentens användare har ingen session och får ingenting av det.
 - **32-bitarsprogram** som Steam behöver också `GL32.nvidia-…`. Den kommer med automatiskt när Steam installeras.
 - **Köra på NVIDIA-kortet:** "Kör på diskret grafikkort" i COSMIC, eller `prime-run flatpak run …`. Miljövariablerna följer med in i sandlådan. I Steam kan du också sätta startalternativet `prime-run %command%` per spel.
 

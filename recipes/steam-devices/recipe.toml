@@ -1,0 +1,39 @@
+# Valve's udev rules for game controllers and VR headsets: they give the
+# logged-in user (uaccess) the controllers' hidraw devices and /dev/uinput.
+# Steam from Flathub needs them on the host for Steam Input (DualSense,
+# Switch Pro, Steam Controller, 8BitDo ...). See docs/flatpak.md.
+#
+# Trade-off: uinput lets any of your programs that can open it (Steam, and
+# other Flatpaks with --device=all) send key presses to the whole desktop.
+# Install this only if you use controllers with Steam. The agent's user has
+# no session, so uaccess gives it nothing.
+#
+# Valve does not tag releases any more: version is the date of the commit.
+
+[package]
+name = "steam-devices"
+version = "2026.06.25"
+description = "udev rules for Steam Input controllers and VR headsets"
+
+[[source]]
+git = "https://github.com/ValveSoftware/steam-devices"
+commit = "22ec85e5ff5ea2e15c56d71a41bcbef46356cd60"
+
+[upstream]
+# no release tags to compare with: check the repository by hand now and then
+none = true
+
+[build]
+script = '''
+install -Dm644 60-steam-input.rules "$PKG/usr/lib/udev/rules.d/60-steam-input.rules"
+install -Dm644 60-steam-vr.rules    "$PKG/usr/lib/udev/rules.d/60-steam-vr.rules"
+install -Dm644 LICENSE "$PKG/usr/share/licenses/steam-devices/LICENSE"
+'''
+
+[hooks]
+post_install = '''
+if [ "$LPKG_ROOT" = / ] && [ -d /run/udev ]; then
+    udevadm control --reload
+    udevadm trigger --subsystem-match=hidraw --subsystem-match=misc --subsystem-match=usb
+fi
+'''

@@ -81,6 +81,7 @@ tag = '^b(\d+)$'                                    # llama.cpp: taggarna b13151
 ignore = '^1\.\d*[13579]\.'                        # d-bus: udda mindre versioner är utvecklingsversioner
 index = "https://download.nvidia.com/XFree86/Linux-x86_64/"
 file = '(\d+\.\d+(?:\.\d+)?)'                     # namnen i index, med versionen som grupp
+none = true                                        # steam-devices: inga versioner uppströms, räknas som lokalt
 ```
 
 Så här såg det ut i containern 2026-12-10:

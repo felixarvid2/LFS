@@ -504,3 +504,4 @@ Efter steg 11 i fas 6, se [flatpak.md](flatpak.md).
 - [ ] `systemctl start ai-flatpak-updates` går igenom (som `ai`, i sandlådan), och `cat /var/cache/ai-flatpak/updates.json` visar `"updates"`. Väntar en uppdatering syns den i `ai-health` som info
 - [ ] hälsokollens varning efter en uppgradering av drivrutinen: byt till en annan `nvidia-*`-version, starta om och kör `ai-health check` före och efter `flatpak update`
 - [ ] en ny snapshot av `/` (`sudo ai-snapshot create test`): `/.snapshots/<id>/snapshot/var/lib/flatpak` är en tom katalog, så programmen följer inte med
+- [ ] Med `steam-devices`: en handkontroll (USB och Bluetooth) fungerar i Steam och syns under Inställningar → Handkontroll

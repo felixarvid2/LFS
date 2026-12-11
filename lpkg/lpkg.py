@@ -931,9 +931,12 @@ def _upstream_spec(recipe: Recipe) -> dict:
     """Where to look: the recipe's [upstream] table, or derived from its
     first source. Keys: git (a repository whose tags are versions), index (a
     web page listing files or directories), crate, tag (regex with one group),
-    ignore (regex for versions to skip)."""
+    ignore (regex for versions to skip), none (true: upstream has no
+    releases to compare with, treat it like a local recipe)."""
     data = tomllib.loads((recipe.path / "recipe.toml").read_text())
     spec = dict(data.get("upstream", {}))
+    if spec.get("none") is True:
+        return {}
     raw = (data.get("source") or [{}])[0]
     url = raw.get("git") or raw.get("url", "")
     stem = url.rsplit("/", 1)[-1].split("{version}")[0] if "{version}" in url else ""

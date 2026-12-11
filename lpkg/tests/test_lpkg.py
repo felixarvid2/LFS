@@ -611,3 +611,10 @@ def test_clean_refuses_when_a_recipe_is_broken(env, capsys):
     assert lpkg.main(args + ["clean"]) == 1
     assert "cannot tell which sources are in use" in capsys.readouterr().err
     assert (tmp / "cache/sources/keep.tar.gz").exists()
+
+
+def test_upstream_none_is_treated_as_local(tmp_path):
+    d = write_recipe(tmp_path, "rules", "2026.06.25", None, "true",
+                     extra='[upstream]\nnone = true\n')
+    recipe = lpkg.load_recipe(str(d), tmp_path / "recipes")
+    assert lpkg.check_upstream(recipe)["status"] == "local"
