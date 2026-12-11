@@ -109,6 +109,22 @@ def test_match_by_alias_and_spelling():
         ("sa-13.1-102", "linux"), ("sa-13.1-161", "nodejs")}
 
 
+@pytest.mark.parametrize("advisory,installed", [
+    ("xorg-libraries", "xorg-libs"),       # the name docs/bygglista.md asks for
+    ("freetype2", "freetype"),
+    ("freetype", "freetype2"),
+    ("libsoup", "libsoup3"),
+    ("tiff", "libtiff"),
+    ("udisks2", "udisks"),
+    ("rust", "rustc"),
+    ("lcms2", "little-cms"),
+    ("openjpeg", "openjpeg2"),
+    ("wpa_supplicant", "wpa-supplicant"),  # punctuation needs no alias
+])
+def test_candidates_by_alias(advisory, installed):
+    assert adv.candidates(advisory, {adv.norm(installed): pkg(installed, "1")})
+
+
 def test_installed_after_the_advisory_needs_no_reading():
     glibc_later = pkg("glibc", "2.44", installed="2026-12-01T00:00:00+00:00")
     assert adv.match(adv.parse(SAMPLE), [glibc_later]) == []

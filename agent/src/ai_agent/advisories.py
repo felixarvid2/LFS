@@ -62,17 +62,33 @@ USER_AGENT = "ai-native-lfs advisories check"
 SEVERITIES = ("Critical", "High", "Medium", "Low")
 
 # Advisory package names that differ from lpkg's names more than in case and
-# punctuation (those are compared without, so "dbus" finds "d-bus").
+# punctuation (those are compared without, so "dbus" finds "d-bus"). The
+# editors use both spellings of several packages over the years, so those go
+# both ways, and the names docs/bygglista.md uses (e.g. xorg-libs) are here.
 ALIASES: dict[str, tuple[str, ...]] = {
     "linux-kernel": ("linux",),
     "glib2": ("glib",),
     "node": ("nodejs",),
     "node-js": ("nodejs",),
+    "fuse": ("fuse3",),
     "fuse3": ("fuse", "libfuse"),
     "httpd": ("apache-httpd", "httpd"),
     "ntfs": ("ntfs-3g",),
     "qt6": ("qt", "qt6"),
     "imagemagick": ("imagemagick",),
+    "xorg-libraries": ("xorg-libs",),
+    "freetype": ("freetype2",),
+    "freetype2": ("freetype",),
+    "libsoup": ("libsoup3",),
+    "libsoup3": ("libsoup",),
+    "tiff": ("libtiff",),
+    "libtiff": ("tiff",),
+    "udisks": ("udisks2",),
+    "udisks2": ("udisks",),
+    "rust": ("rustc",),
+    "rustc": ("rust",),
+    "lcms2": ("lcms", "little-cms"),
+    "openjpeg": ("openjpeg2",),
 }
 
 # Names an advisory's text gives the package's version under.

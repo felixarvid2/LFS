@@ -83,7 +83,7 @@ Starta om. Nu bootar systemet med AMD-grafiken. NVIDIA-kortet används inte än.
 
 ## Fas 3 – BLFS-bas
 
-Registrera varje paket med `lpkg adopt` efter installationen.
+Registrera varje paket med `lpkg adopt` efter installationen. Använd namnet i BLFS-sidans rubrik, utan version och i små bokstäver (`lpkg adopt libsoup 3.6.6`, `lpkg adopt freetype 2.14.3`). Säkerhetskollen jämför de namnen med LFS- och BLFS-redaktörernas meddelanden, och känner också igen vanliga varianter som `libsoup3`, `freetype2` och `udisks2`.
 
 1. **Certifikat:** [libtasn1](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libtasn1.html), [p11-kit](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/p11-kit.html), [make-ca](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/make-ca.html)
 2. **Byggverktyg och gemensamma bibliotek.** Många paket längre fram stannar utan dem, så bygg dem först, i den här ordningen:
