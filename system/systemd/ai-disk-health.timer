@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily check of the disks' SMART health
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+
+[Timer]
+OnBootSec=15min
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

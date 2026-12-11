@@ -18,6 +18,7 @@ from pathlib import Path
 from mcp.server.mcpserver import MCPServer
 
 from . import battery as _battery
+from . import disks as _disks
 from . import printers as _printers
 from .mcp_common import READ_ONLY, audit, setup_logging
 
@@ -224,6 +225,22 @@ def battery() -> dict:
         if st["config_error"]:
             result["charge_setting_error"] = st["config_error"]
     return result
+
+
+@server.tool(annotations=READ_ONLY)
+def disk_health() -> dict:
+    """SMART health of the internal disks, from the daily check
+    (ai-disk-health.timer, which runs smartctl as root): passed, NVMe wear
+    (percentage_used of the rated endurance), spare blocks, media errors,
+    TB written, temperature, power-on hours; for SATA disks the bad sector
+    counts. "checked" says when. No serial numbers."""
+    audit(log, "disk_health")
+    report = _disks.load()
+    if report is None:
+        return {"disks": [], "errors": [],
+                "note": "No SMART report yet: ai-disk-health.timer runs daily "
+                        "(the user can run: sudo systemctl start ai-disk-health)"}
+    return report
 
 
 @server.tool(annotations=READ_ONLY)

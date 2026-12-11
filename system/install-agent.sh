@@ -123,6 +123,13 @@ done
 install -Dm644 "$sys/udev/90-ai-backup.rules" /usr/lib/udev/rules.d/90-ai-backup.rules
 udevadm control --reload 2>/dev/null || true
 
+echo "==> disk health: ai-disk-health, SMART daily as root (ai-disk-health.timer, needs smartmontools)"
+ln -sf "$venv/bin/ai-disk-health" /usr/bin/ai-disk-health
+install -Dm644 "$sys/systemd/ai-disk-health.service" /usr/lib/systemd/system/ai-disk-health.service
+install -Dm644 "$sys/systemd/ai-disk-health.timer" /usr/lib/systemd/system/ai-disk-health.timer
+command -v smartctl >/dev/null || [ -x /usr/sbin/smartctl ] \
+    || echo "    smartctl is not installed yet: smartmontools (bygglistan fas 6, Diskar)"
+
 echo "==> battery charge limit: ai-battery-charge, /etc/battery-charge.conf (battery-charge.service)"
 ln -sf "$venv/bin/ai-battery-charge" /usr/bin/ai-battery-charge
 install -Dm644 "$sys/systemd/battery-charge.service" /usr/lib/systemd/system/battery-charge.service
@@ -140,7 +147,7 @@ install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.
 systemctl daemon-reload
 systemctl enable --now ai-snapshot.socket ai-changes.socket ai-health.timer \
     ai-advisories.timer ai-home-snapshot.timer ai-backup.timer ai-upstream.timer \
-    ai-flatpak-updates.timer
+    ai-flatpak-updates.timer ai-disk-health.timer
 # Does nothing until /etc/battery-charge.conf exists.
 systemctl enable battery-charge.service
 

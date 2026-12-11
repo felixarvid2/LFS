@@ -1,0 +1,48 @@
+[Unit]
+Description=Read the SMART health of the internal disks
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+ConditionPathExists=|/usr/sbin/smartctl
+ConditionPathExists=|/usr/bin/smartctl
+OnSuccess=ai-health.service
+
+[Service]
+Type=oneshot
+# Root, because SMART is an NVMe admin command or ATA pass-through (SG_IO);
+# but only that: the disks' device nodes, read-only, and the report in
+# /var/cache/ai-disk-health (readable by the health check and the agent).
+ExecStart=/opt/ai/venv/bin/ai-disk-health --save
+Environment=AI_DISK_HEALTH=/var/cache/ai-disk-health/report.json
+CacheDirectory=ai-disk-health
+CacheDirectoryMode=0755
+StandardOutput=null
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=5min
+
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO
+AmbientCapabilities=
+DevicePolicy=closed
+DeviceAllow=char-nvme r
+DeviceAllow=block-sd r
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@resources @mount @swap @reboot @module @clock @obsolete @debug
+SystemCallErrorNumber=EPERM
+UMask=0022

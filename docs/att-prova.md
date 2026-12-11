@@ -303,6 +303,21 @@ Skriptet läser laddläget, slår på sparläget (`long-life`) med en tillfälli
 - [ ] Skriptet säger OK på båda raderna
 - [ ] Med sparläget på och laddaren i stannar laddningen vid ungefär 80 % (kolla `capacity` efter en stund)
 
+### A18. Diskhälsa (SMART)
+
+Kräver smartmontools: `sudo apt install smartmontools`.
+
+```bash
+tools/provning/prova-disk.sh
+```
+
+Skriptet läser diskarna två gånger med sudo: som vanlig root, och i sandlådan från `system/systemd/ai-disk-health.service` via `systemd-run`. Det skriver ingenting till diskarna. Resultatet hamnar i `tools/provning/resultat-disk.txt` och innehåller diskens modell men inget serienummer. Sandlådans del är inte provad i containern, som saknar systemd och riktiga diskar.
+
+- [ ] Skriptet säger OK på båda raderna (som root och i sandlådan)
+- [ ] Raden för `/dev/nvme0` visar modellen, `used … %`, `written … TB`, temperatur och timmar, och värdena stämmer med `sudo smartctl -a /dev/nvme0`
+- [ ] Hälsokollen ger inga fynd för en frisk disk
+- [ ] Säger sandlådan nej: vilket fel står det? (`DeviceAllow` eller en capability som saknas)
+
 ### B1. Start och filsystem
 
 - [ ] GRUB startar från btrfs-subvolymen `@`

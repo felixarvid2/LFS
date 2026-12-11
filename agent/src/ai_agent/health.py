@@ -40,7 +40,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import advisories, backup, firewall as _firewall, flatpaks as _flatpaks
-from . import printers as _printers
+from . import disks as _disks, printers as _printers
 from . import restarts as _restarts, snapshot
 from .config import DEFAULT_CONFIG_PATH, ConfigError, load_config
 from .launcher_plugin import terminal_command
@@ -573,13 +573,68 @@ def flatpak_updates(path: Path | None = None, now: _dt.datetime | None = None) -
         "Which Flatpak updates are waiting, and is any of them important?")]
 
 
+DISK_HEALTH_STALE = 3   # days: an older SMART report is not shown
+DISK_WORN = 90          # NVMe percentage_used: the rated endurance nearly spent
+
+
+def disk_health(path: Path | None = None, now: _dt.datetime | None = None) -> list[dict]:
+    """SMART from ai-disk-health.timer (daily, root). A disk that says it is
+    failing is a problem: back up now. Worn, or with media errors or bad
+    sectors, is a warning."""
+    data = _disks.load(path)
+    if not data:
+        return []
+    age = backup.age_days(data.get("checked"), now)
+    if age is None or age > DISK_HEALTH_STALE:
+        return []
+    out = []
+    backup_now = "Back up now (sudo ai-backup run, or copy what matters), then replace the disk."
+    for d in data.get("disks", []):
+        if not isinstance(d, dict) or not isinstance(d.get("device"), str):
+            continue
+        dev, model = d["device"], d.get("model") or "the disk"
+        why = list(d.get("smartctl_flags") or [])
+        if d.get("critical_warning"):
+            why.append(f"NVMe critical warning 0x{d['critical_warning']:02x}")
+        if d.get("failing_attributes"):
+            why.append("failing: " + ", ".join(d["failing_attributes"]))
+        failing = d.get("passed") is False or bool(d.get("critical_warning")) or \
+            any("now" in a for a in d.get("failing_attributes") or [])
+        if failing:
+            out.append(finding(
+                f"disk:failing:{dev}", "problem", f"{dev} reports that it is failing",
+                f"{model}: " + "; ".join(why or ["SMART status FAILED"]) + ". " + backup_now,
+                f"SMART says {dev} is failing. What should I do?"))
+            continue
+        used = d.get("percentage_used")
+        if used is not None and used >= DISK_WORN:
+            out.append(finding(
+                f"disk:worn:{dev}:{used // 10}", "warning", f"{dev} is nearly worn out",
+                f"{model} has used {used} % of its rated endurance"
+                + (f" ({d['written_tb']} TB written)" if d.get("written_tb") is not None else "")
+                + ". Plan to replace it, and keep the backups current.",
+                f"How long will {dev} last, and what should I replace it with?"))
+        errors = d.get("media_errors") or 0
+        bad = {k: v for k, v in (d.get("bad_sectors") or {}).items() if v}
+        if errors or bad:
+            what = ", ".join(([f"{errors} media errors"] if errors else [])
+                             + [f"{v} {k} sectors" for k, v in bad.items()])
+            out.append(finding(
+                f"disk:errors:{dev}:{errors + sum(bad.values())}", "warning",
+                f"{dev} has had read errors",
+                f"{model}: {what}. The disk still works, but keep the backups current "
+                "and watch whether the number grows.",
+                f"{dev} reports {what}. Is it dying?"))
+    return out
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
     "battery": battery, "new_configs": new_configs, "local_model": local_model,
     "security": security, "restarts": restarts, "backups": backups,
     "firewall": firewall, "upstream": upstream, "printers": printers,
-    "flatpak": flatpak, "flatpak_updates": flatpak_updates,
+    "flatpak": flatpak, "flatpak_updates": flatpak_updates, "disk_health": disk_health,
 }
 
 

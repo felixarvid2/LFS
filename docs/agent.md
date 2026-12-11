@@ -21,6 +21,7 @@
 | Hälsokollen | `ai-health` (`health.py`), `ai-health.timer`, `ai-health-notify` | Letar efter problem varje timme utan att fråga modellen och säger till med en notis |
 | Säkerhetsmeddelanden | `ai-advisories` (`advisories.py`), `ai-advisories.timer` | Hämtar LFS/BLFS:s säkerhetsmeddelanden varje dag och jämför dem med de installerade paketen |
 | Säkerhetskopior | `ai-backup` (`backup.py`), `ai-home-snapshot.timer`, `ai-backup.service` | Snapshots av `/home` varje timme, och kopior av `/` och `/home` till en extern disk |
+| Diskhälsa | `ai-disk-health` (`disks.py`), `ai-disk-health.timer` | Läser diskarnas SMART-värden en gång om dagen som root, så att hälsokollen varnar innan SSD:n går sönder |
 | Batteriet | `ai-battery-charge` (`battery.py`), `/etc/battery-charge.conf`, `battery-charge.service` | Laddgränsen: Lenovos sparläge (laddar till ungefär 80 %) eller en gräns i procent |
 | Omstarter | `ai-restarts` (`restarts.py`), `ai-restarts.service` | Hittar tjänster och sessioner som fortfarande kör filer som en uppdatering har ersatt |
 | Lokal modell | `ai-local` (`local.py`), `ai-llm.service`, `llama-server` (`recipes/llama-cpp`) | Reserven när nätet ligger nere: en modell på RTX 5060 som agenten byter till med `sudo ai-local on` |
@@ -143,6 +144,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Snapshots | `require_snapshot = true` men snapshots fungerar inte. Då ändrar varken agenten eller lpkg något | varning |
 | Krascher | Program som har dumpat core det senaste dygnet, ett fynd per program (`coredumpctl`) | varning |
 | Batteri | Det rymmer under 70 % av ursprunglig kapacitet | info |
+| Diskhälsa | En disk som enligt SMART håller på att gå sönder är ett problem: säkerhetskopiera nu. En NVMe som har förbrukat 90 % av sin livslängd, eller en disk med läsfel eller dåliga sektorer, är en varning. Visas inte om kollen är äldre än tre dagar, se [Diskhälsa](#diskhälsa) | problem eller varning |
 | Nya konfigurationer | `install-agent.sh` lämnade `agent.toml.new` eller goose `config.yaml.new` | info |
 | Säkerhet | Installerade paket som LFS och BLFS säkerhetsmeddelanden gäller, ett fynd per paket (se [Säkerhetsmeddelanden](#säkerhetsmeddelanden)) | problem, varning eller info |
 | Uppströms | Recept vars projekt har släppt en nyare version (`ai-upstream.timer`, en gång i veckan) | info |
@@ -364,6 +366,7 @@ Integritet:
 | `radios` | Wifi och Bluetooth i rfkill: avstängda i mjukvara eller hårdvara |
 | `power` | Lenovos plattformsprofil (low-power, balanced, performance) och CPU:ns governor och energiläge |
 | `memory_and_disk` | Minne, swap och ledigt utrymme på `/` och `/boot/efi` |
+| `disk_health` | Diskarnas SMART-värden från den dagliga kollen: godkänd eller inte, hur mycket av NVMe-diskens livslängd som är förbrukad, reservblock, läsfel, skrivna TB, temperatur och drifttimmar. Serienummer sparas aldrig |
 | `printers` | Skrivarna i CUPS: standardskrivaren, om varje skrivare är ledig, skriver ut eller är stoppad och varför (`media-empty`, `offline-report` …), om den tar emot jobb, och väntande jobb. Dokumentens namn visas aldrig |
 
 Allt läses direkt ur `/sys` och `/proc`. Program som `lsusb`, `sensors` och `nvidia-smi` öppnar enhetsfiler i `/dev`, och de döljs av sandlådan (`PrivateDevices=yes`). Serienummer och MAC-adresser läses aldrig. NVIDIA-kortets temperatur syns inte här, eftersom den bara går att läsa via NVIDIA:s egna verktyg.
@@ -608,6 +611,22 @@ sudo ai-backup run              # kopiera nu, om disken sitter i
 sudo ai-backup snapshot-home    # en snapshot av /home nu
 systemctl list-timers 'ai-*'
 ```
+
+## Diskhälsa
+
+SSD:er brukar säga till innan de går sönder: NVMe-diskar räknar hur mycket av den utlovade livslängden som är förbrukad (`percentage_used`), hur många reservblock som finns kvar och hur många läsfel som har inträffat, och de sätter en kritisk varning när något är allvarligt. SATA-diskar räknar omallokerade och väntande sektorer.
+
+`ai-disk-health.timer` kör `ai-disk-health` en gång om dagen och en kvart efter start. Det kör `smartctl -j -i -H -A` (smartmontools, bygglistan fas 6) på varje NVMe-disk och på SATA-diskar som varken är löstagbara eller sitter på USB. Sammanfattningen hamnar i `/var/cache/ai-disk-health/report.json`, som hälsokollen och `disk_health` i `hardware`-servern läser. Sedan körs hälsokollen.
+
+Att läsa SMART kräver root (ett administrationskommando till NVMe-disken, eller ATA-kommandon genom SG_IO), och det har agenten inte. Tjänsten kör därför som root men får bara det den behöver: diskarnas enhetsfiler för läsning (`DeviceAllow=char-nvme r`, `block-sd r`), `CAP_SYS_ADMIN` och `CAP_SYS_RAWIO`, inget nätverk och en skrivskyddad rot utom sin cachekatalog. Serienummer och WWN sparas aldrig, bara modellen och hälsovärdena.
+
+```bash
+sudo ai-disk-health                     # läs diskarna nu och skriv en rad per disk
+sudo systemctl start ai-disk-health     # läs, spara rapporten och kör hälsokollen
+cat /var/cache/ai-disk-health/report.json
+```
+
+Backupdisken på USB läses inte: en USB-brygga behöver egna flaggor till `smartctl` (`-d sat`), och disken sitter bara i då och då. Fråga agenten om den, så föreslår den kommandot.
 
 ## Batteriet
 
