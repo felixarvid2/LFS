@@ -367,7 +367,7 @@ Integritet:
 | `battery` | Laddning, status, hälsa (full kapacitet mot ursprunglig), cykler och effekt. Dessutom laddläget (`charge_mode`: `standard`, `long-life` eller `fast`), laddgränsen i procent där datorn har en, och inställningen i `/etc/battery-charge.conf`, se [Batteriet](#batteriet) |
 | `radios` | Wifi och Bluetooth i rfkill: avstängda i mjukvara eller hårdvara |
 | `power` | Lenovos plattformsprofil (low-power, balanced, performance) och CPU:ns governor och energiläge |
-| `memory_and_disk` | Minne, swap och ledigt utrymme på `/` och `/boot/efi` |
+| `memory_and_disk` | Minne, swap och ledigt utrymme på `/` och `/boot/efi`. Dessutom minnestrycket (PSI, det systemd-oomd agerar på), varje swap-enhet med prioritet och zram:s komprimering |
 | `disk_health` | Diskarnas SMART-värden från den dagliga kollen: godkänd eller inte, hur mycket av NVMe-diskens livslängd som är förbrukad, reservblock, läsfel, skrivna TB, temperatur och drifttimmar. Serienummer sparas aldrig |
 | `printers` | Skrivarna i CUPS: standardskrivaren, om varje skrivare är ledig, skriver ut eller är stoppad och varför (`media-empty`, `offline-report` …), om den tar emot jobb, och väntande jobb. Dokumentens namn visas aldrig |
 

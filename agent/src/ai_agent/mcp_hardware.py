@@ -277,7 +277,12 @@ def power() -> dict:
 @server.tool(annotations=READ_ONLY)
 def memory_and_disk() -> dict:
     """Memory and swap use, and free space on / and /boot/efi. (/home is on
-    the same btrfs file system as / and is hidden from the agent.)"""
+    the same btrfs file system as / and is hidden from the agent.) Also
+    memory pressure (PSI: the share of time programs waited for memory over
+    the last 10 and 60 seconds; "full" means everything waited, and a
+    sustained full above a few percent is what makes the desktop stutter;
+    systemd-oomd acts on it), each swap device with its priority (zram, the
+    compressed swap in memory, is used first), and zram's compression."""
     audit(log, "memory_and_disk")
     mem = {}
     for line in (_read(PROC / "meminfo") or "").splitlines():
@@ -293,7 +298,63 @@ def memory_and_disk() -> dict:
         gib = st.f_frsize / 1024 ** 3
         disks.append({"mount": mount, "size_gib": round(st.f_blocks * gib, 1),
                       "free_gib": round(st.f_bavail * gib, 1)})
-    return {"memory_gib": mem, "disks": disks}
+    return {"memory_gib": mem, "disks": disks, "pressure": _pressure(),
+            "swaps": _swaps(), "zram": _zram()}
+
+
+def _pressure() -> dict | None:
+    """/proc/pressure/memory: "some avg10=1.23 avg60=... total=..." and the
+    same for "full"."""
+    text = _read(PROC / "pressure/memory")
+    if not text:
+        return None
+    out = {}
+    for line in text.splitlines():
+        kind, *fields = line.split()
+        for f in fields:
+            key, _, value = f.partition("=")
+            if key in ("avg10", "avg60"):
+                try:
+                    out[f"{kind}_{key}"] = float(value)
+                except ValueError:
+                    pass
+    return out or None
+
+
+def _swaps() -> list[dict]:
+    out = []
+    for line in (_read(PROC / "swaps") or "").splitlines()[1:]:
+        parts = line.split()
+        if len(parts) != 5:
+            continue
+        name, kind, size, used, prio = parts
+        try:
+            out.append({"device": name, "type": kind,
+                        "size_gib": round(int(size) / 1024 ** 2, 2),
+                        "used_gib": round(int(used) / 1024 ** 2, 2), "priority": int(prio)})
+        except ValueError:
+            continue
+    return out
+
+
+def _zram() -> list[dict]:
+    """mm_stat: original size, compressed size, memory used (bytes) ...
+    (Documentation/admin-guide/blockdev/zram.rst)."""
+    out = []
+    for dev in sorted((SYS / "block").glob("zram*")):
+        fields = (_read(dev / "mm_stat") or "").split()
+        if len(fields) < 3 or not all(f.isdigit() for f in fields[:3]):
+            continue
+        orig, compr, used = (int(f) for f in fields[:3])
+        algo = _read(dev / "comp_algorithm") or ""
+        chosen = next((w.strip("[]") for w in algo.split() if w.startswith("[")), None)
+        out.append({"device": dev.name, "algorithm": chosen,
+                    "disksize_gib": round((_int(dev / "disksize") or 0) / 1024 ** 3, 2),
+                    "stored_gib": round(orig / 1024 ** 3, 2),
+                    "memory_used_gib": round(used / 1024 ** 3, 2),
+                    # Meaningless until something is stored.
+                    "ratio": round(orig / compr, 1) if compr and orig >= 2 ** 20 else None})
+    return out
 
 
 @server.tool(annotations=READ_ONLY)

@@ -154,6 +154,26 @@ def test_radios_and_power(sysfs):
     assert p["cpu_mhz_now"] == 2901
 
 
+def test_memory_pressure_swap_and_zram(sysfs, tmp_path):
+    proc = tmp_path / "proc"
+    write(proc / "pressure/memory", "some avg10=12.50 avg60=4.10 avg300=1.00 total=123\n"
+                                    "full avg10=3.25 avg60=1.00 avg300=0.20 total=45")
+    write(proc / "swaps", "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n"
+                          "/dev/nvme0n1p3                          partition\t16777212\t0\t\t-2\n"
+                          "/dev/zram0                              partition\t8388604\t2097152\t\t100")
+    z = tmp_path / "sys/block/zram0"
+    write(z / "mm_stat", "2147483648 715827882 754974720 0 754974720 1000 0 12 12")
+    write(z / "comp_algorithm", "lzo lzo-rle lz4 [zstd]")
+    write(z / "disksize", str(8 * 1024 ** 3))
+    m = mh.memory_and_disk()
+    assert m["pressure"] == {"some_avg10": 12.5, "some_avg60": 4.1, "full_avg10": 3.25, "full_avg60": 1.0}
+    assert m["swaps"][1] == {"device": "/dev/zram0", "type": "partition", "size_gib": 8.0,
+                             "used_gib": 2.0, "priority": 100}
+    assert m["swaps"][0]["priority"] == -2
+    assert m["zram"] == [{"device": "zram0", "algorithm": "zstd", "disksize_gib": 8.0,
+                          "stored_gib": 2.0, "memory_used_gib": 0.7, "ratio": 3.0}]
+
+
 def test_memory_and_disk(sysfs):
     m = mh.memory_and_disk()
     assert m["memory_gib"]["MemTotal"] == 15.62
