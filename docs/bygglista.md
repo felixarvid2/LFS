@@ -69,7 +69,7 @@ I kapitel 9 räcker systemd-networkd tills vidare, via kabel eller USB-delning f
 | 9.7 Locale, `/etc/locale.conf` | `LANG=sv_SE.UTF-8`, eller `LANG=en_US.UTF-8` med `LC_TIME=sv_SE.UTF-8` och `LC_PAPER=sv_SE.UTF-8` om du vill ha programmen på engelska men datum och A4 på svenska |
 | 9.5 Klockan, `timedatectl` efter första starten | `timedatectl set-timezone Europe/Stockholm` |
 
-Tangentbordet i COSMIC väljs i COSMIC:s inställningar (Inmatningsenheter, Tangentbord). Agenten får ändra `/etc/locale.conf` och `/etc/vconsole.conf` med servern `changes`.
+Tangentbordet i COSMIC är svenskt från början, även på inloggningsskärmen innan du valt något. Det kommer från `desktop-defaults` (fas 3), se [minne.md](minne.md#tangentbordet). Du ändrar det i COSMIC:s inställningar (Inmatningsenheter, Tangentbord). Agenten får ändra `/etc/locale.conf` och `/etc/vconsole.conf` med servern `changes`.
 
 ## Fas 2 – Göra systemet bootbart (LFS kapitel 10, med avvikelser)
 
@@ -107,7 +107,7 @@ Registrera varje paket med `lpkg adopt` efter installationen.
 9. **Brandvägg:** `lpkg install nftables` (med libmnl och libnftnl). Det är inte BLFS:s iptables, som byggs utan nftables. Regeluppsättningen släpper inte in något som datorn inte bett om, se [brandvagg.md](brandvagg.md)
 10. **Sandlådor:** [libseccomp](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libseccomp.html), [Bubblewrap](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/bubblewrap.html)
 11. **Hårdvara och ström:** [hwdata](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/hwdata.html), [pciutils](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/pciutils.html), [usbutils](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/usbutils.html), [lm-sensors](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/lm-sensors.html), [UPower](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/upower.html), [power-profiles-daemon](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/power-profiles-daemon.html), [acpid](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/acpid.html), [libical](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libical.html), [BlueZ](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/bluez.html). Slå på tjänsterna: `systemctl enable power-profiles-daemon bluetooth`. Energiprofilerna i COSMIC:s panel och agentens `set_power_profile` kräver power-profiles-daemon
-12. **Minne:** `lpkg install desktop-defaults`. Det ger zram-swap, systemd-oomd med Fedoras inställningar och `vm.max_map_count` för spel, se [minne.md](minne.md). zstd för zram kräver kerneln från `recipes/linux` med den senaste `ai-native.config`
+12. **Minne och standardinställningar:** `lpkg install desktop-defaults`. Det ger zram-swap, systemd-oomd med Fedoras inställningar, `vm.max_map_count` för spel och svenskt tangentbord i COSMIC, se [minne.md](minne.md). Vill du ha en annan layout: `sudo XKB_LAYOUT=us lpkg install desktop-defaults`. zstd för zram kräver kerneln från `recipes/linux` med den senaste `ai-native.config`
 13. **Valfritt, viloläge till disk** när resten fungerar: `resume=PARTUUID=…` i `grub.cfg`, se [vila.md](vila.md).
 
 ## Fas 4 – Grafik: AMD för skärmen, NVIDIA för offload

@@ -472,6 +472,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 
 - [ ] `tools/cosmic/install-all.sh` går igenom
 - [ ] `cosmic-greeter` visas efter start, och inloggningen fungerar
+- [ ] Inloggningsskärmen har svensk layout redan första gången: inloggningen fungerar med ett lösenord som innehåller `@` eller `å` (byt tillfälligt med `passwd` om ditt inte gör det). Efter inloggningen visar COSMIC:s inställningar Svenska, och `ls ~/.config/cosmic/com.system76.CosmicComp/v1/xkb_config` finns inte förrän du ändrar något
 - [ ] gnome-keyring låses upp vid inloggning
 - [ ] polkit-dialogen visas via `cosmic-osd` (`pkexec true`)
 - [ ] "Kör på diskret grafikkort" startar program på NVIDIA

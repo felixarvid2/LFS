@@ -2,7 +2,7 @@
 
 Laptopen har 16 GB minne. En webbläsare med många flikar, ett spel och den lokala modellen samtidigt räcker för att det ska ta slut. Utan något som säger ifrån börjar då kerneln flytta sidor fram och tillbaka till disken. Skrivbordet hackar och står till slut still, ibland i flera minuter, innan kernelns OOM-killer tar något, och det kan vara fel program.
 
-Receptet `desktop-defaults` ger tre saker för minnet, och en månatlig kontroll av filsystemet:
+Receptet `desktop-defaults` ger tre saker för minnet, en månatlig kontroll av filsystemet och tangentbordslayouten i COSMIC:
 
 | Del | Vad den gör |
 |---|---|
@@ -10,6 +10,7 @@ Receptet `desktop-defaults` ger tre saker för minnet, och en månatlig kontroll
 | systemd-oomd | Stänger det program som får datorn att gå i sirap, innan skrivbordet fryser |
 | sysctl | `vm.max_map_count` för spel, och swap-inställningar som passar zram |
 | btrfs scrub | En gång i månaden kontrolleras alla checksummor på `/`, se [Diskhälsa i agent.md](agent.md#diskhälsa) |
+| Tangentbord | Svensk layout i COSMIC och på inloggningsskärmen, se [Tangentbordet](#tangentbordet) |
 
 ```bash
 lpkg install desktop-defaults
@@ -67,3 +68,22 @@ De tre sista är värdena från Arch-wikins sida om zram, som i sin tur är Pop!
 ## Prova
 
 `tools/provning/prova-minne.sh` (A19 i [att-prova.md](att-prova.md)) låter oomd stänga ett provprogram på riktigt, i en egen slice med lite minne och utan swap, och kontrollerar att hälsokollen ser det. Resten av systemet påverkas inte.
+
+## Tangentbordet
+
+Receptet ligger här för att det också är en standardinställning för vardagen, fast det inte har med minnet att göra.
+
+COSMIC sparar tangentbordslayouten för varje användare i `~/.config/cosmic/com.system76.CosmicComp/v1/xkb_config` när du väljer en i inställningarna. Innan dess är layouten tom, och då väljer xkbcommon amerikansk layout. Det gäller också inloggningsskärmen, som läser layouten från den användare du loggar in som. Den första inloggningen sker alltså med amerikansk layout, och ett lösenord med å, ä, ö, @ eller / blir fel.
+
+`desktop-defaults` installerar därför ett standardvärde för hela systemet i `/usr/share/cosmic/com.system76.CosmicComp/v1/xkb_config`, med layouten `se`. COSMIC läser det när användaren inte har någon egen fil, och ditt val i inställningarna går före.
+
+En annan layout väljs när receptet byggs:
+
+```bash
+sudo XKB_LAYOUT=us lpkg install desktop-defaults
+sudo XKB_LAYOUT=se XKB_VARIANT=nodeadkeys lpkg install desktop-defaults   # utan döda tangenter
+sudo XKB_LAYOUT=se,us lpkg install desktop-defaults                         # två layouter
+```
+
+Konsolens layout är separat och står i `/etc/vconsole.conf` (`KEYMAP=sv-latin1`, se [bygglistan](bygglista.md)).
+
