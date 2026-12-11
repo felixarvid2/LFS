@@ -31,6 +31,8 @@ Kerneln startade 2026-12-10 (se [`provbygge.md`](provbygge.md)), men konfigurati
 - [ ] USB-C: laddning, data och skärm (`USB_ROLE_SWITCH` med flera)
 - [ ] Bluetooth-tangentbord eller mus (HID)
 - [ ] Mobil som USB-modem (`rndis_host`, `cdc_ncm`)
+- [ ] USB-C-docka eller USB-nätverksadapter med kabel (`r8152` eller `ax88179_178a`)
+- [ ] Play/paus-knappen på Bluetooth-hörlurar styr uppspelningen (`uinput`)
 - [ ] Handkontroll (`xpad`, `hid_playstation` eller motsvarande)
 - [ ] USB-sticka med NTFS (`mount -t ntfs3`)
 - [ ] Bygget skriver `linux: building in microcode amd-ucode/microcode_amd_fam19h.bin`. Skriver det i stället att filen saknas är Pop!_OS-filerna troligen komprimerade (`ls /usr/lib/firmware/amd-ucode/`), och då är det väntat. Efter omstart: `journalctl -k -b | grep -i microcode` visar revisionen
