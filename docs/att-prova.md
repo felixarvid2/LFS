@@ -15,6 +15,8 @@ cd ~/LFS && git pull
 python3 -m venv /tmp/aivenv && /tmp/aivenv/bin/pip install './agent[test]'
 ```
 
+Kör pip-raden igen efter varje `git pull`. Venv:en har en kopia av agenten, och proven för nya delar (som A17–A19) behöver de nya modulerna.
+
 ## A. Nu, under Pop!_OS
 
 ### A1. Kernel 7.3.8-ai med den senaste konfigurationen
