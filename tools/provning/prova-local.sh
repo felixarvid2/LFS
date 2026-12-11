@@ -73,7 +73,8 @@ from ai_agent import local; from ai_agent.config import LocalConfig
 cfg = LocalConfig(model='$MODEL', port=$PORT)
 print(shlex.join(local.server_argv(cfg, local.model_path(cfg), '$DEV', '$BIN/llama-server')))")
 echo "$ARGV"
-eval "$ARGV" > "$W/server.log" 2>&1 &
+# exec, so that $! is the server itself and not a subshell around it
+eval "exec $ARGV" > "$W/server.log" 2>&1 &
 SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 for i in $(seq 120); do
@@ -84,7 +85,7 @@ echo "redo efter ${i} s"
 import json, sys, time, urllib.request
 port, model = sys.argv[1], sys.argv[2]
 def chat(messages, tools=None):
-    body = {"model": model, "messages": messages, "max_tokens": 400}
+    body = {"model": model, "messages": messages, "max_tokens": 2500}
     if tools:
         body["tools"] = tools
     req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions",
@@ -94,7 +95,9 @@ def chat(messages, tools=None):
         out = json.load(r)
     return out, time.time() - t
 out, s = chat([{"role": "user", "content": "Svara kort på svenska: vad gör systemd-resolved?"}])
-print(f"-- svar på svenska ({s:.1f} s):\n{out['choices'][0]['message'].get('content', '')[:600]}")
+msg = out["choices"][0]["message"]
+print(f"-- svar på svenska ({s:.1f} s, {out['usage']['completion_tokens']} tokens, "
+      f"varav resonemang {len(msg.get('reasoning_content') or '')} tecken):\n{(msg.get('content') or '')[:600]}")
 tools = [{"type": "function", "function": {
     "name": "unit_status", "description": "Status of a systemd unit",
     "parameters": {"type": "object", "properties": {"unit": {"type": "string"}},

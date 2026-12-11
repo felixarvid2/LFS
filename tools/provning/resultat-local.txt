@@ -1,0 +1,28 @@
+== prova-local 2026-12-11T09:52:33+01:00 på 7.2.15-76070215-generic, llama.cpp b13151, modell qwen3.5-9b
+NVIDIA GeForce RTX 5060 Laptop GPU, 595.104.02, 8151 MiB
+== 1. bygge (Vulkan)
+== 2. enheter
+Available devices:
+  Vulkan0: AMD Radeon 780M Graphics (RADV PHOENIX) (8153 MiB, 7691 MiB free)
+  Vulkan1: NVIDIA GeForce RTX 5060 Laptop GPU (8151 MiB, 7705 MiB free)
+ai-local väljer: Vulkan1
+== 3. modellen
+/home/felix/.cache/ai-prov/models/Qwen3.5-9B-Q4_K_M.gguf is already there
+== 4. llama-bench
+| model                          |       size |     params | backend    | ngl | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------------ | --------------: | -------------------: |
+| qwen35 9B Q4_K - Medium        |   5.28 GiB |     8.95 B | Vulkan     | 999 | Vulkan1      |           pp512 |     1364.94 ± 125.91 |
+| qwen35 9B Q4_K - Medium        |   5.28 GiB |     8.95 B | Vulkan     | 999 | Vulkan1      |           tg128 |         43.75 ± 0.10 |
+== 5. llama-server
+/home/felix/.cache/ai-prov/llama/build/bin/llama-server --model /home/felix/.cache/ai-prov/models/Qwen3.5-9B-Q4_K_M.gguf --alias qwen3.5-9b --host 127.0.0.1 --port 8099 --ctx-size 32768 --n-gpu-layers 999 --jinja --no-webui --offline --sleep-idle-seconds 600 --device Vulkan1
+redo efter 4 s
+-- svar på svenska (16.3 s, 693 tokens, varav resonemang 2230 tecken):
+`systemd-resolved` är en tjänst som hanterar DNS-upplösning på Linux-system. Den ansvarar för att cachar DNS-forespöken och hanterar konfigurationen för den lokala DNS-resolvern.
+-- verktygsanrop (3.2 s): unit_status({"unit":"bluetooth"})
+-- timings: {"cache_n": 0, "prompt_n": 277, "prompt_ms": 433.27, "prompt_per_token_ms": 1.5641516245487364, "prompt_per_second": 639.3242089228426, "predicted_n": 118, "predicted_ms": 2735.486, "predicted_per_token_ms": 23.380222222222223, "predicted_per_second": 42.77119312619403}
+memory.used [MiB], power.draw [W], pstate
+6264 MiB, 54.69 W, P4
+== 6. servern stoppas
+0000:01:00.0: active
+0000:01:00.1: suspended
+klart. Allt ligger i /home/felix/.cache/ai-prov (ta bort med rm -rf /home/felix/.cache/ai-prov)

@@ -207,14 +207,20 @@ sudo apt install cmake ninja-build glslc libvulkan-dev spirv-headers
 bash tools/provning/prova-local.sh            # Qwen3.5-9B, hämtar 5,7 GB första gången
 ```
 
-- [ ] Bygget går igenom (cirka 5–15 minuter)
-- [ ] `ai-local` väljer NVIDIA-kortet (`Vulkan1` eller liknande), inte Radeon-iGPU:n
-- [ ] Modellen hämtas och sha256 stämmer
-- [ ] `llama-bench`: tokens per sekund. Skriv in siffrorna här: pp512 = …, tg128 = …
-- [ ] Svaret på svenska är begripligt
-- [ ] Verktygsanropet blir `unit_status({"unit": "bluetooth.service"})` eller liknande, och inte `INGET`
-- [ ] `nvidia-smi`: minnet räcker (under 8 GB med 32k kontext)
-- [ ] Efter stoppet står kortet i `suspended` (det kan ta en stund)
+- [x] Bygget går igenom (cirka 5–15 minuter)
+  - 2026-12-11: 568 s, samtidigt som kernelbygget gick.
+- [x] `ai-local` väljer NVIDIA-kortet (`Vulkan1` eller liknande), inte Radeon-iGPU:n
+  - 2026-12-11: `Vulkan1` (RTX 5060); `Vulkan0` är Radeon 780M.
+- [x] Modellen hämtas och sha256 stämmer
+- [x] `llama-bench`: tokens per sekund. Skriv in siffrorna här: pp512 = 1365 ± 126, tg128 = 43,8 ± 0,1 (Pop!_OS, drivrutin 595.104.02)
+- [x] Svaret på svenska är begripligt
+  - 2026-12-11: första körningen gav ett tomt svar: modellen resonerar före svaret, och provets 400 tokens tog slut i resonemanget. Med 2500 kom svaret efter 16 s (693 tokens), begripligt men med stavfel ("DNS-forespöken"). **Räkna med 15–40 s per svar när modellen resonerar.**
+- [x] Verktygsanropet blir `unit_status({"unit": "bluetooth.service"})` eller liknande, och inte `INGET`
+  - 2026-12-11: `unit_status({"unit":"bluetooth"})`, 3 s.
+- [x] `nvidia-smi`: minnet räcker (under 8 GB med 32k kontext)
+  - 2026-12-11: 6264 MiB av 8151, 55 W under körning.
+- [x] Efter stoppet står kortet i `suspended` (det kan ta en stund)
+  - 2026-12-11: `active` 15 s efter stoppet, `suspended` inom en minut. Skriptet lämnade först servern igång (det dödade bara skalet runt den); rättat med `exec`.
 - [ ] Med agenten installerad (A5), efter `install-agent.sh` igen:
   - [ ] kopiera bygget, som är statiskt: `sudo install -m755 ~/.cache/ai-prov/llama/build/bin/llama-server /usr/bin/`
   - [ ] `sudo install -Dm644 ~/.cache/ai-prov/models/Qwen3.5-9B-Q4_K_M.gguf /var/lib/ai-llm/models/Qwen3.5-9B-Q4_K_M.gguf`
