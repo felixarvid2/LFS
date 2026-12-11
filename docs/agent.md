@@ -52,7 +52,7 @@ Skriptet `install-agent.sh` gör följande:
 - skapar användaren `ai`
 - installerar `ai-agent` i `/opt/ai/venv`
 - lägger konfigurationen i `/etc/ai/` och goose-konfigurationen i `/var/lib/ai/.config/goose/`
-- skapar ACP-hemligheten (`goose-secret`)
+- skapar ACP-hemligheten (`goose-secret`) med `/usr/libexec/ai-firstboot`, och slår på `ai-firstboot.service`. I bygget i chroot (systemd körs inte, [installation.md](installation.md)) slås enheterna på utan att startas, och hemligheten skapas vid första starten. `ai-install` tar bort den ur kopian, så varje maskin får en egen
 - installerar enheterna, däribland hälsokollens timer och notiser
 - slår bara på timrarna för snapshots av `/home` och säkerhetskopior om `ai-snapshot check` godtar btrfs-layouten. Utan den (till exempel Pop!_OS på ext4) stängs de av, även om de var på. Kör skriptet igen när layouten finns
 
@@ -101,7 +101,7 @@ sudo ai-approvals reset                    # ta bort alla stående val
 
 **Tänk på** att ett stående godkännande också gäller när agenten har lurats av text den läst, till exempel en loggrad med instruktioner. Ge det därför bara för verktyg vars värsta utfall du kan leva med. För `actions` begränsar polkit-regeln redan vad som kan hända: en omstart av en tillåten tjänst, ett byte mellan sparade nätverk eller ett byte av energiprofil.
 
-**Hemligheten.** `goose serve` kräver ACP-hemligheten i varje anslutning (huvudet `X-Secret-Key`, annars HTTP 401). `install-agent.sh` dekrypterar den och lägger en kopia i `/etc/ai/client/goose-secret`, läsbar bara för root och gruppen `ai-users`. Kopian är okrypterad och skyddas bara av filrättigheterna. `AI_ACP_SECRET` i miljön går före filen.
+**Hemligheten.** `goose serve` kräver ACP-hemligheten i varje anslutning (huvudet `X-Secret-Key`, annars HTTP 401). `ai-firstboot` dekrypterar den och lägger en kopia i `/etc/ai/client/goose-secret`, läsbar bara för root och gruppen `ai-users`. Kopian är okrypterad och skyddas bara av filrättigheterna. `AI_ACP_SECRET` i miljön går före filen.
 
 ## Appleten i COSMIC-panelen
 
@@ -303,7 +303,7 @@ LoadCredentialEncrypted=goose-secret:/etc/ai/credentials/goose-secret.cred
 
 **API-nyckel för Claude.** Skapa en nyckel i Claude Console och lagra den med `ai-set-key`. Nyckeln skrivs aldrig i klartext till disk, utan läses från `$CREDENTIALS_DIRECTORY` när tjänsten startar.
 
-**TPM.** `systemd-creds encrypt` binder hemligheten till både värdnyckeln och TPM:en, men bara om TPM2 är tillgängligt när den körs (`systemd-creds has-tpm2`). Det kräver TPM-drivrutinen i kerneln och systemd byggt med tpm2-tss, se bygglistan fas 3. Hemligheter som skapades innan dess är bara bundna till värdnyckeln. Kör då `ai-set-key` igen. För `goose-secret`: ta bort `/etc/ai/credentials/goose-secret.cred` och kör `install-agent.sh` igen.
+**TPM.** `systemd-creds encrypt` binder hemligheten till både värdnyckeln och TPM:en, men bara om TPM2 är tillgängligt när den körs (`systemd-creds has-tpm2`). Det kräver TPM-drivrutinen i kerneln och systemd byggt med tpm2-tss, se bygglistan fas 3. Hemligheter som skapades innan dess är bara bundna till värdnyckeln. Kör då `ai-set-key` igen. För `goose-secret`: ta bort `/etc/ai/credentials/goose-secret.cred` och kör `sudo /usr/libexec/ai-firstboot`.
 
 ## Säkerhetsmodell
 

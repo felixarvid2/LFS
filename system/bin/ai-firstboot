@@ -1,0 +1,32 @@
+#!/usr/bin/bash
+# ai-firstboot: make what is unique to this machine. ai-install leaves it out
+# of the live USB and of the installed system, so that no two machines share
+# it (docs/installation.md); install-agent.sh runs this too, except in the
+# build's chroot, where the first boot does it.
+#   - the secret between the agent's ACP server and the desktop client
+#   - SSH host keys, if OpenSSH is installed
+# machine-id and systemd's own seed and credential key systemd makes itself.
+# An API key cannot be made: store it again with ai-set-key.
+set -euo pipefail
+umask 077
+
+cred=/etc/ai/credentials/goose-secret.cred
+client=/etc/ai/client/goose-secret
+
+if [ ! -e "$cred" ]; then
+    install -d -m 0700 /etc/ai/credentials
+    openssl rand -hex 32 | systemd-creds encrypt --name=goose-secret - "$cred.new"
+    mv "$cred.new" "$cred"
+    echo "made the agent's ACP secret ($cred)"
+fi
+# The client's copy: the same secret, readable by group ai-users only.
+if [ ! -e "$client" ] || [ "$cred" -nt "$client" ]; then
+    install -d -m 0750 -o root -g ai-users /etc/ai/client
+    systemd-creds decrypt --name=goose-secret "$cred" - \
+        | install -m 0640 -o root -g ai-users /dev/stdin "$client"
+    echo "gave the desktop client the ACP secret ($client)"
+fi
+
+if command -v ssh-keygen >/dev/null && [ -d /etc/ssh ]; then
+    ssh-keygen -A
+fi

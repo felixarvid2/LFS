@@ -15,6 +15,16 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
+# In the build's chroot (docs/installation.md) systemd is not running: units
+# are enabled but not started, and what is unique to the machine is made by
+# ai-firstboot.service at the first start.
+if [ -d /run/systemd/system ]; then
+    booted=yes; now=--now
+else
+    booted=no; now=
+    echo "(systemd is not running: in a chroot, units are enabled for the first start)"
+fi
+
 echo "==> system user 'ai'"
 # LFS builds systemd with -D sysusers=false; docs/bygglista.md (fas 3)
 # turns it on when systemd is rebuilt for PAM.
@@ -47,17 +57,12 @@ elif ! cmp -s "$sys/goose/config.yaml" /var/lib/ai/.config/goose/config.yaml; th
 fi
 install -m 0755 "$sys/bin/ai-set-key" /usr/bin/ai-set-key
 
-echo "==> goose ACP server secret"
-if [ ! -e /etc/ai/credentials/goose-secret.cred ]; then
-    openssl rand -hex 32 | systemd-creds encrypt --name=goose-secret - /etc/ai/credentials/goose-secret.cred
-    chmod 0600 /etc/ai/credentials/goose-secret.cred
-fi
+echo "==> per-machine secrets: ai-firstboot (the goose ACP secret, also for group ai-users)"
+install -Dm755 "$sys/bin/ai-firstboot" /usr/libexec/ai-firstboot
+install -Dm644 "$sys/systemd/ai-firstboot.service" /usr/lib/systemd/system/ai-firstboot.service
+[ "$booted" = yes ] && /usr/libexec/ai-firstboot
 
-echo "==> desktop client: ai, launcher plugin, ACP secret for group ai-users"
-# The client secret is the same as the service's, readable by ai-users only.
-install -d -m 0750 -o root -g ai-users /etc/ai/client
-systemd-creds decrypt --name=goose-secret /etc/ai/credentials/goose-secret.cred - \
-    | install -m 0640 -o root -g ai-users /dev/stdin /etc/ai/client/goose-secret
+echo "==> desktop client: ai, launcher plugin"
 ln -sf "$venv/bin/ai" /usr/bin/ai
 install -Dm644 "$sys/pop-launcher/ai/plugin.ron" /usr/lib/pop-launcher/plugins/ai/plugin.ron
 
@@ -70,7 +75,9 @@ install -Dm644 "$sys/polkit/50-ai-snapshot.rules" /etc/polkit-1/rules.d/50-ai-sn
 install -Dm644 "$sys/systemd/ai-snapshot.socket" /usr/lib/systemd/system/ai-snapshot.socket
 install -Dm644 "$sys/systemd/ai-snapshot@.service" /usr/lib/systemd/system/ai-snapshot@.service
 snap_timers="ai-home-snapshot.timer ai-backup.timer"
-if ai-snapshot check; then
+if [ "$booted" = no ]; then
+    snap_layout=yes     # ai-install makes the layout on the disk it installs on
+elif ai-snapshot check; then
     snap_layout=yes
 else
     snap_layout=no
@@ -162,16 +169,18 @@ command -v llama-server >/dev/null \
 
 echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
-systemctl daemon-reload
-systemctl enable --now ai-snapshot.socket ai-changes.socket ai-health.timer \
+[ "$booted" = yes ] && systemctl daemon-reload
+# shellcheck disable=SC2086  # $now is empty or one word
+systemctl enable $now ai-snapshot.socket ai-changes.socket ai-health.timer \
     ai-advisories.timer ai-firmware.timer ai-upstream.timer ai-flatpak-updates.timer \
-    ai-disk-health.timer
+    ai-disk-health.timer ai-firstboot.service
 # Without the btrfs layout (Pop!_OS on ext4, say) the hourly home snapshot
 # would fail every hour and turn up in the health check.
+# shellcheck disable=SC2086
 if [ "$snap_layout" = yes ]; then
-    systemctl enable --now $snap_timers
+    systemctl enable $now $snap_timers
 else
-    systemctl disable --now $snap_timers 2>/dev/null || true
+    systemctl disable $now $snap_timers 2>/dev/null || true
 fi
 # Does nothing until /etc/battery-charge.conf exists.
 systemctl enable battery-charge.service

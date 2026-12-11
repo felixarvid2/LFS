@@ -36,7 +36,7 @@ echo "==> stopping and disabling the units"
 units="ai-goose.service ai-llm.service ai-snapshot.socket ai-changes.socket
     ai-health.timer ai-advisories.timer ai-firmware.timer ai-home-snapshot.timer ai-backup.timer
     ai-upstream.timer ai-flatpak-updates.timer ai-disk-health.timer
-    battery-charge.service"
+    battery-charge.service ai-firstboot.service"
 # shellcheck disable=SC2086
 systemctl disable --now $units 2>/dev/null || true
 systemctl --global disable ai-health-notify.path ai-health-notify.service 2>/dev/null || true
@@ -77,6 +77,7 @@ rm -f -- \
     /usr/lib/systemd/system/ai-disk-health.service \
     /usr/lib/systemd/system/ai-disk-health.timer \
     /usr/lib/systemd/system/battery-charge.service \
+    /usr/lib/systemd/system/ai-firstboot.service \
     /usr/lib/systemd/user/ai-health-notify.path \
     /usr/lib/systemd/user/ai-health-notify.service \
     /usr/lib/udev/rules.d/90-ai-backup.rules \
@@ -89,7 +90,8 @@ rm -f -- \
     /usr/bin/ai /usr/bin/ai-set-key /usr/bin/ai-snapshot /usr/bin/ai-approvals \
     /usr/bin/ai-changes /usr/bin/ai-health /usr/bin/ai-restarts \
     /usr/bin/ai-advisories /usr/bin/ai-firmware /usr/bin/ai-flatpak-updates /usr/bin/ai-backup \
-    /usr/bin/ai-disk-health /usr/bin/ai-battery-charge /usr/bin/ai-local
+    /usr/bin/ai-disk-health /usr/bin/ai-battery-charge /usr/bin/ai-local \
+    /usr/libexec/ai-firstboot
 rm -rf -- /usr/lib/pop-launcher/plugins/ai /opt/ai/venv
 rmdir /opt/ai 2>/dev/null || true
 

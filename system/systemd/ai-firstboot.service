@@ -1,0 +1,20 @@
+[Unit]
+Description=Make what is unique to this machine (agent secret, SSH host keys)
+Documentation=file:///usr/share/doc/ai-native-lfs/installation.md
+# Runs when something is missing: at the first start of a live USB or of a
+# fresh installation (ai-install leaves these out), and after a restore.
+ConditionPathExists=|!/etc/ai/credentials/goose-secret.cred
+ConditionPathExists=|!/etc/ai/client/goose-secret
+ConditionPathExists=|!/etc/ssh/ssh_host_ed25519_key
+# The secret is encrypted with systemd-creds, bound to the TPM when there is one.
+After=local-fs.target systemd-sysusers.service tpm2.target
+Wants=tpm2.target
+Before=ai-goose.service sshd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/ai-firstboot
+
+[Install]
+WantedBy=multi-user.target

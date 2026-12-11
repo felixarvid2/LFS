@@ -56,7 +56,7 @@ Den lokala varianten (llama.cpp med Vulkan på RTX 5060, `ai-llm.service`) är r
 ## Hemligheter
 
 - **API-nyckeln** lagras krypterad med `systemd-creds` i `/etc/ai/credentials/*.cred`. Den dekrypteras bara in i tjänstens privata `$CREDENTIALS_DIRECTORY`.
-- **ACP-serverns hemlighet** (`goose-secret`) slumpas vid installationen.
+- **ACP-serverns hemlighet** (`goose-secret`) slumpas av `ai-firstboot` på varje maskin, vid installationen av agenten eller vid första starten efter `ai-install`.
 - **Ingen hemlighet** skrivs någonsin i klartext i en konfigurationsfil eller på en kommandorad.
 
 ## Sekretess
