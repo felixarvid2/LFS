@@ -60,6 +60,17 @@ export LPKG_RECIPES=/usr/src/ai-native-lfs/recipes   # lägg i /etc/profile.d/lp
 
 I kapitel 9 räcker systemd-networkd tills vidare, via kabel eller USB-delning från mobilen. NetworkManager kommer i fas 3.
 
+**Svenska.** Bokens lista över locales saknar svenska (`se_NO` är nordsamiska), och exemplen använder tyskt tangentbord:
+
+| Var i boken | Lägg till eller ändra |
+|---|---|
+| 8.5 Glibc, där locales installeras | `localedef -i sv_SE -f UTF-8 sv_SE.UTF-8` |
+| 9.6 Konsolen, `/etc/vconsole.conf` | `KEYMAP=sv-latin1` (och `FONT=Lat2-Terminus16` om du vill) |
+| 9.7 Locale, `/etc/locale.conf` | `LANG=sv_SE.UTF-8`, eller `LANG=en_US.UTF-8` med `LC_TIME=sv_SE.UTF-8` och `LC_PAPER=sv_SE.UTF-8` om du vill ha programmen på engelska men datum och A4 på svenska |
+| 9.5 Klockan, `timedatectl` efter första starten | `timedatectl set-timezone Europe/Stockholm` |
+
+Tangentbordet i COSMIC väljs i COSMIC:s inställningar (Inmatningsenheter, Tangentbord). Agenten får ändra `/etc/locale.conf` och `/etc/vconsole.conf` med servern `changes`.
+
 ## Fas 2 – Göra systemet bootbart (LFS kapitel 10, med avvikelser)
 
 | LFS | Gör så här i stället / dessutom |
