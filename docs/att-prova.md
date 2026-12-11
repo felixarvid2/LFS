@@ -368,6 +368,8 @@ Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
 - [ ] Sleep och väckning (lock stängt och öppnat)
 - [ ] `nmtui` ansluter till wifi från konsolen, utan skrivbordet
 - [ ] `systemd-cryptenroll --help` och `/usr/lib/systemd/systemd-cryptsetup` finns (systemd byggdes efter cryptsetup)
+- [ ] `cryptsetup benchmark` visar aes-xts med siffror, inte "N/A" (`CRYPTO_XTS` i kerneln)
+- [ ] `cat /sys/devices/system/cpu/amd_pstate/status` säger `active`, och `cpupower frequency-info` eller `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver` visar `amd-pstate-epp`
 
 ### B2. TPM och hemligheter
 
