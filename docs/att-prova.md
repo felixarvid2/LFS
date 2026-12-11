@@ -140,10 +140,11 @@ Skriptet ändrar inget i den riktiga `/etc`. Hjälparen körs som root mot en ko
   - 2026-12-11: gick igenom på Pop!_OS, med goose (lpkg-bygget) i `/usr/local/bin`. Leverantör: DeepSeek som `openai-compatible`, `model = "deepseek-flash"`, `base_url = "https://api.deepseek.com"`, `base_path = "chat/completions"`. Skriptet varnar för att `/.snapshots` saknas, och `ai-home-snapshot.timer` och `ai-backup.timer` slås på fast Pop!_OS har ext4. Det finns inget avinstallationsskript.
 - [x] `ai "vilka tjänster har misslyckats?"` svarar, och verktygsanropen syns i `journalctl -u ai-goose`
   - 2026-12-11: svarar på svenska via DeepSeek. `tool=failed_units` och `tool=system_state` syns i journalen. Med `mode = "approve"` frågar den också före läsande verktyg, och utan terminal nekas verktyget med "refused: no terminal or notification to ask in".
-- [ ] En fråga som kräver ett skrivande verktyg frågar `Allow once? [y/N]`, och `n` stoppar den
-- [ ] Ctrl+C avbryter ett pågående svar
-- [ ] Svara `a` på en fråga: nästa gång körs verktyget utan fråga, också efter `sudo systemctl restart ai-goose`
-- [ ] `sudo ai-approvals` visar verktyget som ALWAYS ALLOWED, och `sudo ai-approvals ask <verktyg>` får goose att fråga igen
+- [x] En fråga som kräver ett skrivande verktyg frågar `Allow once? [y/N]`, och `n` stoppar den
+  - 2026-12-11: provat av användaren med "starta om cups". Journalen visar `tool=restart_service` och `restarted cups.service: active/running`. Frågan lyder numera `Allow? [y] once, [a] always, [N] no:`.
+- [x] Ctrl+C avbryter ett pågående svar
+- [x] Svara `a` på en fråga: nästa gång körs verktyget utan fråga, också efter `sudo systemctl restart ai-goose`
+- [x] `sudo ai-approvals` visar verktyget som ALWAYS ALLOWED, och `sudo ai-approvals ask <verktyg>` får goose att fråga igen
 - [ ] Utan gruppen `ai-users` får du ett tydligt fel och inte en stacktrace
 - [ ] Med `mode = "smart_approve"` i `/etc/ai/agent.toml`: `create_snapshot` frågar först, `list_snapshots` gör det inte
 - [ ] Avinstallera, eller låt den ligga kvar om allt fungerar
@@ -183,7 +184,8 @@ sudo apt install libxkbcommon-dev
 bash tools/provning/prova-applet.sh    # bygger, provar --check, installerar i /usr/local
 ```
 
-- [ ] Skriptet går igenom: bygget, enhetstesterna, `--check` och en fråga med svar (läs `resultat-applet.txt` innan du pushar den)
+- [x] Skriptet går igenom: bygget, enhetstesterna, `--check` och en fråga med svar (läs `resultat-applet.txt` innan du pushar den)
+  - 2026-12-11: bygge 76 s med rustc 1.97.1, 10 enhetstester, `--check` ansluter, och en fråga besvarades via DeepSeek (godkännandet nekades som det ska). Installerad i `/usr/local`.
 - [ ] *Inställningar → Skrivbord → Panel → Applets → Lägg till*: "AI agent" finns och hamnar i panelen
 - [ ] Ikonen är en pratbubbla när agenten är redo
 - [ ] En fråga i popupen: svaret visas medan det skrivs, och verktygsanropen syns som egna rader
@@ -207,8 +209,10 @@ Kör som ditt vanliga konto i skrivbordet, med venv:en från Förberedelse. Noti
 bash tools/provning/prova-health.sh
 ```
 
-- [ ] Enhetstesterna går igenom
+- [x] Enhetstesterna går igenom
+  - 2026-12-11: först föll `test_every_check_runs_here`: kontrollen `new_configs` kraschade med `PermissionError` när en vanlig användare kör den och `/var/lib/ai` (0700) finns. Rättat (`_visible`), med test.
 - [ ] De riktiga kontrollerna ger inga `FEL`-rader. Stämmer fynden med laptopen? Jämför med `systemctl --failed` och `df -h /`. Batteriet: info-fyndet syns bara om det rymmer under 70 % av ursprunglig kapacitet
+  - 2026-12-11: fynden stämmer med laptopen: brandväggen av (Pop!_OS kör inte nftables), snapshots saknas (ext4), provprogrammet från A19 som oomd stängde, ingen säkerhetskopia. `coredumpctl` saknas på Pop!_OS. Pop!_OS saknar också `notify-send`; `libnotify-bin` installerades med apt för notisprovet.
 - [ ] En notis "prova-health: a sample problem" visas med knapparna *Ask the agent* och *Dismiss*
   - [ ] *Ask the agent* öppnar en terminal med `ai`, som får frågan (kräver A5 och A6)
   - [ ] Info-fyndet gav ingen notis

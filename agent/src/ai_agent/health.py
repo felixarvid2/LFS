@@ -452,12 +452,21 @@ def battery(sys_dir: Path = SYS) -> list[dict]:
     return out
 
 
+def _visible(path: Path) -> bool:
+    """exists(), but a directory closed to this user (/var/lib/ai is 0700)
+    counts as nothing to report instead of a failed check."""
+    try:
+        return path.exists()
+    except PermissionError:
+        return False
+
+
 def new_configs(paths: tuple[Path, ...] = NEW_CONFIGS) -> list[dict]:
     return [finding(
         f"new-config:{p}", "info", f"A new {p.name.removesuffix('.new')} is waiting",
         f"install-agent.sh left the repository's version in {p}.",
         f"Compare {p} with the file in use and tell me what is new.")
-        for p in paths if p.exists()]
+        for p in paths if _visible(p)]
 
 
 def local_model(flag: Path | None = None) -> list[dict]:

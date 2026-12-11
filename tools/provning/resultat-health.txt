@@ -1,0 +1,33 @@
+== prova-health 2026-12-11T10:51:19+01:00 på 7.2.15-76070215-generic
+== 1. enhetstester
+FAILED tests/test_health.py::test_every_check_runs_here - assert [{'check': '...
+1 failed, 42 passed in 0.95s
+== 2. de riktiga kontrollerna här
+checked 2026-12-11T10:51:21+01:00
+! The firewall is off
+    nftables.service is not running, so every listening port can be reached from the network. Turn it on: sudo systemctl enable --now nftables
+    ask: ai 'Why is the firewall off, and which ports are reachable from the network now?'
+! ai-prova-oom-hog was closed: the memory ran out
+    In the last day systemd-oomd closed it 1 time(s) to keep the computer from freezing.
+    ask: ai 'ai-prova-oom-hog was closed because the memory ran out. What used the memory, and what can I do about it?'
+! Snapshots do not work
+    / is not a btrfs file system Until they do, the agent and lpkg change nothing.
+    ask: ai 'Snapshots of / do not work. Help me set up /.snapshots.'
+· No backup on an external disk yet
+    Format a disk as btrfs with the label ai-backup (LUKS-encrypted is best), plug it in and run sudo ai-backup enroll: then the backup starts by itself whenever it is plugged in. See docs/agent.md#säkerhetskopior.
+    ask: ai 'How do I set up the backup to an external disk?'
+? the check new_configs failed: PermissionError: [Errno 13] Permission denied: '/var/lib/ai/.config/goose/config.yaml.new'
+-- som JSON (bara id och grad)
+warning firewall:off
+warning memory:oom:ai-prova-oom-hog
+warning snapshots:layout
+info backup:never
+FEL new_configs PermissionError: [Errno 13] Permission denied: '/var/lib/ai/.config/goose/config.yaml.new'
+-- coredumpctl: saknas
+== 3. en notis från en exempelrapport
+En notis ska visas nu. Klicka på en knapp (väntar högst 2 minuter).
+ai-health: notify-send is not installed
+rc=0
+== 4. samma rapport igen: ingen ny notis
+ai-health: nothing new
+rc=0

@@ -274,6 +274,19 @@ def test_every_check_runs_here():
         assert [e["check"] for e in report["errors"]] == ["failed_units"]
 
 
+def test_new_configs_in_a_closed_directory(tmp_path):
+    if os.geteuid() == 0:
+        pytest.skip("root reads every directory")
+    closed = tmp_path / "closed"
+    closed.mkdir()
+    (closed / "config.yaml.new").write_text("x")
+    closed.chmod(0)
+    try:
+        assert health.new_configs((closed / "config.yaml.new",)) == []
+    finally:
+        closed.chmod(0o700)
+
+
 def test_failed_units_without_systemd():
     with pytest.raises(RuntimeError, match="not been booted"):
         health.failed_units(lambda argv: subprocess.CompletedProcess(

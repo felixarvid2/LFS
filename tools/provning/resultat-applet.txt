@@ -1,0 +1,52 @@
+== prova-applet 2026-12-11T10:48:46+01:00 på xxxxxx 7.2.15-76070215-generic
+== rustc: rustc 1.97.1 (8bab26f4f 2026-07-14)
+== 1. bygge
+   Compiling cosmic-theme v1.0.0 (https://github.com/pop-os/libcosmic?rev=be7937d5c2495d002311709d0e68c3f8f845265a#be7937d5)
+   Compiling cosmic-applet-ai v0.1.0 (/home/felix/LFS/agent/cosmic-applet-ai)
+    Finished `release` profile [optimized] target(s) in 1m 15s
+tid: 76 s
+ 0x0000000000000001 (NEEDED)             Shared library: [libxkbcommon.so.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+== 2. enhetstester
+test acp::tests::classifies_messages ... ok
+test acp::tests::permission_request ... ok
+test acp::tests::updates_become_events ... ok
+test acp::tests::long_arguments_are_cut ... ok
+test config::tests::defaults_without_goose_section ... ok
+test acp::tests::tool_names ... ok
+test health::tests::broken_report ... ok
+test config::tests::reads_host_and_port ... ok
+test config::tests::rejects_bad_values ... ok
+test health::tests::problems_and_warnings_problems_first ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== 3. anslutning
+connected: session open
+rc=0
+== 4. en fråga (godkännanden nekas)
+connected: session open
+
+  tool: systemd: failed units
+
+  approval asked for systemd: failed units : refused (--check never allows)
+
+  tool failed: call_00_ET_83iC0w4fnHMeltrOz3cm1866
+Du avböjde körningen, så jag kan inte kontrollera systemtjänsterna just nu.
+
+Om du vill veta vilka tjänster som misslyckats kan du köra själv i terminalen:
+
+```bash
+systemctl --failed
+```
+
+Säg till om du vill att jag försöker igen.
+answer complete (end_turn)
+rc=0
+== 5. installation i /usr/local
+-rwxr-xr-x 1 root root 25547096 Dec 11 10:50 /usr/local/bin/cosmic-applet-ai
+-rw-r--r-- 1 root root      318 Dec 11 10:50 /usr/local/share/applications/lfs.ainative.CosmicAppletAi.desktop
+
+Lägg till appleten: Inställningar → Skrivbord → Panel → Applets → Lägg till → AI agent.
+Sedan resten av A8 i docs/att-prova.md. Ta bort med: bash tools/provning/prova-applet.sh --remove
