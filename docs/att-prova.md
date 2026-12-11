@@ -349,6 +349,8 @@ Skriptet visar PSI, swap och zram, och vilka `app-*.service` COSMIC har startat.
 - [ ] Wifi, ljud, Bluetooth och USB-C som i A1
 - [ ] `journalctl -k -b | grep -i microcode` visar att mikrokoden lästes tidigt ([kernel.md](kernel.md#firmware))
 - [ ] Sleep och väckning (lock stängt och öppnat)
+- [ ] `nmtui` ansluter till wifi från konsolen, utan skrivbordet
+- [ ] `systemd-cryptenroll --help` och `/usr/lib/systemd/systemd-cryptsetup` finns (systemd byggdes efter cryptsetup)
 
 ### B2. TPM och hemligheter
 
@@ -495,13 +497,15 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 
 ### B7. Flatpak
 
-Efter steg 11 i fas 6, se [flatpak.md](flatpak.md).
+Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
 
 - [ ] `sudo lpkg install pyparsing libostree flatpak` går igenom, med BLFS:s GPGME 2
 - [ ] `btrfs subvolume list /` visar `var/lib/flatpak`, och `flatpak remotes` visar `flathub` utan att du lagt till den
 - [ ] `flatpak install flathub com.valvesoftware.Steam` som din användare (med i `wheel`) frågar inte efter lösenord
 - [ ] `flatpak list --runtime` visar `org.freedesktop.Platform.GL.nvidia-620-73-04` och `GL32.nvidia-620-73-04`
 - [ ] Steam syns i startprogrammet efter ny inloggning (`echo $XDG_DATA_DIRS` innehåller `/var/lib/flatpak/exports/share`)
+- [ ] Steam och andra Flatpak-program har ikoner i startprogrammet. Saknas de läser gdk-pixbuf inga bilder: bygg om den efter glycin (fas 6 steg 4)
+- [ ] Firefox som Flatpak (`flatpak install flathub org.mozilla.firefox`) spelar video med hårdvaruavkodning (`about:support`, avsnittet Media)
 - [ ] ett spel startar på NVIDIA med `prime-run %command%` (MangoHud eller `nvidia-smi` visar processen)
 - [ ] COSMIC Store startar, listar Flathub och kan installera och ta bort ett program
 - [ ] be agenten "vilka flatpak-program har jag?": den använder `flatpak_apps`

@@ -8,13 +8,11 @@ Flatpak finns inte i BLFS. Det byggs med lpkg tillsammans med lagringen under, l
 
 Bygg först de här från BLFS och registrera dem med `lpkg adopt`:
 
-- [FUSE](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/fuse.html) (fuse3)
-- [libassuan](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libassuan.html), [GnuPG](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/gnupg.html) och [GPGME](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/gpgme.html), för Flathubs signaturer
-- [libarchive](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libarchive.html) och [JSON-GLib](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/json-glib.html)
+- [libassuan](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libassuan.html), [libksba](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libksba.html), [npth](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/npth.html), [GnuPG](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/gnupg.html) och [GPGME](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/gpgme.html), för Flathubs signaturer. BLFS listar också OpenLDAP för GnuPG. Den behövs bara för nyckelservrar via LDAP: lägg till `--disable-ldap` i GnuPG:s `configure` i stället.
 - [AppStream](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/appstream.html), med libxmlb, libfyaml och itstool enligt sidan
-- [gdk-pixbuf](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/gdk-pixbuf.html) och [xdg-dbus-proxy](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/xdg-dbus-proxy.html)
+- [xdg-dbus-proxy](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/xdg-dbus-proxy.html)
 
-Bubblewrap, libseccomp, Polkit, Wayland och cURL finns redan från fas 3 och 4. Sedan:
+Bubblewrap, libseccomp, Polkit, Wayland, cURL, libarchive och libxml2 finns redan från fas 3 och 4. FUSE, JSON-GLib och gdk-pixbuf med glycin finns från fas 6 (steg 4 i [bygglistan](bygglista.md#fas-6--skrivbord-cosmic-på-wayland)). Sedan:
 
 ```bash
 sudo lpkg install pyparsing libostree flatpak
