@@ -64,3 +64,11 @@ HibernateDelaySec=2h
 ```
 
 Ändringarna gäller efter nästa omstart. Med laddaren i stannar datorn kvar i vanligt viloläge om du hellre vill det: `HandleLidSwitchExternalPower=suspend`.
+
+## När batteriet tar slut
+
+UPower varnar vid 20 % och 5 %. Vid 2 % gör den sitt `CriticalPowerAction`, som är `HybridSleep` som standard: minnet skrivs till swap-partitionen och datorn somnar. Tar batteriet slut i viloläget startar datorn från disken med allt kvar.
+
+- **Utan fungerande viloläge på disk** prövar UPower nästa åtgärd i listan, och till sist stängs datorn av. Det som inte var sparat är då borta. Ännu ett skäl att göra `resume=` ovan.
+- Nivåerna ändras i `/etc/UPower/UPower.conf` (`PercentageLow`, `PercentageCritical`, `PercentageAction`), som BLFS installerar. Starta om `upower.service` efteråt.
+- **Med laddgräns** ([agent.md](agent.md#batteriet)) slutar batteriet ladda vid till exempel 80 %. UPower vet om det och visar 80 % som fullt i panelen.
