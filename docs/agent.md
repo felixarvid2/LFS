@@ -22,6 +22,7 @@
 | Säkerhetsmeddelanden | `ai-advisories` (`advisories.py`), `ai-advisories.timer` | Hämtar LFS/BLFS:s säkerhetsmeddelanden varje dag och jämför dem med de installerade paketen |
 | Säkerhetskopior | `ai-backup` (`backup.py`), `ai-home-snapshot.timer`, `ai-backup.service` | Snapshots av `/home` varje timme, och kopior av `/` och `/home` till en extern disk |
 | Diskhälsa | `ai-disk-health` (`disks.py`), `ai-disk-health.timer` | Läser diskarnas SMART-värden en gång om dagen som root, så att hälsokollen varnar innan SSD:n går sönder |
+| BIOS-bevakning | `ai-firmware` (`firmware.py`), `ai-firmware.timer` | Läser Lenovos katalog för maskintypen en gång i veckan och säger till när det finns en nyare BIOS, med Lenovos ändringslista och CVE-nummer |
 | Batteriet | `ai-battery-charge` (`battery.py`), `/etc/battery-charge.conf`, `battery-charge.service` | Laddgränsen: Lenovos sparläge (laddar till ungefär 80 %) eller en gräns i procent |
 | Omstarter | `ai-restarts` (`restarts.py`), `ai-restarts.service` | Hittar tjänster och sessioner som fortfarande kör filer som en uppdatering har ersatt |
 | Lokal modell | `ai-local` (`local.py`), `ai-llm.service`, `llama-server` (`recipes/llama-cpp`) | Reserven när nätet ligger nere: en modell på RTX 5060 som agenten byter till med `sudo ai-local on` |
@@ -150,6 +151,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | btrfs | Filsystemets felräknare i `/sys/fs/btrfs/*/devinfo/*/error_stats`: checksummefel betyder skadade data och är ett problem, läs-, skriv- och flush-fel är en varning (se [Diskhälsa](#diskhälsa)) | problem eller varning |
 | Minne | Ett program som systemd-oomd eller kernelns OOM-killer har stängt det senaste dygnet för att minnet tog slut, ett fynd per program (se [minne.md](minne.md)). Bara meddelanden som systemd själv har skrivit räknas, enligt journalens egna fält (`_PID=1`, eller användarens systemd i `user@UID.service/init.scope`), så ett program kan inte hitta på fynd | varning |
 | Diskhälsa | En disk som enligt SMART håller på att gå sönder är ett problem: säkerhetskopiera nu. En NVMe som har förbrukat 90 % av sin livslängd, en disk med läsfel eller dåliga sektorer, eller en NVMe som var för varm vid kollen, är en varning. smartctl säger "FAILED" även när NVMe-disken bara var för varm, men hälsokollen skiljer på det. Visas inte om kollen är äldre än tre dagar, se [Diskhälsa](#diskhälsa) | problem eller varning |
+| BIOS | Lenovo har en nyare BIOS än den installerade. Varning om ändringslistan nämner CVE-nummer, annars info. Ett fynd per ny version, och det försvinner när BIOS:en är uppdaterad. Info om kollen inte gått på tre veckor, se [BIOS-uppdateringar](#bios-uppdateringar) | varning eller info |
 | Nya konfigurationer | `install-agent.sh` lämnade `agent.toml.new` eller goose `config.yaml.new` | info |
 | Säkerhet | Installerade paket som LFS och BLFS säkerhetsmeddelanden gäller, ett fynd per paket (se [Säkerhetsmeddelanden](#säkerhetsmeddelanden)) | problem, varning eller info |
 | Uppströms | Recept vars projekt har släppt en nyare version (`ai-upstream.timer`, en gång i veckan) | info |
@@ -199,6 +201,21 @@ ai-advisories show sa-13.1-046        # hela texten
 sudo ai-advisories ack sa-13.1-101 patchen inlagd   # åtgärdat: visa det inte mer
 sudo systemctl start ai-advisories    # hämta nu (startar sedan hälsokollen)
 ```
+
+## BIOS-uppdateringar
+
+`ai-firmware.timer` kör `ai-firmware fetch` som användaren `ai` en gång i veckan och kör sedan hälsokollen. Det läser maskintypen (`/sys/class/dmi/id/product_name`, `83M0`) och den installerade BIOS-versionen (`bios_version`). Serienumret läses aldrig.
+
+Sedan hämtar det tre filer från `download.lenovo.com` och inget annat:
+1. Katalogen `catalog/83M0_Win11.xml`. Lenovos Windows-program läser samma katalog.
+2. BIOS-paketets beskrivning, med version och datum.
+3. Lenovos readme, med ändringslistan och CVE-numren.
+
+Resultatet sparas i `/var/lib/ai-firmware/firmware.json`. Ingenting laddas ner eller flashas. Lenovo ger ut BIOS:en som ett Windows-program, och hur den installeras står i [vardag.md](vardag.md#firmware).
+
+- **Varför inte LVFS:** LVFS har ingen BIOS för den här modellen, och dess id för system-firmware delas med en annan Lenovo-modell ([att-prova.md](att-prova.md) A20).
+- **Andra datorer:** fungerar bara på Lenovo, där maskintypen är fyra tecken och versionerna har formen `RGCN36WW`. På andra datorer gör kollen ingenting.
+- **Agenten** ser fyndet i hälsokollen, med Lenovos ändringslista. Den kan förklara vad uppdateringen rättar, men inte installera den.
 
 ## Omstarter efter uppdateringar
 

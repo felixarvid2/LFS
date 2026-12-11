@@ -118,6 +118,11 @@ ln -sf "$venv/bin/ai-advisories" /usr/bin/ai-advisories
 install -Dm644 "$sys/systemd/ai-advisories.service" /usr/lib/systemd/system/ai-advisories.service
 install -Dm644 "$sys/systemd/ai-advisories.timer" /usr/lib/systemd/system/ai-advisories.timer
 
+echo "==> BIOS updates: ai-firmware, Lenovo's catalog weekly (ai-firmware.timer)"
+ln -sf "$venv/bin/ai-firmware" /usr/bin/ai-firmware
+install -Dm644 "$sys/systemd/ai-firmware.service" /usr/lib/systemd/system/ai-firmware.service
+install -Dm644 "$sys/systemd/ai-firmware.timer" /usr/lib/systemd/system/ai-firmware.timer
+
 echo "==> upstream versions: lpkg upstream, weekly (ai-upstream.timer)"
 install -Dm644 "$sys/systemd/ai-upstream.service" /usr/lib/systemd/system/ai-upstream.service
 install -Dm644 "$sys/systemd/ai-upstream.timer" /usr/lib/systemd/system/ai-upstream.timer
@@ -159,7 +164,8 @@ echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload
 systemctl enable --now ai-snapshot.socket ai-changes.socket ai-health.timer \
-    ai-advisories.timer ai-upstream.timer ai-flatpak-updates.timer ai-disk-health.timer
+    ai-advisories.timer ai-firmware.timer ai-upstream.timer ai-flatpak-updates.timer \
+    ai-disk-health.timer
 # Without the btrfs layout (Pop!_OS on ext4, say) the hourly home snapshot
 # would fail every hour and turn up in the health check.
 if [ "$snap_layout" = yes ]; then

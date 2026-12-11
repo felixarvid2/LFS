@@ -414,7 +414,21 @@ Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
   - 2026-12-11: uppdaterbara: System Firmware (UEFI), UEFI dbx, två "UEFI Device Firmware", SSD:n (WD SN7100S), fingeravtrycksläsaren (FTCS0038) och webbkameran. LVFS har firmware bara för två av dem: System Firmware och dbx.
 - [x] Finns det uppdateringar i `get-updates`?
   - 2026-12-11: en: Secure Boot dbx 20230501 → 20260707. System Firmware har redan den senaste på LVFS. Inget för SSD:n, kameran eller fingeravtrycksläsaren.
-- **Beslut 2026-12-11:** inget fwupd-recept. BIOS-uppdateringar görs från live-USB-minnet ungefär två gånger om året, se [vardag.md](vardag.md#firmware). dbx gör ingen skillnad med Secure Boot avstängt.
+- **Senare samma dag:** "System Firmware" i LVFS är en annan modell (N7506, versioner 7–14) som delar ESRT-id `be248459-…` med laptopen (version 1931694128). Därför sa fwupd "senaste version". LVFS har alltså ingen BIOS för 83M0. Lenovos katalog `download.lenovo.com/catalog/83M0_Win11.xml` har den: RGCN36WW från 2026-09-24, med CVE-2026-6726 och -6727.
+- **Beslut 2026-12-11:** inget fwupd-recept. `ai-firmware` bevakar Lenovos katalog i stället, se [vardag.md](vardag.md#firmware) och A21. dbx gör ingen skillnad med Secure Boot avstängt.
+
+### A21. BIOS-bevakningen (`ai-firmware`)
+
+```bash
+cd ~/LFS && git pull && /tmp/aivenv/bin/pip install './agent[test]'
+cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name /sys/class/dmi/id/bios_version
+AI_FIRMWARE=/tmp/fw.json /tmp/aivenv/bin/ai-firmware fetch
+```
+
+- [ ] `product_name` är `83M0` och `bios_version` har formen `RGCN..WW`. Står det något annat: anteckna det här, för då hittar `ai-firmware` inte katalogen eller kan inte jämföra versionerna
+- [ ] `ai-firmware fetch` visar din version och Lenovos senaste (RGCN36WW eller nyare). Har du en äldre: "update available" med CVE-numren
+- [ ] Stämmer det med [Lenovos supportsida](https://pcsupport.lenovo.com/) för Legion 5 15AHP10?
+- [ ] Efter `install-agent.sh` igen: `systemctl list-timers ai-firmware.timer` visar nästa körning, och `sudo systemctl start ai-firmware` följt av `ai-health` visar fyndet "BIOS update … available" om du har en äldre BIOS
 
 ## B. På LFS-systemet
 

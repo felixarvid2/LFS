@@ -13,6 +13,7 @@ En översikt för när systemet är installerat. Detaljerna står i dokumenten s
 | Varje dag | LFS:s och BLFS:s säkerhetsmeddelanden jämförs med de installerade paketen | `ai-advisories.timer` | [agent.md](agent.md#säkerhetsmeddelanden) |
 | Varje dag | Uppdateringar på Flathub | `ai-flatpak-updates.timer` | [flatpak.md](flatpak.md) |
 | Varje dag, och en kvart efter start | Diskarnas SMART-värden | `ai-disk-health.timer` | [agent.md](agent.md#diskhälsa) |
+| Varje vecka | Lenovos katalog: finns det en nyare BIOS? | `ai-firmware.timer` | [Firmware](#firmware) |
 | Varje vecka | Recepten jämförs med uppströms senaste versioner | `ai-upstream.timer` | [lpkg.md](lpkg.md) |
 | Varje månad | `btrfs scrub` kontrollerar alla checksummor på `/` | `btrfs-scrub@-.timer` | [agent.md](agent.md#diskhälsa) |
 | Hela tiden | zram-swap, och systemd-oomd som stänger ett program innan skrivbordet fryser | `zram-swap.service`, `systemd-oomd` | [minne.md](minne.md) |
@@ -37,7 +38,7 @@ Hälsokollen samlar det som behöver dig: trasiga tjänster, en nästan full dis
 | Ungefär varje vecka | Flatpak-programmen. COSMIC Store visar dem också | `flatpak update` |
 | Ungefär varje vecka | Koppla in backupdisken | `ai-backup` visar när den senaste kopian togs |
 | Några gånger om året, eller när disken blir full | Rensa lpkg:s cache från gamla versioner | `sudo lpkg clean` |
-| Två gånger om året | Leta efter BIOS-uppdateringar från live-USB-minnet | Se [Firmware](#firmware) nedan |
+| När hälsokollen säger att det finns en ny BIOS | Läs vad den rättar (fråga agenten) och uppdatera om det behövs | Se [Firmware](#firmware) nedan |
 | En gång | Registrera backupdisken | `sudo ai-backup enroll` |
 | Vid behov | Byt tangentbordslayout. Svenska gäller från början, också på inloggningsskärmen | COSMIC:s inställningar, Inmatningsenheter, Tangentbord ([minne.md](minne.md#tangentbordet)) |
 | Vid behov | Fler språk i stavningskontrollen. Svenska och engelska finns från början | Lägg `.dic` och `.aff` från [LibreOffices ordlistor](https://github.com/LibreOffice/dictionaries) i `/usr/share/hunspell` |
@@ -61,18 +62,14 @@ Allt agenten gör loggas i journalen med den anledning den angav: `journalctl -u
 
 ## Firmware
 
-LFS-systemet har inte fwupd (det finns inte i BLFS). BIOS-uppdateringar görs i stället från live-USB-minnet från bygglistans fas 0. Lenovo lägger ut BIOS för laptopen på LVFS, som fwupd hämtar från. LVFS har ingen firmware för SSD:n, webbkameran eller fingeravtrycksläsaren (provat 2026-12-11, [att-prova.md](att-prova.md) A20).
+**Agenten håller koll.** `ai-firmware.timer` läser en gång i veckan Lenovos katalog för laptopens maskintyp (83M0). Det är samma katalog som Lenovos Windows-program använder. Finns det en nyare BIOS än den installerade säger hälsokollen till, en gång per ny version. Notisen kommer som varning om Lenovos ändringslista nämner CVE-nummer, annars som info. *Ask the agent* ger agenten ändringslistan, så att den kan förklara vad uppdateringen rättar. `ai-firmware` visar läget i terminalen.
 
-1. Sätt i laddaren och starta från live-USB-minnet (F12 vid start).
-2. Anslut till nätet och kör:
-   ```bash
-   sudo apt install fwupd          # om den saknas i live-sessionen
-   fwupdmgr refresh
-   fwupdmgr get-updates            # "No updates available" betyder att du har den senaste
-   fwupdmgr update                 # lägger uppdateringen på EFI-partitionen
-   ```
-3. Starta om. Uppdateringen installeras innan något system startar; skärmen visar Lenovos förlopp. Stäng inte av datorn under tiden.
-4. Kontrollera efteråt i LFS: `cat /sys/class/dmi/id/bios_version /sys/class/dmi/id/bios_date`.
+**LVFS och fwupd hjälper inte här.** LVFS har ingen BIOS för Legion 5 15AHP10. fwupd visade "System Firmware" som uppdaterbar, men bara för att Lenovo använder samma id för en annan modell (N7506), vars versioner är lägre (provat 2026-12-11, [att-prova.md](att-prova.md) A20). Lenovo ger ut laptopens BIOS bara som ett Windows-program (`RGCN36WW.exe` och liknande).
 
-fwupd erbjuder också en ny *Secure Boot dbx*, Secure Boots spärrlista. Den gör ingen skillnad här, eftersom Secure Boot är avstängt (bygglistan, fas 0), så du kan hoppa över den. Efter en BIOS-uppdatering: kontrollera att Secure Boot fortfarande är av och grafikläget är Hybrid, eftersom en uppdatering kan återställa inställningarna.
+**Installera utan Windows.** Inte provat här, så läs först:
+- Uppdatera bara när det behövs: ändringslistan nämner en säkerhetsrättning (CVE), eller ett fel du har. En misslyckad BIOS-uppdatering kan göra datorn obrukbar.
+- Programmet kräver Windows, men ett Windows PE-baserat USB-minne brukar räcka för Lenovos BIOS-program. Det är ett startbart minimalt Windows, till exempel Hiren's BootCD PE. Lägg `.exe`-filen från [Lenovos supportsida](https://pcsupport.lenovo.com/) på minnet, starta från det (F12), kör programmet och följ guiden.
+- Sätt i laddaren, och stäng inte av datorn medan uppdateringen pågår.
+- Efteråt: kontrollera i BIOS-inställningarna (F2) att Secure Boot fortfarande är av och grafikläget Hybrid. Starta LFS, så ska `ai-firmware` visa den nya versionen och fyndet försvinna.
 
+Live-USB-minnet från bygglistans fas 0 behövs alltså inte för BIOS. Det är till för räddning.

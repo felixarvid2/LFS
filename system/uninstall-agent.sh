@@ -34,7 +34,7 @@ fi
 
 echo "==> stopping and disabling the units"
 units="ai-goose.service ai-llm.service ai-snapshot.socket ai-changes.socket
-    ai-health.timer ai-advisories.timer ai-home-snapshot.timer ai-backup.timer
+    ai-health.timer ai-advisories.timer ai-firmware.timer ai-home-snapshot.timer ai-backup.timer
     ai-upstream.timer ai-flatpak-updates.timer ai-disk-health.timer
     battery-charge.service"
 # shellcheck disable=SC2086
@@ -64,6 +64,8 @@ rm -f -- \
     /usr/lib/systemd/system/ai-restarts.service \
     /usr/lib/systemd/system/ai-advisories.service \
     /usr/lib/systemd/system/ai-advisories.timer \
+    /usr/lib/systemd/system/ai-firmware.service \
+    /usr/lib/systemd/system/ai-firmware.timer \
     /usr/lib/systemd/system/ai-upstream.service \
     /usr/lib/systemd/system/ai-upstream.timer \
     /usr/lib/systemd/system/ai-flatpak-updates.service \
@@ -86,14 +88,16 @@ echo "==> programs, the launcher plugin and the Python environment"
 rm -f -- \
     /usr/bin/ai /usr/bin/ai-set-key /usr/bin/ai-snapshot /usr/bin/ai-approvals \
     /usr/bin/ai-changes /usr/bin/ai-health /usr/bin/ai-restarts \
-    /usr/bin/ai-advisories /usr/bin/ai-flatpak-updates /usr/bin/ai-backup \
+    /usr/bin/ai-advisories /usr/bin/ai-firmware /usr/bin/ai-flatpak-updates /usr/bin/ai-backup \
     /usr/bin/ai-disk-health /usr/bin/ai-battery-charge /usr/bin/ai-local
 rm -rf -- /usr/lib/pop-launcher/plugins/ai /opt/ai/venv
 rmdir /opt/ai 2>/dev/null || true
 
 if [ "$purge" = yes ]; then
     echo "==> --purge: settings, API key, change log, state, local model and users"
-    rm -rf -- /etc/ai /var/lib/ai /var/lib/ai-changes /var/lib/ai-backup /var/lib/ai-llm
+    rm -rf -- /etc/ai /var/lib/ai /var/lib/ai-changes /var/lib/ai-backup /var/lib/ai-llm \
+        /var/lib/ai-firmware /var/lib/ai-advisories /var/lib/ai-health \
+        /var/cache/ai-disk-health /var/cache/ai-flatpak /var/cache/ai-upstream
     rm -f -- /usr/lib/sysusers.d/ai.conf
     for u in ai ai-llm; do
         if id -u "$u" >/dev/null 2>&1; then userdel "$u" || true; fi

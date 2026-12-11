@@ -17,9 +17,9 @@ lpkg adopt <namn> <version>        # t.ex. lpkg adopt make-ca 1.16.1
 
 ## Fas 0 – Förberedelser
 
-**Ingen dualboot.** Disken (512 GB) räcker inte till två system. LFS byggs därför från Pop!_OS på samma disk, i en egen partition. När LFS fungerar tas Pop!_OS bort, och LFS får hela disken ([fas 8](#fas-8--ta-bort-pop_os)). Räddning och firmware-uppdateringar görs sedan från ett live-USB-minne.
+**Ingen dualboot.** Disken (512 GB) räcker inte till två system. LFS byggs därför från Pop!_OS på samma disk, i en egen partition. När LFS fungerar tas Pop!_OS bort, och LFS får hela disken ([fas 8](#fas-8--ta-bort-pop_os)). Räddning görs sedan från ett live-USB-minne. BIOS-uppdateringar bevakar agenten ([vardag.md](vardag.md#firmware)).
 
-1. **Live-USB-minne.** Gör ett med Pop!_OS eller Ubuntu (minst 8 GB). Det behövs i steg 4 för att krympa Pop!_OS och sedan för räddning ([agent.md](agent.md#snapshots)) och BIOS-uppdateringar ([vardag.md](vardag.md#firmware)). Spara det.
+1. **Live-USB-minne.** Gör ett med Pop!_OS eller Ubuntu (minst 8 GB). Det behövs i steg 4 för att krympa Pop!_OS och sedan för räddning ([agent.md](agent.md#snapshots)). Spara det.
 2. **Information om hårdvaran** (redan gjort, se [`recipes/linux/lsmod.txt`](../recipes/linux/lsmod.txt)). Görs om från Pop!_OS om hårdvaran byts:
    ```bash
    lspci -nnk > lspci.txt; lsusb > lsusb.txt; lsmod > lsmod.txt

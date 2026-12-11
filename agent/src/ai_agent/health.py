@@ -39,7 +39,7 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from . import advisories, backup, firewall as _firewall, flatpaks as _flatpaks
+from . import advisories, backup, firewall as _firewall, firmware as _firmware, flatpaks as _flatpaks
 from . import disks as _disks, printers as _printers
 from . import restarts as _restarts, snapshot
 from .config import DEFAULT_CONFIG_PATH, ConfigError, load_config
@@ -815,6 +815,48 @@ def disk_health(path: Path | None = None, now: _dt.datetime | None = None) -> li
     return out
 
 
+FIRMWARE_STALE = 21       # days without a firmware check before saying so (weekly timer)
+
+
+def firmware(store: Path | None = None, now: _dt.datetime | None = None,
+             dmi: Path | None = None) -> list[dict]:
+    """A newer BIOS from the maker (ai-firmware.timer, weekly). The id holds
+    the new version, so each release is notified once. A security fix makes
+    it a warning; otherwise it is info."""
+    data = _firmware.load(store)
+    if data is None:
+        if not (store or _firmware.store_path()).parent.is_dir():
+            return []  # ai-firmware is not installed
+        return [finding(
+            "firmware:never", "info", "BIOS updates have not been looked for yet",
+            "ai-firmware.timer looks in Lenovo's catalog once a week.",
+            "BIOS updates have not been checked. Can you see why ai-firmware.service fails?")]
+    if not data.get("supported"):
+        return []
+    out = []
+    age = _firmware.age_days(data, now)
+    if age is not None and age > FIRMWARE_STALE:
+        out.append(finding(
+            "firmware:stale", "info", f"BIOS updates not checked for {int(age)} days",
+            "ai-firmware.service looks in Lenovo's catalog once a week.",
+            "Why does ai-firmware.service fail?"))
+    st = _firmware.status(data, dmi or _firmware.DMI)
+    if st["update"]:
+        cves = st["cves"]
+        severity = "warning" if cves or st["severity"] == "critical" else "info"
+        detail = (f"Lenovo released BIOS {st['latest']} on {st['date']} "
+                  f"({st['severity'] or 'no severity given'}); this laptop has {st['installed']}."
+                  + (f" Fixes {', '.join(cves)}." if cves else "")
+                  + " Lenovo ships it as a Windows program: see docs/vardag.md#firmware.")
+        out.append(finding(
+            f"firmware:bios:{st['latest']}", severity,
+            f"BIOS update {st['latest']} available" + (" (security fix)" if cves else ""),
+            detail,
+            f"Lenovo has released BIOS {st['latest']} (I have {st['installed']}). What does it "
+            "change, is it worth installing, and how do I install it without Windows?"))
+    return out
+
+
 CHECKS: dict[str, Callable[[], list[dict]]] = {
     "failed_units": failed_units, "disk_space": disk_space, "kernel": kernel,
     "packages": packages, "snapshots": snapshots, "crashes": crashes,
@@ -822,7 +864,7 @@ CHECKS: dict[str, Callable[[], list[dict]]] = {
     "security": security, "restarts": restarts, "backups": backups,
     "firewall": firewall, "upstream": upstream, "printers": printers,
     "flatpak": flatpak, "flatpak_updates": flatpak_updates, "disk_health": disk_health,
-    "oom_kills": oom_kills, "btrfs": btrfs,
+    "oom_kills": oom_kills, "btrfs": btrfs, "firmware": firmware,
 }
 
 

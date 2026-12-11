@@ -50,6 +50,13 @@ def test_purge_removes_settings_state_and_users():
     for p in ("/etc/ai", "/var/lib/ai ", "/var/lib/ai-changes", "/var/lib/ai-backup",
               "/var/lib/ai-llm", "/usr/lib/sysusers.d/ai.conf"):
         assert p in purge, p
+    units = (SYSTEM / "systemd").glob("*.service")
+    dirs = set()
+    for u in units:
+        for kind, where in (("StateDirectory", "/var/lib/"), ("CacheDirectory", "/var/cache/")):
+            dirs |= {where + d for d in re.findall(rf'^{kind}=(\S+)', u.read_text(), re.M)}
+    missing = sorted(d for d in dirs if not re.search(re.escape(d) + r'(\s|$)', purge))
+    assert not missing, f"--purge leaves: {missing}"
     users = set(re.findall(r'^u (\S+)', (SYSTEM / "sysusers.d/ai.conf").read_text(), re.M))
     groups = set(re.findall(r'^g (\S+)', (SYSTEM / "sysusers.d/ai.conf").read_text(), re.M))
     assert users and all(u in purge for u in users)
