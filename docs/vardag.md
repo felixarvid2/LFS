@@ -36,6 +36,7 @@ Hälsokollen samlar det som behöver dig: trasiga tjänster, en nästan full dis
 | Efter en uppgradering | Starta om det som kör gamla filer, eller hela datorn efter en ny kernel | `ai-restarts` |
 | Ungefär varje vecka | Flatpak-programmen. COSMIC Store visar dem också | `flatpak update` |
 | Ungefär varje vecka | Koppla in backupdisken | `ai-backup` visar när den senaste kopian togs |
+| Några gånger om året, eller när disken blir full | Rensa lpkg:s cache från gamla versioner | `sudo lpkg clean` |
 | En gång | Registrera backupdisken | `sudo ai-backup enroll` |
 | Vid behov | Spara batteriet när datorn mest sitter i laddaren | Be agenten slå på sparläget, eller `echo 'mode = long-life' \| sudo tee /etc/battery-charge.conf` |
 

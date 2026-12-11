@@ -25,6 +25,7 @@ lpkg needs-rebuild             # t.ex. nvidia-open efter en ny kernel
 lpkg upgrade [namn …]          # alla installerade paket med nyare recept, se nedan
 lpkg upgrade --dry-run         # visa bara vad som skulle göras
 lpkg upstream [namn …]         # recepten mot de senaste uppströmsversionerna, se nedan
+lpkg clean [--dry-run]         # rensa gamla paketarkiv och oanvända källor ur cachen, se nedan
 lpkg --json list               # maskinläsbart, för skript
 lpkg install --no-snapshot …   # utan snapshot först, se nedan
 ```
@@ -103,6 +104,23 @@ Efter den körningen har openssl (4.1.1), d-bus (1.16.6) och kladd (2.21.1) uppd
 *In its series* är den senaste versionen med samma två första siffror, till exempel en ny 7.3.x-kernel. Uppströms nvidia-katalog listar också betaversioner: kontrollera på <https://www.nvidia.com/en-us/drivers/unix/> innan du byter. `--all` visar också recepten som är aktuella, och `--json` ger allt maskinläsbart. Recept som byggs ur repot självt (`cosmic-applet-ai`) får läget `local`.
 
 `ai-upstream.timer` kör kontrollen en gång i veckan som användaren `ai`. Hälsokollen visar resultatet som info, och agenten läser det med `upstream_versions`. En nyare version uppströms går inte att installera förrän receptet uppdaterats: `git pull` i `/usr/src/ai-native-lfs`, eller ändra receptet själv (version, `sha256` eller `commit`), och sedan `sudo lpkg upgrade`.
+
+### Rensa cachen
+
+Cachen i `/var/cache/lpkg` växer med varje ny version: källkoden i `sources/` och de byggda arkiven i `packages/`. Kerneln tar med sitt byggträd för `nvidia-open`, och COSMIC:s git-speglar är stora, så det blir många GB efter några uppgraderingar.
+
+```bash
+sudo lpkg clean --dry-run      # visa vad som skulle tas bort och hur mycket det är
+sudo lpkg clean
+```
+
+| Tas bort | Sparas |
+|---|---|
+| Paketarkiv av versioner som inte är installerade | Arkivet för den installerade versionen, så att den går att installera om utan att byggas, och arkivet för receptets version |
+| Nedladdningar och git-speglar som inget recept använder längre | Det som recepten använder nu |
+| Avbrutna nedladdningar (`*.part`) | git-lfs-objekten i `sources/lfs/` |
+
+lpkg vägrar om något recept inte går att läsa, eftersom dess källor annars skulle se oanvända ut. Efter en rollback till en snapshot kan arkivet för en äldre version vara borta. Då byggs den om från receptet i stället.
 
 ### Snapshot före ändringar
 

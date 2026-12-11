@@ -305,10 +305,14 @@ def _git(*args: str, cwd: Path | None = None) -> str:
     return proc.stdout.strip()
 
 
+def _mirror_path(ctx: Context, src: Source) -> Path:
+    key = re.sub(r"[^A-Za-z0-9._-]+", "_", src.url.split("://", 1)[-1]).strip("_")
+    return ctx.sources_dir / "git" / f"{key}.git"
+
+
 def _git_mirror(ctx: Context, src: Source) -> Path:
     """Bare clone of the repository in the cache, containing src.commit."""
-    key = re.sub(r"[^A-Za-z0-9._-]+", "_", src.url.split("://", 1)[-1]).strip("_")
-    mirror = ctx.sources_dir / "git" / f"{key}.git"
+    mirror = _mirror_path(ctx, src)
     if not mirror.exists():
         log(f"cloning {src.url}")
         mirror.parent.mkdir(parents=True, exist_ok=True)
@@ -1093,6 +1097,92 @@ def _print(obj, as_json: bool, text: str) -> None:
     print(json.dumps(obj, indent=2) if as_json else text)
 
 
+# --------------------------------------------------------------------------
+# Clean the cache
+# --------------------------------------------------------------------------
+
+
+def _all_recipes(ctx: Context) -> list[Recipe]:
+    """Every recipe in the recipes directory. One that does not load is an
+    error: its sources would otherwise look unused."""
+    if not ctx.recipes.is_dir():
+        raise LpkgError(f"no recipes directory at {ctx.recipes} (set LPKG_RECIPES)")
+    recipes, errors = [], []
+    for d in sorted(ctx.recipes.iterdir()):
+        if (d / "recipe.toml").is_file():
+            try:
+                recipes.append(load_recipe(str(d), ctx.recipes))
+            except LpkgError as exc:
+                errors.append(str(exc))
+    if errors:
+        raise LpkgError("cannot tell which sources are in use:\n  " + "\n  ".join(errors))
+    return recipes
+
+
+def _size(path: Path) -> int:
+    if path.is_symlink() or not path.is_dir():
+        return path.lstat().st_size
+    total = 0
+    for dirpath, _dirs, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(dirpath, f)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def clean(ctx: Context, dry_run: bool = False) -> list[dict]:
+    """Remove what no installed package and no current recipe needs: package
+    archives of other versions, downloads and git mirrors that no recipe
+    uses any longer, and interrupted downloads (*.part). The archive of
+    each installed version stays, so it can be reinstalled without a
+    rebuild; so do git-lfs objects (sources/lfs), which are small."""
+    recipes = _all_recipes(ctx)
+    keep_archives = {f"{r['name']}-{r['version']}.tar.xz" for r in ctx.db().packages()}
+    keep_archives |= {f"{r.full_name}.tar.xz" for r in recipes}
+    keep_sources = {src.filename for r in recipes for src in r.sources if not src.is_git}
+    keep_mirrors = {_mirror_path(ctx, src).name for r in recipes for src in r.sources if src.is_git}
+
+    candidates: list[tuple[Path, str]] = []
+    if ctx.packages_dir.is_dir():
+        for f in sorted(ctx.packages_dir.iterdir()):
+            if f.name.endswith(".part") or (f.name.endswith(".tar.xz") and f.name not in keep_archives):
+                candidates.append((f, "package archive of a version that is not installed"))
+    if ctx.sources_dir.is_dir():
+        for f in sorted(ctx.sources_dir.iterdir()):
+            if f.name in ("git", "lfs"):
+                continue
+            if f.name.endswith(".part"):
+                candidates.append((f, "interrupted download"))
+            elif f.name not in keep_sources:
+                candidates.append((f, "download no recipe uses"))
+        git = ctx.sources_dir / "git"
+        if git.is_dir():
+            for m in sorted(git.iterdir()):
+                if m.name not in keep_mirrors:
+                    candidates.append((m, "git mirror no recipe uses"))
+
+    removed = []
+    for path, why in candidates:
+        size = _size(path)
+        if not dry_run:
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+        removed.append({"path": str(path), "bytes": size, "reason": why})
+    return removed
+
+
+def _human(n: int) -> str:
+    for unit in ("B", "KiB", "MiB", "GiB"):
+        if n < 1024 or unit == "GiB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
+        n /= 1024
+    return str(n)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="lpkg", description=__doc__.splitlines()[0])
     p.add_argument("--root", default=os.environ.get("LPKG_ROOT", DEFAULT_ROOT))
@@ -1146,6 +1236,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("-n", "--dry-run", action="store_true", help="only show what would be done")
     s.add_argument("--no-snapshot", action="store_true",
                    help="do not take a btrfs snapshot of / first")
+
+    s = sub.add_parser("clean", help="remove old package archives and unused sources from the cache")
+    s.add_argument("-n", "--dry-run", action="store_true", help="only show what would be removed")
 
     args = p.parse_args(argv)
     root = Path(args.root)
@@ -1225,6 +1318,14 @@ def main(argv: list[str] | None = None) -> int:
             newer = sum(r["status"] == "newer" for r in results)
             _print(shown, args.json, "\n".join(lines + [f"{newer} of {len(results)} recipes "
                                                          "have a newer upstream release"]))
+        elif args.cmd == "clean":
+            removed = clean(ctx, args.dry_run)
+            total = _human(sum(r["bytes"] for r in removed))
+            verb = "would free" if args.dry_run else "freed"
+            _print(removed, args.json, "\n".join(
+                [f"{_human(r['bytes']):>10}  {r['path']}  ({r['reason']})" for r in removed]
+                + [f"{verb} {total} in {len(removed)} item(s)" if removed
+                   else "nothing to remove"]))
         elif args.cmd == "upgrade":
             plan = upgrade_plan(ctx, args.names)
             shown = [{k: v for k, v in i.items() if k != "recipe"} for i in plan]

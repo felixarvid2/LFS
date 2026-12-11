@@ -136,7 +136,8 @@ def disk_space(mounts: tuple[str, ...] = DISKS,
                 f"disk:{mount}", severity, f"{mount} is almost full",
                 f"{gib:.1f} GiB ({free:.0f} %) free.",
                 f"{mount} has only {free:.0f} % free. What takes up the space, and "
-                "what can safely be removed? Old snapshots count too."))
+                "what can safely be removed? Old snapshots count too, and so do old "
+                "package archives in /var/cache/lpkg (sudo lpkg clean --dry-run)."))
     return out
 
 

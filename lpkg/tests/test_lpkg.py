@@ -558,3 +558,56 @@ def test_upstream_cli_and_cache(env, monkeypatch, capsys):
     assert [r["status"] for r in cache["recipes"]] == ["newer", "up to date"]
     assert lpkg.main(args + ["--json", "upstream", "--all"]) == 0
     assert len(json.loads(capsys.readouterr().out)) == 2
+
+
+def test_clean_keeps_what_is_installed_or_in_a_recipe(env, capsys):
+    tmp, root, args = env
+    for v in ("1.0", "2.0"):
+        src = make_source(tmp, "hello", v, {"hello": "#!/bin/sh\n", "hello.conf": "a=1\n"})
+        write_recipe(tmp, "hello", v, src, HELLO_SCRIPT)
+        assert lpkg.main(args + ["build", "hello"]) == 0
+    # 2.0 is the recipe now; install 1.0 from its archive
+    cache = tmp / "cache"
+    assert lpkg.main(args + ["install", "--no-snapshot",
+                             str(cache / "packages/hello-1.0.tar.xz")]) == 0
+    old_build = cache / "packages/hello-0.9.tar.xz"
+    old_build.write_bytes(b"x" * 100)
+    (cache / "sources/hello-0.9.tar.gz").write_bytes(b"y" * 50)
+    (cache / "sources/big.iso.part").write_bytes(b"z")
+    (cache / "sources/git/github.com_old_repo.git/objects").mkdir(parents=True)
+    (cache / "sources/git/github.com_old_repo.git/objects/pack").write_bytes(b"p" * 10)
+    (cache / "sources/lfs").mkdir()
+    (cache / "sources/lfs/abc").write_bytes(b"l")
+    before = sorted(p.name for p in (cache / "sources").iterdir())
+
+    capsys.readouterr()
+    assert lpkg.main(args + ["clean", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "would free" in out and "hello-0.9.tar.xz" in out
+    assert sorted(p.name for p in (cache / "sources").iterdir()) == before
+
+    assert lpkg.main(args + ["--json", "clean"]) == 0
+    removed = {Path(r["path"]).name: r for r in json.loads(capsys.readouterr().out)}
+    # hello-1.0's source tarball: no recipe uses it any more
+    assert set(removed) == {"hello-0.9.tar.xz", "hello-0.9.tar.gz", "big.iso.part",
+                            "github.com_old_repo.git", "hello-1.0.tar.gz"}
+    assert removed["hello-0.9.tar.xz"]["bytes"] == 100
+    assert removed["github.com_old_repo.git"]["bytes"] == 10
+    assert (cache / "packages/hello-1.0.tar.xz").exists()      # installed
+    assert (cache / "packages/hello-2.0.tar.xz").exists()      # the recipe
+    assert (cache / "sources/hello-2.0.tar.gz").exists()
+    assert (cache / "sources/lfs/abc").exists()
+    assert lpkg.main(args + ["clean"]) == 0
+    assert "nothing to remove" in capsys.readouterr().out
+
+
+def test_clean_refuses_when_a_recipe_is_broken(env, capsys):
+    tmp, root, args = env
+    (tmp / "cache/sources").mkdir(parents=True)
+    (tmp / "cache/sources/keep.tar.gz").write_bytes(b"k")
+    d = tmp / "recipes/broken"
+    d.mkdir(parents=True)
+    (d / "recipe.toml").write_text("[package\n")
+    assert lpkg.main(args + ["clean"]) == 1
+    assert "cannot tell which sources are in use" in capsys.readouterr().err
+    assert (tmp / "cache/sources/keep.tar.gz").exists()
