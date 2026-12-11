@@ -63,7 +63,11 @@ Lenovos WMI-moduler (`lenovo-wmi-gamezone`, `lenovo-wmi-other`, `lenovo-wmi-hotk
 
 - **AMD-grafiken, wifi och Bluetooth:** `lpkg install linux-firmware`. Det installerar allt, 1–2 GB. Se receptet om du vill banta.
 - **NVIDIA GSP-firmware:** följer med `nvidia-utils` och installeras i `/usr/lib/firmware/nvidia/<version>/`.
-- **CPU-mikrokod (AMD):** finns i linux-firmware under `amd-ucode/`. Tidig laddning kräver en initramfs, se [BLFS About initramfs](https://www.linuxfromscratch.org/blfs/view/stable-systemd/postlfs/initramfs.html). Annars laddas mikrokoden sent, vilket fungerar men är mindre bra.
+- **CPU-mikrokod (AMD):** finns i linux-firmware under `amd-ucode/`. Kerneln letar bara efter mikrokod i en initramfs och i firmware som är inbyggd i kernelfilen. Sen laddning är avslagen. Utan initramfs skulle filen i `/usr/lib/firmware` alltså aldrig användas, och processorn skulle köra den mikrokod som BIOS har med sig.
+  - Därför bygger kernelreceptet in filen för byggdatorns processorfamilj med `CONFIG_EXTRA_FIRMWARE`, till exempel `amd-ucode/microcode_amd_fam19h.bin` för Zen 4. Det kräver att `linux-firmware` är installerat före `linux`.
+  - **Ny mikrokod i linux-firmware kommer inte med förrän du bygger om kerneln** (`lpkg install linux`).
+  - Bygger du för en annan dator: sätt `MICROCODE_FW` till rätt fil, eller till tomt för att låta bli.
+  - Kontroll efter start: `journalctl -k -b | grep -i microcode`. Raden `Updated early from: 0x… to 0x…` betyder att filen hade nyare mikrokod än BIOS. Står det bara `Current revision` var BIOS:ens lika ny, vilket är vanligt för bärbara Ryzen där AMD levererar rättningar via BIOS-uppdateringar.
 
 ## GRUB med btrfs
 

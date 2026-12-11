@@ -32,6 +32,7 @@ Kerneln startade 2026-12-10 (se [`provbygge.md`](provbygge.md)), men konfigurati
 - [ ] Mobil som USB-modem (`rndis_host`, `cdc_ncm`)
 - [ ] Handkontroll (`xpad`, `hid_playstation` eller motsvarande)
 - [ ] USB-sticka med NTFS (`mount -t ntfs3`)
+- [ ] Bygget skriver `linux: building in microcode amd-ucode/microcode_amd_fam19h.bin`. Skriver det i stället att filen saknas är Pop!_OS-filerna troligen komprimerade (`ls /usr/lib/firmware/amd-ucode/`), och då är det väntat. Efter omstart: `journalctl -k -b | grep -i microcode` visar revisionen
 - [ ] Tillbaka till Pop!_OS-kerneln efter nästa omstart; ta bort med `ta-bort-kernel.sh`
 
 ### A2. NVIDIA mot 7.3.8-ai
@@ -342,6 +343,7 @@ Skriptet visar PSI, swap och zram, och vilka `app-*.service` COSMIC har startat.
 - [ ] `findmnt /`, `/home` och `/.snapshots` visar `@`, `@home` och `@snapshots`
 - [ ] `sudo ai-snapshot check` säger att layouten är rätt
 - [ ] Wifi, ljud, Bluetooth och USB-C som i A1
+- [ ] `journalctl -k -b | grep -i microcode` visar att mikrokoden lästes tidigt ([kernel.md](kernel.md#firmware))
 - [ ] Sleep och väckning (lock stängt och öppnat)
 
 ### B2. TPM och hemligheter

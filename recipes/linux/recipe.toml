@@ -13,6 +13,10 @@
 #                 modules listed in it (from `lsmod` on a live system)
 #   recipes/linux/hardware.config  drivers for the target laptop, merged after
 #                 ai-native.config (needed with the defconfig base)
+#   MICROCODE_FW  CPU microcode file to build into the kernel, relative to
+#                 /usr/lib/firmware. Default: the AMD file for the CPU family
+#                 of the build machine. Empty: build none in. Set it when you
+#                 build for another machine than the one you build on.
 
 [package]
 name = "linux"
@@ -42,6 +46,36 @@ fi
 frags="$RECIPE_DIR/ai-native.config"
 [ -f "$RECIPE_DIR/hardware.config" ] && frags="$frags $RECIPE_DIR/hardware.config"
 scripts/kconfig/merge_config.sh -m .config $frags
+
+# Early CPU microcode without an initramfs: build it into the kernel image
+# (Documentation/arch/x86/microcode.rst, "Builtin microcode"). The early
+# loader only looks in an initramfs and in built-in firmware, and late
+# loading is off, so a file in /usr/lib/firmware alone is never applied.
+# New microcode in linux-firmware therefore needs a kernel rebuild.
+fwdir=/usr/lib/firmware
+if [ -z "${MICROCODE_FW+set}" ]; then
+    MICROCODE_FW=
+    if grep -q '^vendor_id.*AuthenticAMD' /proc/cpuinfo; then
+        case $(awk '/^cpu family/ {print $4; exit}' /proc/cpuinfo) in
+            21) MICROCODE_FW=amd-ucode/microcode_amd_fam15h.bin ;;
+            22) MICROCODE_FW=amd-ucode/microcode_amd_fam16h.bin ;;
+            23) MICROCODE_FW=amd-ucode/microcode_amd_fam17h.bin ;;
+            25) MICROCODE_FW=amd-ucode/microcode_amd_fam19h.bin ;;
+            26) MICROCODE_FW=amd-ucode/microcode_amd_fam1ah.bin ;;
+            *)  MICROCODE_FW=amd-ucode/microcode_amd.bin ;;
+        esac
+    fi
+fi
+if [ -n "$MICROCODE_FW" ]; then
+    if [ -f "$fwdir/$MICROCODE_FW" ]; then
+        echo "linux: building in microcode $MICROCODE_FW"
+        scripts/config --set-str EXTRA_FIRMWARE "$MICROCODE_FW" \
+                       --set-str EXTRA_FIRMWARE_DIR "$fwdir"
+    else
+        echo "linux: $fwdir/$MICROCODE_FW is missing, no early microcode" >&2
+        echo "       (lpkg install linux-firmware first, then rebuild linux)" >&2
+    fi
+fi
 make olddefconfig
 make
 
