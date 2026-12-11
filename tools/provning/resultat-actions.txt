@@ -1,0 +1,69 @@
+# actions-provet, 2026-12-11T09:30:47+01:00, 7.2.15-76070215-generic, pkcheck version 124, systemd 255 (255.4-1ubuntu8.19pop0~1795122377~24.04~262549a), nmcli 1.46.0
+== Python-miljö
+ok
+== 1. testerna för mcp_actions (regeltestet hoppas över utan node)
+.s..........                                                             [100%]
+=========================== short test summary info ============================
+SKIPPED [1] agent/tests/test_mcp_actions.py:45: needs node to run the rule
+11 passed, 1 skipped in 2.90s
+== 2. polkit-regeln (0 = ja, 1 = nej, 2 = kräver lösenord)
+skapade tillfällig användare ai
+ai startar om NetworkManager.service (ska vara 0): 0
+ai startar om bluetooth.service (ska vara 0): 0
+ai startar om cups.service (ska vara 0): 0
+ai startar om systemd-resolved.service (ska vara 0): 0
+ai startar om dbus.service (ska vara 1): 1
+ai startar om polkit.service (ska vara 1): 1
+ai startar om systemd-logind.service (ska vara 1): 1
+ai startar om gdm.service (ska vara 1): 1
+ai startar om display-manager.service (ska vara 1): 1
+ai startar om ai-goose.service (ska vara 1): 1
+ai startar om getty@tty1.service (ska vara 1): 1
+ai startar om user@1000.service (ska vara 1): 1
+ai stop cups.service (ska vara 1): 1
+ai start cups.service (ska vara 1): 1
+ai reload cups.service (ska vara 1): 1
+ai manage-unit-files (ska vara 1): 1
+felix startar om cups.service (ska vara 2, eller 0 om du redan har angett lösenord): 2
+ai NetworkManager network-control (ska vara 0): 0
+ai NetworkManager wifi.scan (ska vara 0): 0
+ai NetworkManager enable-disable-network (ska vara 1): 1
+ai NetworkManager enable-disable-wifi (ska vara 1): 1
+ai NetworkManager settings.modify.system (ska vara 1): 1
+ai NetworkManager settings.modify.own (ska vara 1): 1
+ai org.freedesktop.udisks2.filesystem-mount (ska vara 1, 99-ai-deny): 1
+felix org.freedesktop.udisks2.filesystem-mount (ska inte vara 1): 0
+ai org.freedesktop.login1.power-off (ska vara 1, 99-ai-deny): 1
+felix org.freedesktop.login1.power-off (ska inte vara 1): 0
+ai org.freedesktop.timedate1.set-time (ska vara 1, 99-ai-deny): 1
+felix org.freedesktop.timedate1.set-time (ska inte vara 1): 0
+ai org.freedesktop.Flatpak.metadata-update (ska inte vara 1, undantaget): 0
+== 3. systemctl som ai mot två provenheter som inte gör något
+ai: restart lfs-prov-dummy.service, exitkod 0 (ska vara 0)
+Failed to stop lfs-prov-dummy.service: Access denied
+See system logs and 'systemctl status lfs-prov-dummy.service' for details.
+ai: stop lfs-prov-dummy.service, exitkod 4 (ska inte vara 0)
+Failed to restart ai-prov-dummy.service: Access denied
+See system logs and 'systemctl status ai-prov-dummy.service' for details.
+ai: restart ai-prov-dummy.service, exitkod 4 (ska inte vara 0)
+systemd loggar vem som startade om:
+Dec 11 09:31:52 pop-os systemd[1]: Stopped lfs-prov-dummy.service - Provenhet för prova-actions.sh.
+Dec 11 09:31:52 pop-os systemd[1]: Stopping lfs-prov-dummy.service - Provenhet för prova-actions.sh...
+Dec 11 09:31:52 pop-os systemd[1]: Starting lfs-prov-dummy.service - Provenhet för prova-actions.sh...
+Dec 11 09:31:52 pop-os systemd[1]: Finished lfs-prov-dummy.service - Provenhet för prova-actions.sh.
+== 4. NetworkManager som ai
+org.freedesktop.NetworkManager.enable-disable-network             no    
+org.freedesktop.NetworkManager.network-control                    yes   
+org.freedesktop.NetworkManager.settings.modify.system             no    
+org.freedesktop.NetworkManager.wifi.scan                          yes   
+ai: wifi rescan, exitkod 0 (0, eller fel om en skanning nyss gjordes)
+== 5. MCP-verktyget restart_service som ai
+tool=restart_service args={"unit": "lfs-prov-dummy.service", "reason": "prova-actions.sh"}
+restarted lfs-prov-dummy.service: active/exited
+tool=restart_service args={"unit": "ai-prov-dummy.service", "reason": "prova-actions.sh"}
+tool=restart_service args={"unit": "dbus.service", "reason": "prova-actions.sh"}
+restart_service lfs-prov-dummy.service -> {'unit': 'lfs-prov-dummy.service', 'active_state': 'active', 'sub_state': 'exited', 'result': 'success'}
+restart_service ai-prov-dummy.service -> nekad: ai-prov-dummy.service may not be restarted by the agent; ask the user to run: sudo systemctl restart ai-prov-dummy.service
+restart_service dbus.service -> nekad: dbus.service may not be restarted by the agent; ask the user to run: sudo systemctl restart dbus.service
+== städar
+klart, resultat i /home/felix/LFS/tools/provning/resultat-actions.txt

@@ -1,0 +1,14 @@
+== enhetstester
+..............                                                           [100%]
+14 passed in 0.25s
+== diskarna
+/dev/nvme0
+smartctl 7.4 2023-08-01 r5530 [x86_64-linux-7.2.15-76070215-generic] (local build)
+== som root
+/dev/nvme0 WD PC SN7100S SDFPMSL-512G-1101: OK, used 0 %, media errors 0, written 4.6 TB, 30 °C, 49 h
+OK: smartctl läste diskarna som root
+== i tjänstens sandlåda
+/dev/nvme0 WD PC SN7100S SDFPMSL-512G-1101: OK, used 0 %, media errors 0, written 4.6 TB, 30 °C, 49 h
+OK: smartctl läste diskarna i sandlådan
+== hälsokollen med den här rapporten
+  inga fynd: diskarna mår bra

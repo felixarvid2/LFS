@@ -1,0 +1,16 @@
+== prova-restarts 2026-12-11T09:34:28+01:00
+== 1. enhetstester
+.........                                                                [100%]
+9 passed in 3.30s
+== 2. ett program med ett utbytt bibliotek
+OK: hittad i app-com.system76.CosmicTerm@J0YIaQb8.service (user)
+== 3. det riktiga systemet
+-- som du:
+(not root: only your own processes were checked)
+Nothing runs replaced files: no restart needed.
+-- med sudo (alla processer):
+Nothing runs replaced files: no restart needed.
+== 4. i sandlådan från ai-restarts.service
+utan sandlåda 0 enheter, i sandlådan 0; complete=True
+OK: samma enheter
+== klart: /home/felix/LFS/tools/provning/resultat-restarts.txt

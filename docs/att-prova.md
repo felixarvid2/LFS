@@ -81,13 +81,15 @@ sudo bash tools/provning/prova-actions.sh
 
 Skriptet startar inte om något riktigt, bara två provenheter som inte gör något. Allt tas bort efteråt.
 
-- [ ] polkit säger ja (0) för `ai` att starta om NetworkManager, bluetooth, cups och systemd-resolved
-- [ ] polkit säger nej (1) för `ai` om dbus, polkit, logind, gdm, `display-manager`, `ai-goose`, getty och `user@`, och om `stop`, `start` och `reload`
-- [ ] Du får 2 (lösenord) och inte 0 för samma omstart, om du inte nyss har angett lösenordet
-- [ ] NetworkManager: `ai` får `network-control` och `wifi.scan`, men inte `enable-disable-network` eller `settings.modify.system`
-- [ ] `99-ai-deny.rules`: `ai` får 1 för UDisks montering, avstängning via logind och att ställa klockan, medan du får 2 eller 0. Flatpaks `metadata-update` ger inte 1 för `ai`
-- [ ] `systemctl restart` som `ai` lyckas för `lfs-prov-dummy.service` och nekas för `ai-prov-dummy.service`, och `stop` nekas
-- [ ] MCP-verktyget `restart_service` som `ai` lyckas för provenheten och nekar dbus med kommandot att köra själv
+- [x] polkit säger ja (0) för `ai` att starta om NetworkManager, bluetooth, cups och systemd-resolved
+- [x] polkit säger nej (1) för `ai` om dbus, polkit, logind, gdm, `display-manager`, `ai-goose`, getty och `user@`, och om `stop`, `start` och `reload`
+  - 2026-12-11: första körningen gav 0 för `gdm.service`: den saknades i `AI_DENIED_UNITS`. `gdm*.service` är tillagd i `50-ai-actions.rules`, och andra körningen gav 1.
+- [x] Du får 2 (lösenord) och inte 0 för samma omstart, om du inte nyss har angett lösenordet
+- [x] NetworkManager: `ai` får `network-control` och `wifi.scan`, men inte `enable-disable-network` eller `settings.modify.system`
+- [x] `99-ai-deny.rules`: `ai` får 1 för UDisks montering, avstängning via logind och att ställa klockan, medan du får 2 eller 0. Flatpaks `metadata-update` ger inte 1 för `ai`
+- [x] `systemctl restart` som `ai` lyckas för `lfs-prov-dummy.service` och nekas för `ai-prov-dummy.service`, och `stop` nekas
+- [x] MCP-verktyget `restart_service` som `ai` lyckas för provenheten och nekar dbus med kommandot att köra själv
+  - 2026-12-11: första körningen föll på att `ai` inte får läsa regelfilen i repot under `/home` (0750). Skriptet ger nu `ai` en kopia i sin tillfälliga katalog.
 
 ### A4c. Ändringar i `/etc` med riktig polkit
 
@@ -97,16 +99,16 @@ sudo bash tools/provning/prova-changes.sh
 
 Skriptet ändrar inget i den riktiga `/etc`. Hjälparen körs som root mot en kopia i en tillfällig katalog, och polkit-regeln tas bort efteråt.
 
-- [ ] polkit säger ja (0) för `ai` att ändra drop-ins i `logind.conf.d` och NetworkManagers `conf.d`, och `/etc/bluetooth/main.conf`. Den säger också ja till att installera `kladd`
-- [ ] polkit säger nej (1) för `ai` om `logind.conf`, sudoers, `/etc/ai`, PAM, `/etc/systemd/system`, udev, `/etc/hosts`, en sökväg med `..`, och om att installera `linux`, `nvidia-open` och `goose`
-- [ ] Du får 2 (lösenord) och inte 0, om du inte nyss har angett lösenordet
-- [ ] Hjälparen, frågad av `ai`:
-  - [ ] ändrar `main.conf` och skapar `logind.conf.d/50-ai.conf`
-  - [ ] nekar sudoers
-  - [ ] ångrar ändringen, så att `#AutoEnable=true` är tillbaka
-  - [ ] `ai-changes` listar alla tre ändringarna
-- [ ] Samma ändring frågad av dig nekas av polkit
-- [ ] Utan btrfs-snapshots och med `require_snapshot = true` nekas ändringen, och filen är orörd
+- [x] polkit säger ja (0) för `ai` att ändra drop-ins i `logind.conf.d` och NetworkManagers `conf.d`, och `/etc/bluetooth/main.conf`. Den säger också ja till att installera `kladd`
+- [x] polkit säger nej (1) för `ai` om `logind.conf`, sudoers, `/etc/ai`, PAM, `/etc/systemd/system`, udev, `/etc/hosts`, en sökväg med `..`, och om att installera `linux`, `nvidia-open` och `goose`
+- [x] Du får 2 (lösenord) och inte 0, om du inte nyss har angett lösenordet
+- [x] Hjälparen, frågad av `ai`:
+  - [x] ändrar `main.conf` och skapar `logind.conf.d/50-ai.conf`
+  - [x] nekar sudoers
+  - [x] ångrar ändringen, så att `#AutoEnable=true` är tillbaka
+  - [x] `ai-changes` listar alla tre ändringarna
+- [x] Samma ändring frågad av dig nekas av polkit
+- [x] Utan btrfs-snapshots och med `require_snapshot = true` nekas ändringen, och filen är orörd
 - [ ] Med agenten installerad (A5): kör `install-agent.sh` igen och sätt `require_snapshot = false` i `/etc/ai/agent.toml`, eftersom Pop!_OS inte har snapshot-layouten. Be sedan `ai` att begränsa journalen till 500 MB:
   - [ ] `ai` frågar, och efter `y` finns `/etc/systemd/journald.conf.d/*.conf`
   - [ ] `sudo ai-changes show <id>` visar diffen, och `journalctl -u 'ai-changes@*'` visar anropet
@@ -230,10 +232,12 @@ Kör som ditt vanliga konto, med venv:en från Förberedelse. Kör först pip-ra
 bash tools/provning/prova-advisories.sh
 ```
 
-- [ ] Enhetstesterna går igenom
-- [ ] Hämtningen från linuxfromscratch.org går igenom, och nästan alla meddelanden har en version (i containern 2026-12-10: 161 meddelanden, 6 utan version)
+- [x] Enhetstesterna går igenom
+- [x] Hämtningen från linuxfromscratch.org går igenom, och nästan alla meddelanden har en version (i containern 2026-12-10: 161 meddelanden, 6 utan version)
+  - 2026-12-11: 169 meddelanden, 6 utan version, hämtat på 4,5 s.
 - [ ] Träffarna är rimliga. Kontrollera några mot <https://www.linuxfromscratch.org/advisories/> (Version 13.1). Ett nybyggt 13.1 ska till exempel träffas av expat, openssl och vim
-- [ ] Hälsokollen gör ett fynd per paket. Critical och High är `problem`
+  - 2026-12-11: expat, openssl och vim träffas, liksom pcre2, util-linux, zlib med flera. Inte jämfört för hand mot webbsidan.
+- [x] Hälsokollen gör ett fynd per paket. Critical och High är `problem`
 
 ### A12. Omstartskollen
 
@@ -243,11 +247,12 @@ Kör som ditt vanliga konto, med venv:en från Förberedelse. Kör först pip-ra
 bash tools/provning/prova-restarts.sh
 ```
 
-- [ ] Enhetstesterna går igenom
-- [ ] Steg 2 säger `OK: hittad i …`: programmet som hade det gamla biblioteket laddat hittas
-- [ ] Steg 3: med sudo hittas tjänster, inte bara dina egna program. Stämmer råden? Jämför med `sudo needrestart -b` om du har det
-- [ ] Steg 4: sandlådan från `ai-restarts.service` ger samma enheter och `complete=True`
-- [ ] Läs `tools/provning/resultat-restarts.txt` innan du pushar den
+- [x] Enhetstesterna går igenom
+- [x] Steg 2 säger `OK: hittad i …`: programmet som hade det gamla biblioteket laddat hittas
+- [x] Steg 3: med sudo hittas tjänster, inte bara dina egna program. Stämmer råden? Jämför med `sudo needrestart -b` om du har det
+  - 2026-12-11: inget kör utbytta filer just nu, varken som användare eller root. `needrestart` finns inte installerat, så ingen jämförelse.
+- [x] Steg 4: sandlådan från `ai-restarts.service` ger samma enheter och `complete=True`
+- [x] Läs `tools/provning/resultat-restarts.txt` innan du pushar den
 
 ### A13. Snapshots av /home och säkerhetskopior
 
@@ -258,8 +263,9 @@ sudo apt install btrfs-progs
 bash tools/provning/prova-backup.sh
 ```
 
-- [ ] Steg 2: alla btrfs-tester går igenom med Pop!_OS kernel, inga `SKIPPED`. Där skickas en kopia först helt och sedan inkrementellt till "disken", och en fil hämtas tillbaka ur en snapshot av /home. Symlänker som planterats på "disken" och i hemkatalogen vägras, och en oregistrerad disk får ingen kopia. Monteringen använder `nosymfollow`, som kräver kernel 5.10
-- [ ] Inga loop-enheter kvar efteråt
+- [x] Steg 2: alla btrfs-tester går igenom med Pop!_OS kernel, inga `SKIPPED`. Där skickas en kopia först helt och sedan inkrementellt till "disken", och en fil hämtas tillbaka ur en snapshot av /home. Symlänker som planterats på "disken" och i hemkatalogen vägras, och en oregistrerad disk får ingen kopia. Monteringen använder `nosymfollow`, som kräver kernel 5.10
+  - 2026-12-11: 45 tester som root, inga hoppades över. `btrfs-progs` 6.6.3 uppackat ur paketet och lagt tillfälligt i `/usr/sbin`, som i A4. Ett test (`test_send_keeps_file_names_out_of_the_state`) föll när `btrfs` saknades; det hoppas nu över.
+- [x] Inga loop-enheter kvar efteråt
 
 ### A14. Brandväggen
 
@@ -270,8 +276,8 @@ sudo apt install nftables iproute2
 bash tools/provning/prova-brandvagg.sh
 ```
 
-- [ ] Alla rader säger `OK` (i containern 2026-12-10 med nft 1.0.9: alla utom ping, som saknades där)
-- [ ] Efteråt: `ip netns list` är tom
+- [x] Alla rader säger `OK` (i containern 2026-12-10 med nft 1.0.9: alla utom ping, som saknades där)
+- [x] Efteråt: `ip netns list` är tom
 
 ### A15. Recepten mot uppströms
 
@@ -281,7 +287,8 @@ Kör var som helst, utan sudo. Det hämtar bara taggar och kataloglistor.
 python3 lpkg/lpkg.py --recipes recipes upstream --all
 ```
 
-- [ ] Inga `unknown` (i containern 2026-12-10: inga, nio recept var efter uppströms)
+- [x] Inga `unknown` (i containern 2026-12-10: inga, nio recept var efter uppströms)
+  - 2026-12-11: inga `unknown`. 6 av 67 recept är efter uppströms: goose 1.63.0, libostree 2026.7, llama-cpp b13186, nvidia-open och nvidia-utils 620.85.02, vim 9.2.1514.
 
 ### A16. Skrivare
 
@@ -293,8 +300,9 @@ tools/provning/prova-skrivare.sh
 
 Skriptet lägger till en tillfällig kö mot en adress där ingen skrivare finns, stoppar den och tar bort den igen. Det rör inte dina riktiga skrivare, men det frågar efter sudo. Resultatet hamnar i `tools/provning/resultat-skrivare.txt` och innehåller namnen på dina skrivare.
 
-- [ ] Skriptet säger OK på båda raderna
+- [x] Skriptet säger OK på båda raderna
 - [ ] `printers` (via `ai-mcp-hardware` eller agenten) listar dina riktiga skrivare med rätt läge
+  - 2026-12-11: inga skrivare är inlagda på laptopen (`lpstat`: No destinations added), så det finns inget att lista.
 
 ### A17. Batteriets laddgräns
 
@@ -306,8 +314,9 @@ tools/provning/prova-batteri.sh
 
 Skriptet läser laddläget, slår på sparläget (`long-life`) med en tillfällig inställningsfil och sudo, läser det igen och ställer tillbaka det som det var. `/etc/battery-charge.conf` rörs inte. Resultatet hamnar i `tools/provning/resultat-batteri.txt`.
 
-- [ ] Kärnan visar `charge_types` på `BAT0` (Linux 6.17 eller senare), eller `conservation_mode` på äldre kärnor
-- [ ] Skriptet säger OK på båda raderna
+- [x] Kärnan visar `charge_types` på `BAT0` (Linux 6.17 eller senare), eller `conservation_mode` på äldre kärnor
+  - 2026-12-11: Pop!_OS 7.2.15 har båda: `charge_types` (`[Fast] Standard Long_Life`) och `conservation_mode`. Agenten använder `charge_types`.
+- [x] Skriptet säger OK på båda raderna
 - [ ] Med sparläget på och laddaren i stannar laddningen vid ungefär 80 % (kolla `capacity` efter en stund)
 
 ### A18. Diskhälsa (SMART)
@@ -320,9 +329,10 @@ tools/provning/prova-disk.sh
 
 Skriptet läser diskarna två gånger med sudo: som vanlig root, och i sandlådan från `system/systemd/ai-disk-health.service` via `systemd-run`. Det skriver ingenting till diskarna. Resultatet hamnar i `tools/provning/resultat-disk.txt` och innehåller diskens modell men inget serienummer. Sandlådans del är inte provad i containern, som saknar systemd och riktiga diskar.
 
-- [ ] Skriptet säger OK på båda raderna (som root och i sandlådan)
-- [ ] Raden för `/dev/nvme0` visar modellen, `used … %`, `written … TB`, temperatur och timmar, och värdena stämmer med `sudo smartctl -a /dev/nvme0`
-- [ ] Hälsokollen ger inga fynd för en frisk disk
+- [x] Skriptet säger OK på båda raderna (som root och i sandlådan)
+- [x] Raden för `/dev/nvme0` visar modellen, `used … %`, `written … TB`, temperatur och timmar, och värdena stämmer med `sudo smartctl -a /dev/nvme0`
+  - 2026-12-11: WD PC SN7100S 512 GB: used 0 %, 4,6 TB skrivet, 30 °C, 49 h. Samma värden som `smartctl -a`. Sandlådan läste disken utan fel.
+- [x] Hälsokollen ger inga fynd för en frisk disk
 - [ ] Säger sandlådan nej: vilket fel står det? (`DeviceAllow` eller en capability som saknas)
 - [ ] På LFS-systemet efter `lpkg install desktop-defaults`: `systemctl list-timers 'btrfs-scrub*'` visar nästa scrub, och `sudo systemctl start btrfs-scrub@-.service` går klart utan fel (`sudo btrfs scrub status /`)
 
@@ -353,8 +363,10 @@ fwupdmgr get-updates >> tools/provning/resultat-fwupd.txt 2>&1
 
 Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
 
-- [ ] Vilka enheter listar `get-devices` som uppdaterbara (UEFI, SSD, annat)? …
-- [ ] Finns det uppdateringar i `get-updates`? …
+- [x] Vilka enheter listar `get-devices` som uppdaterbara (UEFI, SSD, annat)?
+  - 2026-12-11: uppdaterbara: System Firmware (UEFI), UEFI dbx, två "UEFI Device Firmware", SSD:n (WD SN7100S), fingeravtrycksläsaren (FTCS0038) och webbkameran. LVFS har firmware bara för två av dem: System Firmware och dbx.
+- [x] Finns det uppdateringar i `get-updates`?
+  - 2026-12-11: en: Secure Boot dbx 20230501 → 20260707. System Firmware har redan den senaste på LVFS. Inget för SSD:n, kameran eller fingeravtrycksläsaren.
 
 ## B. På LFS-systemet
 

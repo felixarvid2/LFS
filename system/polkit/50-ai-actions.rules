@@ -19,6 +19,7 @@ var AI_DENIED_UNITS = [
     "polkit.service",
     "systemd-*.service",
     "display-manager.service",
+    "gdm*.service",
     "greetd.service",
     "cosmic-greeter*.service",
     "getty@*.service",

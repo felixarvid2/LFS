@@ -1,0 +1,15 @@
+== enhetstester
+...............                                                          [100%]
+15 passed in 0.21s
+== kärnan
+7.2.15-76070215-generic
+  /sys/class/power_supply/BAT0/charge_types: [Fast] Standard Long_Life
+  /sys/bus/platform/drivers/ideapad_acpi/VPC2004:00/conservation_mode: 0
+== som agenten ser det
+  BAT0: läge fast, lägen ['fast', 'standard', 'long-life'], via charge_types, gräns None
+== slå på long-life (var: fast)
+BAT0: charge type Long_Life
+OK: läget är long-life
+== tillbaka till fast
+BAT0: charge type Fast
+OK: läget är fast igen

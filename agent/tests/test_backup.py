@@ -390,6 +390,8 @@ def test_restore_never_writes_through_a_symlink(system):
 
 
 def test_send_keeps_file_names_out_of_the_state(tmp_path, capsys):
+    if shutil.which("btrfs") is None:
+        pytest.skip("needs btrfs-progs")
     plain = tmp_path / "not-a-subvolume"
     plain.mkdir()
     (tmp_path / "dest").mkdir()

@@ -1,0 +1,29 @@
+== prova-brandvagg 2026-12-11T09:35:04+01:00
+kernel 7.2.15-76070215-generic, nftables v1.0.9 (Old Doc Yak #3)
+== 1. enhetstester
+.....                                                                    [100%]
+5 passed in 2.93s
+== 2. syntaxkontroll
+OK: nftables.conf
+OK: fallback.nft
+== 3. en server bakom brandväggen
+-- utan brandvägg
+OK: port 8080 OPEN
+OK: port 2222 OPEN
+-- med brandväggen
+OK: port 8080 closed
+OK: port 2222 closed
+OK: ping svarar
+OK: utgående anslutning och svaret
+-- med local-only.nft
+OK: port 8080 OPEN
+OK: port 2222 closed
+-- reload med ett fel: de gamla reglerna står kvar
+OK: nft vägrade
+OK: port 8080 OPEN
+OK: port 2222 closed
+-- start med ett fel: reservreglerna (som nftables.service)
+OK: misslyckades, med reservreglerna
+OK: port 8080 closed
+OK: utgående fungerar med reservreglerna
+== klart: /home/felix/LFS/tools/provning/resultat-brandvagg.txt

@@ -125,7 +125,10 @@ as_ai nmcli general permissions | grep -E 'network-control|wifi.scan|enable-disa
 as_ai nmcli device wifi rescan 2>&1; echo "ai: wifi rescan, exitkod $? (0, eller fel om en skanning nyss gjordes)"
 
 echo "== 5. MCP-verktyget restart_service som ai"
-as_ai env AI_ACTIONS_RULES="$REPO/system/polkit/50-ai-actions.rules" HOME="$T" \
+# A copy that "ai" can read: the repo usually lies under a home directory
+# that is closed to other users.
+install -m644 "$REPO/system/polkit/50-ai-actions.rules" "$T/50-ai-actions.rules"
+as_ai env AI_ACTIONS_RULES="$T/50-ai-actions.rules" HOME="$T" \
     "$T/venv/bin/python" - "$OK_UNIT" "$NO_UNIT" <<'EOF'
 import sys
 from mcp.server.mcpserver.exceptions import ToolError

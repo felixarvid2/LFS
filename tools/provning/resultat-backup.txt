@@ -1,0 +1,15 @@
+== prova-backup 2026-12-11T09:34:37+01:00
+kernel 7.2.15-76070215-generic, btrfs-progs v6.6.3
+== 1. tester som vanlig användare (btrfs-testerna hoppas över)
+.....sssssss.s.                                                          [100%]
+7 passed, 8 skipped in 2.87s
+== 2. btrfs-testerna som root, på loop-enheter
+.............................................                            [100%]
+45 passed in 19.83s
+loop-enheter kvar efter testerna (ska vara 0): 0
+== 3. status utan installation
+Home snapshots: none yet (ai-home-snapshot.timer)
+Last backup: never. Format a disk with the label ai-backup and enroll it, see docs/agent.md#säkerhetskopior
+No backup disk is enrolled: sudo ai-backup enroll
+Backup disk: not attached
+== klart: /home/felix/LFS/tools/provning/resultat-backup.txt

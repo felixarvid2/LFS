@@ -1,0 +1,12 @@
+== enhetstester
+...                                                                      [100%]
+3 passed in 0.17s
+== dina skrivare, som agenten ser dem
+  CUPS igång: True
+== en tillfällig kö som stoppas
+  ai-prova: stopped, jobb 0, tar emot True, orsaker ['paused'], standard False
+  CUPS igång: True
+  fynd: printer:stopped:ai-prova info - The printer ai-prova is stopped
+OK: den stoppade kön är ett info-fynd
+OK: kön är borttagen
+Resultatet finns i /home/felix/LFS/tools/provning/resultat-skrivare.txt

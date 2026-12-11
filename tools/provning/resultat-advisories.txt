@@ -1,0 +1,132 @@
+== prova-advisories 2026-12-11T09:33:20+01:00
+== 1. enhetstester
+........................................................                 [100%]
+56 passed in 4.32s
+== 2. hämta från linuxfromscratch.org
+169 advisories for LFS 13.1 and later saved in /tmp/tmp.fDlqxgGZhJ/state/advisories.json
+
+real	0m4.519s
+user	0m1.746s
+sys	0m0.109s
+169 meddelanden, 6 utan version: sa-13.1-128 sa-13.1-085 sa-13.1-075 sa-13.1-029 sa-13.1-025 sa-13.1-010
+== 3. mot alla LFS 13.1-paket
+lpkg: acl-2.4.0 registered as installed (no file list)
+lpkg: attr-2.6.0 registered as installed (no file list)
+lpkg: autoconf-2.73 registered as installed (no file list)
+lpkg: automake-1.18.1 registered as installed (no file list)
+lpkg: bash-5.3 registered as installed (no file list)
+lpkg: bc-7.0.3 registered as installed (no file list)
+lpkg: binutils-2.47 registered as installed (no file list)
+lpkg: bison-3.8.2 registered as installed (no file list)
+lpkg: bzip2-1.0.8 registered as installed (no file list)
+lpkg: coreutils-9.11 registered as installed (no file list)
+lpkg: d-bus-1.16.2 registered as installed (no file list)
+lpkg: dejagnu-1.6.3 registered as installed (no file list)
+lpkg: diffutils-3.12 registered as installed (no file list)
+lpkg: e2fsprogs-1.47.4 registered as installed (no file list)
+lpkg: elfutils-0.195 registered as installed (no file list)
+lpkg: expat-2.8.3 registered as installed (no file list)
+lpkg: expect-5.45.4 registered as installed (no file list)
+lpkg: file-5.48 registered as installed (no file list)
+lpkg: findutils-4.11.0 registered as installed (no file list)
+lpkg: flex-2.6.4 registered as installed (no file list)
+lpkg: flit-core-4.0.2 registered as installed (no file list)
+lpkg: gawk-5.4.1 registered as installed (no file list)
+lpkg: gcc-16.2.0 registered as installed (no file list)
+lpkg: gdbm-1.26 registered as installed (no file list)
+lpkg: gettext-1.0 registered as installed (no file list)
+lpkg: glibc-2.44 registered as installed (no file list)
+lpkg: gmp-6.3.0 registered as installed (no file list)
+lpkg: gperf-3.3 registered as installed (no file list)
+lpkg: grep-3.12 registered as installed (no file list)
+lpkg: groff-1.24.1 registered as installed (no file list)
+lpkg: grub-2.14 registered as installed (no file list)
+lpkg: gzip-1.14 registered as installed (no file list)
+lpkg: iana-etc-20260805 registered as installed (no file list)
+lpkg: inetutils-2.8 registered as installed (no file list)
+lpkg: iproute2-7.1.0 registered as installed (no file list)
+lpkg: jinja2-3.1.6 registered as installed (no file list)
+lpkg: kbd-2.10.0 registered as installed (no file list)
+lpkg: kmod-34.2 registered as installed (no file list)
+lpkg: less-704 registered as installed (no file list)
+lpkg: libcap-2.78 registered as installed (no file list)
+lpkg: libffi-3.8.0 registered as installed (no file list)
+lpkg: libpipeline-1.5.8 registered as installed (no file list)
+lpkg: libtool-2.6.2 registered as installed (no file list)
+lpkg: libxcrypt-4.5.2 registered as installed (no file list)
+lpkg: lz4-1.10.0 registered as installed (no file list)
+lpkg: m4-1.4.21 registered as installed (no file list)
+lpkg: make-4.4.1 registered as installed (no file list)
+lpkg: man-db-2.13.1 registered as installed (no file list)
+lpkg: man-pages-6.18 registered as installed (no file list)
+lpkg: markupsafe-3.0.3 registered as installed (no file list)
+lpkg: meson-1.12.0 registered as installed (no file list)
+lpkg: mpc-1.4.1 registered as installed (no file list)
+lpkg: mpdecimal-4.0.1 registered as installed (no file list)
+lpkg: mpfr-4.2.2 registered as installed (no file list)
+lpkg: ncurses-6.6 registered as installed (no file list)
+lpkg: ninja-1.13.2 registered as installed (no file list)
+lpkg: openssl-4.0.1 registered as installed (no file list)
+lpkg: packaging-26.3 registered as installed (no file list)
+lpkg: patch-2.8 registered as installed (no file list)
+lpkg: pcre2-10.47 registered as installed (no file list)
+lpkg: perl-5.44.0 registered as installed (no file list)
+lpkg: pkgconf-3.0.5 registered as installed (no file list)
+lpkg: procps-4.0.7 registered as installed (no file list)
+lpkg: psmisc-23.7 registered as installed (no file list)
+lpkg: python-3.14.7 registered as installed (no file list)
+lpkg: readline-8.3 registered as installed (no file list)
+lpkg: sed-4.10 registered as installed (no file list)
+lpkg: setuptools-84.0.0 registered as installed (no file list)
+lpkg: shadow-4.20.2 registered as installed (no file list)
+lpkg: sqlite-3530400 registered as installed (no file list)
+lpkg: systemd-261.2 registered as installed (no file list)
+lpkg: tar-1.35 registered as installed (no file list)
+lpkg: tcl-8.6.18 registered as installed (no file list)
+lpkg: texinfo-7.3 registered as installed (no file list)
+lpkg: util-linux-2.42.2 registered as installed (no file list)
+lpkg: vim-9.2.1025 registered as installed (no file list)
+lpkg: wheel-0.48.0 registered as installed (no file list)
+lpkg: xz-5.8.3 registered as installed (no file list)
+lpkg: zlib-1.3.2 registered as installed (no file list)
+lpkg: zstd-1.5.7 registered as installed (no file list)
+169 advisories for LFS 13.1 and later, fetched 2026-12-11T08:33:31+00:00
+sa-13.1-143  Medium   shadow 4.20.2 → 4.20.4  (affected)
+sa-13.1-142  Low      pkgconf 3.0.5 → 3.0.11  (affected)
+sa-13.1-140  Low      libffi 3.8.0 → 3.8.2  (affected)
+sa-13.1-139  Medium   expat 2.8.3 → 2.11.0  (affected)
+sa-13.1-126  Medium   glibc 2.44 → 2.44  (read it)
+sa-13.1-123  Medium   d-bus 1.16.2 → 1.16.4  (affected)
+sa-13.1-110  Medium   vim 9.2.1025 → 9.2.1346  (affected)
+sa-13.1-104  Medium   zlib 1.3.2 → 1.4  (affected)
+sa-13.1-103  High     expat 2.8.3 → 2.10.0  (affected)
+sa-13.1-101  Medium   glibc 2.44 → 2.44  (read it)
+sa-13.1-089  Medium   python 3.14.7 → 3.15.2  (affected)
+sa-13.1-088  Medium   python 3.14.7 → 3.15.2  (affected)
+sa-13.1-087  Medium   patch 2.8 → 2.8.1  (affected)
+sa-13.1-086  Medium   vim 9.2.1025 → 9.2.1201  (affected)
+sa-13.1-065  High     vim 9.2.1025 → 9.2.1178  (affected)
+sa-13.1-064  Low      expat 2.8.3 → 2.9.0  (affected)
+sa-13.1-048  High     util-linux 2.42.2 → 2.42.3  (affected)
+sa-13.1-047  High     pcre2 10.47 → 10.49  (affected)
+sa-13.1-046  High     openssl 4.0.1 → 4.0.3  (affected)
+sa-13.1-045  Critical expat 2.8.3 → 2.8.5  (affected)
+sa-13.1-043  High     glibc 2.44 → 2.44  (read it)
+sa-13.1-024  Medium   xz 5.8.3 → 5.8.4  (affected)
+sa-13.1-023  High     pcre2 10.47 → 10.48  (affected)
+sa-13.1-021  Medium   openssl 4.0.1 → 4.0.2  (affected)
+== 4. hälsokollens fynd
+problem | expat 2.8.3: 4 security advisories, worst Critical
+problem | openssl 4.0.1: 2 security advisories, worst High
+problem | pcre2 10.47: 2 security advisories, worst High
+problem | util-linux 2.42.2: 1 security advisory, worst High
+problem | vim 9.2.1025: 3 security advisories, worst High
+warning | d-bus 1.16.2: 1 security advisory, worst Medium
+warning | glibc 2.44: read the security advisory
+warning | libffi 3.8.0: 1 security advisory, worst Low
+warning | patch 2.8: 1 security advisory, worst Medium
+warning | pkgconf 3.0.5: 1 security advisory, worst Low
+warning | python 3.14.7: 2 security advisories, worst Medium
+warning | shadow 4.20.2: 1 security advisory, worst Medium
+warning | xz 5.8.3: 1 security advisory, worst Medium
+warning | zlib 1.3.2: 1 security advisory, worst Medium

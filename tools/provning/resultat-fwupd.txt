@@ -1,0 +1,281 @@
+Idle…: 0%
+LENOVO 83M0
+│
+├─AMD Ryzen 7 260 w/ Radeon 780M Graphics:
+│ │   Device ID:          <id>
+│ │   Current version:    0x0a70520a
+│ │   Vendor:             Advanced Micro Devices, Inc.
+│ │   GUIDs:              09243cb6-ee6a-50fb-9438-c5643d6302be ← CPUID\PRO_0&FAM_19&MOD_75
+│ │                       88c5027f-27f8-534c-af31-4f0a21d90d5d ← CPUID\PRO_0&FAM_19&MOD_75&STP_2
+│ │   Device Flags:       • Internal device
+│ │ 
+│ ├─Graphics Processing Unit (GPU):
+│ │     Device ID:        <id>
+│ │     Summary:          AMD AMD_PHOENIX_GENERIC
+│ │     Current version:  1
+│ │     Vendor:           Advanced Micro Devices, Inc. [AMD/ATI] (PCI:0x1002)
+│ │     GUID:             4a1501b7-b500-5255-9d9c-41d652a4d5bc ← AMD\113-PHXGEN
+│ │     Device Flags:     • Internal device
+│ │   
+│ ├─Secure Processor:
+│ │     Device ID:        <id>
+│ │     Current version:  00.2d.00.85
+│ │     Bootloader Version:00.2d.00.85
+│ │     Vendor:           Advanced Micro Devices, Inc. (PCI:0x1022)
+│ │     GUIDs:            9eb6a793-7f97-5fb5-b49c-139d2ce3ee46 ← PCI\VEN_1022&DEV_15C7
+│ │                       defb2e01-a515-519c-ae7b-f5212d6e35df ← PCI\VEN_1022&DEV_15C7&SUBSYS_17AA3821
+│ │     Device Flags:     • Internal device
+│ │   
+│ ├─System Management Unit (SMU):
+│ │     Device ID:        <id>
+│ │     Summary:          Microcontroller used within CPU/APU program 0
+│ │     Current version:  76.96.0
+│ │     Vendor:           Advanced Micro Devices, Inc.
+│ │     GUID:             3ac3159e-6eef-5f6b-bc8d-67686b238747 ← /sys/devices/platform/AMDI0009:00
+│ │     Device Flags:     • Internal device
+│ │   
+│ └─TPM:
+│       Device ID:        <id>
+│       Current version:  6.3.1.615
+│       Vendor:           Microsoft (TPM:MSFT)
+│       Problems:         [31m[1m• Device requires AC power to be connected[0m
+│       GUIDs:            2a65d4b6-60a0-5e8c-acfa-d86cc3cbe4c3 ← TPM\VEN_MSFT&DEV_0001
+│                         31a7bb1b-f5e1-53ff-b0e5-8692a21caed6 ← TPM\VEN_MSFT&MOD_Pluton.TPM.A
+│                         5bea8d58-c840-513e-a5ad-0184cbaa9821 ← TPM\VEN_MSFT&DEV_0001&VER_2.0
+│                         e02519c6-9139-5de8-89d4-9dca2f5c3b66 ← TPM\VEN_MSFT&MOD_Pluton.TPM.A&VER_2.0
+│       Device Flags:     • Internal device
+│                         • System requires external power source
+│                         • Needs a reboot after installation
+│                         • Device can recover flash failures
+│                         • Full disk encryption secrets may be invalidated when updating
+│                         • Signed Payload
+│     
+├─Display controller:
+│     Device ID:          <id>
+│     Current version:    a1
+│     Vendor:             NVIDIA Corporation (PCI:0x10DE, PCI:0x1022)
+│     GUIDs:              96529a95-e24d-54a3-9705-bc48ac6d01ef ← PCI\VEN_10DE&DEV_2D19
+│                         370efe06-db7f-58c3-9453-81c005f9937b ← PCI\VEN_10DE&DEV_2D19&SUBSYS_17AA800B
+│                         0c179868-2aa6-5adb-86b9-ae2f7be73466 ← PCI\VEN_1022&DEV_14ED
+│                         4c8022ac-6943-5f8d-8f76-6940f92a3de9 ← PCI\VEN_1022&DEV_14ED&SUBSYS_10221453
+│     Device Flags:       • Internal device
+│                         • Cryptographic hash verification is available
+│   
+├─FTCS0038:00 2808:0106:
+│     Device ID:          <id>
+│     Summary:            Forcepad
+│     Current version:    0xa101
+│     Vendor:             Futuretouch Corporation (HIDRAW:0x2808)
+│     GUID:               f29300c9-eb85-54d4-873b-8b17f560a8a8 ← HIDRAW\VEN_2808&DEV_0106
+│     Device Flags:       • Internal device
+│                         • Updatable
+│                         • Unsigned Payload
+│   
+├─Integrated Camera:
+│     Device ID:          <id>
+│     Current version:    0.6
+│     Vendor:             Chicony Electronics Co.,Ltd. (USB:0x04F2)
+│     GUID:               95125bec-fe39-532f-b374-f96d46fe0365 ← USB\VID_04F2&PID_B828
+│     Device Flags:       • Updatable
+│   
+├─System Firmware:
+│ │   Device ID:          <id>
+│ │   Summary:            UEFI System Resource Table device (updated via NVRAM)
+│ │   Current version:    1931694128
+│ │   Minimum Version:    1380122624
+│ │   Vendor:             Lenovo (DMI:LENOVO)
+│ │   Update State:       Success
+│ │   Problems:           [31m[1m• Device requires AC power to be connected[0m
+│ │   GUID:               be248459-caf2-4b09-af02-69b6a49974c1
+│ │   Device Flags:       • Internal device
+│ │                       • System requires external power source
+│ │                       • Supported on remote server
+│ │                       • Needs a reboot after installation
+│ │                       • Cryptographic hash verification is available
+│ │                       • Device is usable for the duration of the update
+│ │                       • Updatable
+│ │   Device Requests:    • Message
+│ │ 
+│ └─UEFI dbx:
+│       Device ID:        <id>
+│       Summary:          UEFI revocation database
+│       Current version:  20230501
+│       Minimum Version:  20230501
+│       Vendor:           UEFI:Microsoft
+│       Install Duration: 1 second
+│       GUIDs:            f8ba2887-9411-5c36-9cee-88995bb39731 ← UEFI\CRT_A1117F516A32CEFCBA3F2D1ACE10A87972FD6BBE8FE0D0B996E09E65D802A503&ARCH_X64
+│                         d07ff664-b0e1-5f4e-a723-d7fbcbfcb94f ← UEFI\CRT_3CD3F0309EDAE228767A976DD40D9F4AFFC4FBD5218F2E8CC3C9DD97E8AC6F9D&ARCH_X64
+│       Device Flags:     • Internal device
+│                         • Updatable
+│                         • Supported on remote server
+│                         • Needs a reboot after installation
+│                         • Device is usable for the duration of the update
+│                         • Only version upgrades are allowed
+│                         • Signed Payload
+│     
+├─UEFI Device Firmware:
+│     Device ID:          <id>
+│     Summary:            UEFI System Resource Table device (updated via NVRAM)
+│     Current version:    41217
+│     Minimum Version:    1
+│     Vendor:             DMI:LENOVO
+│     Update State:       Success
+│     Problems:           [31m[1m• Device requires AC power to be connected[0m
+│     GUID:               7b3fdec4-0ee3-4ab7-b2e9-70fd6dabecde
+│     Device Flags:       • Internal device
+│                         • System requires external power source
+│                         • Needs a reboot after installation
+│                         • Device is usable for the duration of the update
+│                         • Updatable
+│     Device Requests:    • Message
+│   
+├─UEFI Device Firmware:
+│     Device ID:          <id>
+│     Summary:            UEFI System Resource Table device (updated via NVRAM)
+│     Current version:    16777225
+│     Minimum Version:    1
+│     Vendor:             DMI:LENOVO
+│     Update State:       Success
+│     Problems:           [31m[1m• Device requires AC power to be connected[0m
+│     GUID:               7b76f8f9-4b37-49f1-a62a-e4395ea6968f
+│     Device Flags:       • Internal device
+│                         • System requires external power source
+│                         • Needs a reboot after installation
+│                         • Device is usable for the duration of the update
+│                         • Updatable
+│     Device Requests:    • Message
+│   
+└─WD PC SN7100S SDFPMSL-512G-1101:
+      Device ID:          <id>
+      Summary:            NVM Express solid state drive
+      Current version:    7611M001
+      Vendor:             Sandisk Corp (NVME:0x15B7)
+      Problems:           [31m[1m• Device requires AC power to be connected[0m
+      GUIDs:              222f01f5-5908-5756-b735-953e548feace ← NVME\VEN_15B7&DEV_5044
+                          729c15e2-93b3-512e-88aa-b637e5a70189 ← NVME\VEN_15B7&DEV_5044&SUBSYS_15B75044
+                          966cc4bd-5e79-5625-8269-8b610f6adb25 ← WD PC SN7100S SDFPMSL-512G-1101
+      Device Flags:       • Internal device
+                          • System requires external power source
+                          • Needs a reboot after installation
+                          • Device is usable for the duration of the update
+                          • Updatable
+    
+Idle…: 0%
+Devices with no available firmware updates: 
+ • UEFI Device Firmware
+ • UEFI Device Firmware
+ • WD PC SN7100S SDFPMSL-512G-1101
+ • FTCS0038:00 2808:0106
+ • Integrated Camera
+Devices with the latest available firmware version:
+ • System Firmware
+LENOVO 83M0
+│
+└─UEFI dbx:
+  │   Device ID:          <id>
+  │   Summary:            UEFI revocation database
+  │   Current version:    20230501
+  │   Minimum Version:    20230501
+  │   Vendor:             UEFI:Microsoft
+  │   Install Duration:   1 second
+  │   GUIDs:              f8ba2887-9411-5c36-9cee-88995bb39731 ← UEFI\CRT_A1117F516A32CEFCBA3F2D1ACE10A87972FD6BBE8FE0D0B996E09E65D802A503&ARCH_X64
+  │                       d07ff664-b0e1-5f4e-a723-d7fbcbfcb94f ← UEFI\CRT_3CD3F0309EDAE228767A976DD40D9F4AFFC4FBD5218F2E8CC3C9DD97E8AC6F9D&ARCH_X64
+  │   Device Flags:       • Internal device
+  │                       • Updatable
+  │                       • Supported on remote server
+  │                       • Needs a reboot after installation
+  │                       • Device is usable for the duration of the update
+  │                       • Only version upgrades are allowed
+  │                       • Signed Payload
+  │ 
+  ├─Secure Boot dbx Configuration Update:
+  │     New version:      20260707
+  │     Remote ID:        lvfs
+  │     Release ID:       150556
+  │     Summary:          UEFI Secure Boot Forbidden Signature Database
+  │     Variant:          x64
+  │     License:          Proprietary
+  │     Size:             17.3 kB
+  │     Created:          2026-07-07
+  │     Urgency:          High
+  │     Tested by Lenovo:
+  │       Tested:         2026-12-09
+  │       Distribution:   rhel 10.0
+  │       Old version:    20180401
+  │       Version[fwupd]: 2.0.19
+  │     Tested by Lenovo:
+  │       Tested:         2026-09-29
+  │       Distribution:   ubuntu 24.04
+  │       Old version:    20250507
+  │       Version[fwupd]: 1.9.33
+  │     Vendor:           Microsoft
+  │     Duration:         1 second
+  │     Release Flags:    • Trusted metadata
+  │                       • Is upgrade
+  │     Description:      
+  │     This updates the list of forbidden signatures (the "dbx") to the latest release signed by the Microsoft 2023 KEK.
+  │     
+  │     Some insecure bootloaders were added, due to security vulnerabilities that allowed an attacker to bypass UEFI Secure Boot. The additional entries were from:
+  │     
+  │     • New Horizon Datasys Inc
+  │     • EAZ Solution Inc
+  │     Tag:              uefi-secure-boot
+  │     Checksum:         865f64b6862e6e67e69291b30ae05b8fdb2b3a4891a69bd0d3e3bc4e002a6179
+  │   
+  └─Secure Boot dbx Configuration Update:
+        New version:      20260402
+        Remote ID:        lvfs
+        Release ID:       143971
+        Summary:          UEFI Secure Boot Forbidden Signature Database
+        Variant:          x64
+        License:          Proprietary
+        Size:             24.6 kB
+        Created:          2025-09-02
+        Urgency:          High
+        Tested by Wistron:
+          Tested:         2026-09-11
+          Distribution:   ubuntu 24.04
+          Old version:    20250507
+          Version[fwupd]: 2.0.20
+        Tested by LCFUTURECENTER:
+          Tested:         2026-09-02
+          Distribution:   ubuntu 24.04
+          Old version:    20250902
+          Version[fwupd]: 2.0.20
+        Tested by LCFUTURECENTER:
+          Tested:         2026-08-07
+          Distribution:   ubuntu 24.04
+          Old version:    20250902
+          Version[fwupd]: 2.0.20
+        Tested by LCFUTURECENTER:
+          Tested:         2026-08-05
+          Distribution:   ubuntu 24.04
+          Old version:    20250902
+          Version[fwupd]: 2.0.20
+        Tested by Lenovo:
+          Tested:         2026-07-20
+          Distribution:   rhel 10.0
+          Old version:    20160809
+          Version[fwupd]: 2.0.19
+        Vendor:           Linux Foundation
+        Duration:         1 second
+        Release Flags:    • Trusted metadata
+                          • Is upgrade
+        Description:      
+        This updates the list of forbidden signatures (the "dbx") to the latest release from Microsoft.
+        
+        Some insecure bootloaders were added, due to security vulnerabilities that allowed an attacker to bypass UEFI Secure Boot. The additional entries were from:
+        
+        • Baramanudi Management Suite
+        • EAZ EasyFix
+        • Finland Matriculation Examination Board
+        • NTC IT ROSA Linux
+        • PC-Doctor
+        • Spyrus WTGCreator
+        • WhiteCanyon blancco
+        • Some ancient shim releases for OpenSUSE, Oracle and Red Hat
+        Issues:           616257
+                          CVE-2026-8863
+        Tag:              uefi-secure-boot
+        Checksum:         08e37de04074b68e2eb633405ffcff20a827bb544754412172a8a3852d320cfe
+      
