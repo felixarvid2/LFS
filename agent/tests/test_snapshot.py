@@ -111,6 +111,21 @@ def test_changes(volume):
     assert out["path"] == "/etc"
 
 
+def test_changes_stays_on_the_subvolume(volume):
+    """A subvolume made after the snapshot (/var/lib/flatpak) is one added
+    directory, not every file in it."""
+    root = volume["root"]
+    (root / "var/lib").mkdir(parents=True)
+    info = create(volume)
+    _run("btrfs", "-q", "subvolume", "create", str(root / "var/lib/flatpak"))
+    (root / "var/lib/flatpak/app").mkdir()
+    (root / "var/lib/flatpak/app/big").write_text("x")
+    (root / "var/lib/new.conf").write_text("y")
+    out = snapshot.changes(info["id"], "/var", volume["snapdir"], root)
+    assert out["added"] == ["/var/lib/flatpak", "/var/lib/new.conf"]
+    assert out["removed"] == [] and out["changed"] == []
+
+
 def test_changes_limit(volume):
     info = create(volume)
     for i in range(5):

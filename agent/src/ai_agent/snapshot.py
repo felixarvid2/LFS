@@ -226,8 +226,15 @@ def _skipped(path: str, patterns: tuple[str, ...]) -> bool:
 
 def _scan(top: Path, shown_prefix: str, skip: tuple[str, ...],
           unreadable: set[str]) -> dict[str, tuple[int, int, int]]:
-    """{shown path: (file type, size, mtime)} for everything under top."""
+    """{shown path: (file type, size, mtime)} for everything under top.
+    Stays on top's file system: another subvolume or mount (/var/lib/flatpak,
+    /home, /proc) is listed but not entered, since a snapshot of @ has only
+    an empty directory there."""
     entries: dict[str, tuple[int, int, int]] = {}
+    try:
+        dev = top.stat().st_dev
+    except OSError:
+        dev = None
 
     def onerror(err: OSError) -> None:
         if err.filename:
@@ -250,7 +257,7 @@ def _scan(top: Path, shown_prefix: str, skip: tuple[str, ...],
             if len(entries) > MAX_SCAN:
                 raise SnapshotError(f"more than {MAX_SCAN} files under {shown_prefix}: "
                                     "compare a narrower path, e.g. /etc or /usr/lib/systemd")
-            if stat.S_ISDIR(st.st_mode):
+            if stat.S_ISDIR(st.st_mode) and st.st_dev == dev:
                 walk_into.append(name)
         dirnames[:] = [d for d in dirnames if d in walk_into]
     return entries

@@ -496,7 +496,7 @@ Snapshots tas av `/` (subvolymen `@`) och läggs i subvolymen `@snapshots`, mont
 /.snapshots/20261210-093034/info.json    tid, beskrivning, vem (agent, lpkg eller användarnamn), kernel
 ```
 
-`@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte. `/home` har egna snapshots varje timme, se [Säkerhetskopior](#säkerhetskopior). Subvolymer inuti `@`, som `/var/lib/flatpak`, ingår inte heller: snapshoten har en tom katalog där.
+`@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte. `/home` har egna snapshots varje timme, se [Säkerhetskopior](#säkerhetskopior). Subvolymer inuti `@`, som `/var/log` och `/var/lib/flatpak`, ingår inte heller: snapshoten har en tom katalog där, och `ai-snapshot changes` går inte in i dem.
 
 **Kontrollera uppsättningen:** `sudo ai-snapshot check`. Fstab-raden finns i bygglistan fas 2.
 
@@ -534,7 +534,7 @@ sudo ai-snapshot rollback 20261210-093034    # gäller från nästa start
 
 **Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB.
 
-Subvolymer inuti `@`, som `/var/lib/flatpak`, följer med som de är nu: den nya `@` får en skrivbar kopia av dem i stället för snapshotens tomma katalog. Dina Flatpak-program finns alltså kvar efter en återställning. Kommandot skriver ut vilka som följde med. Har snapshoten riktiga filer på samma plats (subvolymen skapades efter snapshoten, där det förut låg en vanlig katalog) behålls snapshotens filer, och kommandot säger var den nuvarande subvolymen finns.
+Subvolymer inuti `@`, som `/var/log` och `/var/lib/flatpak`, följer med som de är nu: den nya `@` får en skrivbar kopia av dem i stället för snapshotens tomma katalog. Journalen och dina Flatpak-program finns alltså kvar efter en återställning. Kommandot skriver ut vilka som följde med. Har snapshoten riktiga filer på samma plats (subvolymen skapades efter snapshoten, där det förut låg en vanlig katalog) behålls snapshotens filer, och kommandot säger var den nuvarande subvolymen finns.
 
 Ta bort den gamla roten när du är nöjd. Den innehåller kvar sina egna nästlade subvolymer, så använd `-R`:
 

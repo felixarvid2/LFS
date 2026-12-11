@@ -43,8 +43,11 @@ lpkg adopt <namn> <version>        # t.ex. lpkg adopt make-ca 1.16.1
    mount /dev/<rot> /mnt && cd /mnt
    btrfs subvolume create @ && btrfs subvolume create @home && btrfs subvolume create @snapshots
    cd / && umount /mnt
-   mount -o subvol=@,compress=zstd /dev/<rot> $LFS
+   mount -o subvol=@,noatime,compress=zstd /dev/<rot> $LFS
+   mkdir -p $LFS/var && btrfs subvolume create $LFS/var/log
    ```
+
+   `/var/log` blir en egen subvolym inuti `@`, som `/var/lib/flatpak` senare blir (Flatpak-receptet skapar den). Snapshots av `/` tar inte med den, så journalen låser inte utrymme i varje snapshot. Vid `ai-snapshot rollback` följer den med som den är, så loggarna från tiden före återställningen finns kvar, och det är ofta dem du vill läsa. Den behöver ingen rad i fstab.
 
 ## Fas 1 – LFS 13.1-systemd, kapitel 3–9
 
