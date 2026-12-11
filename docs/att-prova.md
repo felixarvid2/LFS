@@ -483,6 +483,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] `xdg-mime query default text/plain` svarar `kladd.desktop`
   - [ ] filväljaren går via portalen
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)
+- [ ] Emoji syns i färg i COSMIC Terminal och i en webbläsare (`fc-match emoji` ger Noto Color Emoji)
 
 ### B7. Flatpak
 

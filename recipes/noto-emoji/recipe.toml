@@ -1,0 +1,34 @@
+# Noto Color Emoji: emoji in COSMIC's programs, the terminal and native
+# browsers. BLFS's font page has no emoji font, so without this emoji are
+# empty boxes. Fontconfig's own rules (60-generic.conf) already prefer
+# "Noto Color Emoji" for emoji, so nothing needs configuring.
+# The bitmap (CBDT) variant, which FreeType and cosmic-text draw. Flatpak
+# programs see the host's fonts too.
+# Upgrading: the URL has the full tag (with the Unicode version), so change
+# both version and url, and the sha256.
+
+[package]
+name = "noto-emoji"
+version = "2026-09-24"
+description = "Noto Color Emoji font (Unicode 18)"
+
+[[source]]
+url = "https://raw.githubusercontent.com/googlefonts/noto-emoji/v2026-09-24-unicode18_0/2D/fonts/NotoColorEmoji.ttf"
+filename = "NotoColorEmoji-{version}.ttf"
+sha256 = "15671215ab769fdc7162a045d56fd7d7e477c51b04e6b3c761d914d8fdd6cc44"
+
+[upstream]
+git = "https://github.com/googlefonts/noto-emoji"
+tag = '^v(\d{4}-\d\d-\d\d)-unicode'
+
+[build]
+script = '''
+install -Dm644 "$SRC/NotoColorEmoji-$VERSION.ttf" "$PKG/usr/share/fonts/noto/NotoColorEmoji.ttf"
+'''
+
+[hooks]
+post_install = '''
+if [ "$LPKG_ROOT" = / ] && command -v fc-cache >/dev/null; then
+    fc-cache -s /usr/share/fonts/noto
+fi
+'''
