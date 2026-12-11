@@ -71,6 +71,9 @@ def test_server_argv():
     assert "--host 127.0.0.1 --port 8099" in text      # never on the network
     assert "--ctx-size 8192" in text and "--jinja" in text and "--offline" in text
     assert "--no-webui" in text and "--sleep-idle-seconds 300" in text
+    assert "--reasoning off" in text                   # the default: answers at once
+    assert "--reasoning on" in " ".join(local.server_argv(
+        LocalConfig(reasoning="on"), Path("/m/x.gguf"), None))
     assert argv[-2:] == ["--device", "Vulkan1"]
     assert "--device" not in local.server_argv(LocalConfig(), Path("/m/x.gguf"), None)
 

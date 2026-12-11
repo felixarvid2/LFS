@@ -139,7 +139,9 @@ def server_argv(local: LocalConfig, model: Path, device: str | None,
             # Tool calls need the model's own chat template.
             "--jinja", "--no-webui", "--offline",
             # Let the GPU sleep: unload the model after this much idle time.
-            "--sleep-idle-seconds", str(local.idle_unload)]
+            "--sleep-idle-seconds", str(local.idle_unload),
+            # Thinking first made answers take 15-40 s on the laptop.
+            "--reasoning", local.reasoning]
     if device:
         argv += ["--device", device]
     return argv

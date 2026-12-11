@@ -69,3 +69,8 @@ gpu = "NVIDIA"
 # Seconds without a question before the model is unloaded so that the GPU
 # can sleep (-1: never). The next question loads it again (a few seconds).
 idle_unload = 600
+# Think before answering: "off" answers at once, "on" thinks first (better on
+# hard questions, but 15-40 s per answer on the RTX 5060), "auto" leaves it to
+# the model's chat template. A running server picks it up after
+# `sudo systemctl restart ai-llm`.
+reasoning = "off"

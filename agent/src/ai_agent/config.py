@@ -80,6 +80,10 @@ class LocalConfig:
     # Seconds without a request before the model is unloaded, so that the
     # GPU can sleep. The next request loads it again.
     idle_unload: int = 600
+    # llama-server --reasoning: "off" answers at once, "on" lets the model
+    # think first (better on hard questions, 15-40 s per answer with
+    # qwen3.5-9b on the RTX 5060), "auto" leaves it to the chat template.
+    reasoning: str = "off"
 
 
 @dataclass
@@ -119,6 +123,8 @@ def parse_config(data: dict) -> AgentConfig:
                               + (" (not 0; -1 = never unload)" if key == "idle_unload" else ""))
     if not isinstance(cfg.local.model, str) or not isinstance(cfg.local.gpu, str):
         raise ConfigError("[local] model and gpu must be strings")
+    if cfg.local.reasoning not in ("off", "on", "auto"):
+        raise ConfigError('[local] reasoning must be "off", "on" or "auto"')
     if not isinstance(cfg.changes.require_snapshot, bool):
         raise ConfigError("[changes] require_snapshot must be true or false")
     if cfg.provider.type not in PROVIDER_TYPES:

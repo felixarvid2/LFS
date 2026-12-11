@@ -90,6 +90,7 @@ def test_ai_local_on_overrides_the_provider(creds, tmp_path):
 @pytest.mark.parametrize("local, message", [
     ({"port": 0}, "port"), ({"context": "big"}, "context"), ({"idle_unload": 0}, "not 0"),
     ({"gpu": 5}, "strings"), ({"modell": "x"}, "unknown keys"),
+    ({"reasoning": True}, "reasoning"), ({"reasoning": "maybe"}, "reasoning"),
 ])
 def test_invalid_local_config(local, message):
     with pytest.raises(ConfigError, match=message):

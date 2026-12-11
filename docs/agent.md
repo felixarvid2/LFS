@@ -243,6 +243,7 @@ sudo ai-local off                  # tillbaka till leverantören i [provider]
 - **Grafikkortet:** `ai-llm.service` kör `ai-local serve`. Den väljer Vulkan-enheten vars namn innehåller `[local] gpu` (`NVIDIA`), så att modellen inte hamnar på iGPU:n. `ai-local devices` visar enheterna. Hittas inget NVIDIA-kort startar tjänsten inte, i stället för att tyst bli långsam på processorn.
 - **Ström:** modellen laddas ur efter `idle_unload` sekunder utan frågor (600), så att kortet kan somna. Nästa fråga laddar den igen på några sekunder. `ai-local off` stoppar servern helt.
 - **`ai-local on`** gäller tills `ai-local off` eller nästa start. Flaggan ligger i `/run/ai-local`. Kommandot startar `ai-llm`, väntar tills modellen är laddad och startar sedan om `ai-goose` med den lokala modellen. Pågående samtal börjar om. [Hälsokollen](#hälsokollen) påminner om att den lokala modellen används. Om `ai` inte får något svar föreslår den `sudo ai-local on`.
+- **Resonemang:** Qwen3.5 tänker först och svarar sedan. På laptopen tog det 15–55 s per svar (A10 i [att-prova.md](att-prova.md)). Därför är `reasoning = "off"` standard: modellen svarar direkt. `"on"` ger bättre svar på svåra frågor men tar längre tid. En server som redan kör läser inställningen först efter `sudo systemctl restart ai-llm`.
 - **Alltid lokalt:** `[provider] type = "local"` och `systemctl enable --now ai-llm`.
 - **Sandlådan:** `llama-server` läser en stor binärfil och har ett HTTP-API. Den kör därför som en egen användare, `ai-llm`, utan åtkomst till agentens hemligheter. Den lyssnar bara på `127.0.0.1` och får inte nå nätet (`IPAddressDeny=any`). Den kommer bara åt grafikkortets enheter. Den är byggd utan HTTPS och startas med `--offline`, så den hämtar aldrig något själv.
 - **Begränsning:** en modell med 9 miljarder parametrar är mycket svagare än Claude. Den duger till att läsa loggar, se vad som är fel med nätverket och starta om en tjänst. Låt större ändringar vänta tills nätet är tillbaka.
@@ -254,6 +255,7 @@ port = 8080
 context = 32768
 gpu = "NVIDIA"           # "" = alla enheter
 idle_unload = 600        # -1 = ladda aldrig ur
+reasoning = "off"        # "on" = tänk först, "auto" = modellens mall avgör
 ```
 
 ## Leverantörer

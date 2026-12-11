@@ -267,6 +267,7 @@ bash tools/provning/prova-local.sh            # Qwen3.5-9B, hämtar 5,7 GB förs
     - 2026-12-11: med `nmcli radio wifi off` och utan nätkontakt: samma fråga besvarades.
   - [x] `sudo ai-local off`: tillbaka till Claude, och `ai-llm` är stoppad
     - 2026-12-11: tillbaka till leverantören (DeepSeek här), `ai-llm` stoppad.
+- [ ] Med `reasoning = "off"` (standard sedan provet, även när raden saknas i din `agent.toml`; kör pip-raden och `install-agent.sh` igen): `sudo ai-local on` och samma fråga om misslyckade tjänster. Hur många sekunder tog svaret nu, och använde den fortfarande `failed_units`? Fråga också något svårare, till exempel "varför startar inte bluetooth?" med tjänsten avstängd: gissar den, eller läser den loggen? Blir svaren för dåliga: sätt `reasoning = "on"` och anteckna det här
 - [ ] Ta bort: `rm -rf ~/.cache/ai-prov`, och `/usr/bin/llama-server` om du kopierade den
 
 ### A11. Säkerhetsmeddelanden från LFS/BLFS
