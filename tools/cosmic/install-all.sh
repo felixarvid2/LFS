@@ -1,8 +1,9 @@
 #!/bin/bash
 # Build and install the COSMIC desktop with lpkg: just and greetd first, then
 # every component cosmic-desktop depends on, then cosmic-desktop itself, and
-# last the desktop's own programs (the AI agent's panel applet and Kladd), and
-# COSMIC Store when Flatpak is installed.
+# last the desktop's own programs (the AI agent's panel applet and Kladd, with
+# Swedish and English spelling dictionaries), and COSMIC Store when Flatpak is
+# installed.
 # Already installed packages at the recipe's version are skipped, so the
 # script can be rerun after a failure.
 #
@@ -47,7 +48,7 @@ export LPKG_SNAPSHOT=0
 store=""
 [ -n "$(installed_version flatpak)" ] && store=cosmic-store
 
-for pkg in just greetd $components cosmic-desktop cosmic-applet-ai kladd $store; do
+for pkg in just greetd $components cosmic-desktop cosmic-applet-ai kladd hunspell-dicts $store; do
     if [ "$(installed_version "$pkg")" = "$(recipe_version "$pkg")" ]; then
         echo "== $pkg: already installed"
         continue
