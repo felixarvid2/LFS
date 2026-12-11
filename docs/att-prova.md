@@ -126,11 +126,15 @@ Skriptet ändrar inget i den riktiga `/etc`. Hjälparen körs som root mot en ko
   - [x] `ai-changes` listar alla tre ändringarna
 - [x] Samma ändring frågad av dig nekas av polkit
 - [x] Utan btrfs-snapshots och med `require_snapshot = true` nekas ändringen, och filen är orörd
-- [ ] Med agenten installerad (A5): kör `install-agent.sh` igen och sätt `require_snapshot = false` i `/etc/ai/agent.toml`, eftersom Pop!_OS inte har snapshot-layouten. Be sedan `ai` att begränsa journalen till 500 MB:
-  - [ ] `ai` frågar, och efter `y` finns `/etc/systemd/journald.conf.d/*.conf`
-  - [ ] `sudo ai-changes show <id>` visar diffen, och `journalctl -u 'ai-changes@*'` visar anropet
-  - [ ] be `ai` ångra: filen är borta. Sätt tillbaka `require_snapshot = true`
-- [ ] `install_package`: be `ai` installera `just`. Det är ett litet Rust-bygge. Följ det med `journalctl -u 'ai-lpkg-*' -f`, och se att `package_job` säger `finished`. Om du inte vill installera något på Pop!_OS kan du hoppa över punkten
+- [x] Med agenten installerad (A5): kör `install-agent.sh` igen och sätt `require_snapshot = false` i `/etc/ai/agent.toml`, eftersom Pop!_OS inte har snapshot-layouten. Be sedan `ai` att begränsa journalen till 500 MB:
+  - [x] `ai` frågar, och efter `y` finns `/etc/systemd/journald.conf.d/*.conf`
+    - 2026-12-11: agenten (DeepSeek) skapade `/etc/systemd/journald.conf.d/50-max-use.conf` med `SystemMaxUse=500M` efter `y`. Den ville sedan starta om `systemd-journald`, nekades av `actions` och gav kommandot att köra själv.
+  - [x] `sudo ai-changes show <id>` visar diffen, och `journalctl -u 'ai-changes@*'` visar anropet
+    - 2026-12-11: diffen visas, och journalen har `ai-changesd: … op=create target=/etc/systemd/journald.conf.d/50-max-use.conf`.
+  - [x] be `ai` ångra: filen är borta. Sätt tillbaka `require_snapshot = true`
+    - 2026-12-11: `undo_change` tog bort filen, och `ai-changes list` visar båda posterna. `require_snapshot = true` är tillbaka.
+- [x] `install_package`: be `ai` installera `just`. Det är ett litet Rust-bygge. Följ det med `journalctl -u 'ai-lpkg-*' -f`, och se att `package_job` säger `finished`. Om du inte vill installera något på Pop!_OS kan du hoppa över punkten
+  - 2026-12-11: byggdes i `ai-lpkg-just-20261211-112345.service` (52 s, 1,8 GB), `package_job` sa `success`, och hälsokollen kördes efteråt (`OnSuccess=`). Pop!_OS saknar `/usr/bin/lpkg`, recepten i `/usr/src` och cargo i systemets `PATH`, så provet gjordes med ett tillfälligt omslag för `lpkg`. `just`, omslaget och lpkg-databasen är borttagna igen.
 
 ### A5. Agenten med riktig modell
 
