@@ -236,7 +236,9 @@ def disk_health() -> dict:
     (ai-disk-health.timer, which runs smartctl as root): passed, NVMe wear
     (percentage_used of the rated endurance), spare blocks, media errors,
     TB written, temperature, power-on hours; for SATA disks the bad sector
-    counts. "checked" says when. No serial numbers."""
+    counts. "checked" says when. No serial numbers. temperature_warning
+    true with passed true: the NVMe disk was only too hot (or cold) at the
+    check, which smartctl itself reports as FAILED; the disk is not failing."""
     audit(log, "disk_health")
     report = _disks.load()
     if report is None:
