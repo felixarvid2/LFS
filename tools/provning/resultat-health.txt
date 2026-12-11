@@ -1,9 +1,12 @@
-== prova-health 2026-12-11T10:51:19+01:00 på 7.2.15-76070215-generic
+== prova-health 2026-12-11T11:08:29+01:00 på 7.2.15-76070215-generic
 == 1. enhetstester
-FAILED tests/test_health.py::test_every_check_runs_here - assert [{'check': '...
-1 failed, 42 passed in 0.95s
+............................................                             [100%]
+44 passed in 0.84s
 == 2. de riktiga kontrollerna här
-checked 2026-12-11T10:51:21+01:00
+checked 2026-12-11T11:08:31+01:00
+✗ ai-home-snapshot.service has failed
+    Hourly read-only snapshot of /home
+    ask: ai 'Why has ai-home-snapshot.service failed, and how can it be fixed?'
 ! The firewall is off
     nftables.service is not running, so every listening port can be reached from the network. Turn it on: sudo systemctl enable --now nftables
     ask: ai 'Why is the firewall off, and which ports are reachable from the network now?'
@@ -16,17 +19,16 @@ checked 2026-12-11T10:51:21+01:00
 · No backup on an external disk yet
     Format a disk as btrfs with the label ai-backup (LUKS-encrypted is best), plug it in and run sudo ai-backup enroll: then the backup starts by itself whenever it is plugged in. See docs/agent.md#säkerhetskopior.
     ask: ai 'How do I set up the backup to an external disk?'
-? the check new_configs failed: PermissionError: [Errno 13] Permission denied: '/var/lib/ai/.config/goose/config.yaml.new'
 -- som JSON (bara id och grad)
+problem failed-unit:ai-home-snapshot.service
 warning firewall:off
 warning memory:oom:ai-prova-oom-hog
 warning snapshots:layout
 info backup:never
-FEL new_configs PermissionError: [Errno 13] Permission denied: '/var/lib/ai/.config/goose/config.yaml.new'
 -- coredumpctl: saknas
 == 3. en notis från en exempelrapport
 En notis ska visas nu. Klicka på en knapp (väntar högst 2 minuter).
-ai-health: notify-send is not installed
+ai-health: notified 1; asked the agent
 rc=0
 == 4. samma rapport igen: ingen ny notis
 ai-health: nothing new

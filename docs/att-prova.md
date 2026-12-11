@@ -158,9 +158,10 @@ mkdir -p ~/.local/share/pop-launcher/plugins/ai
 cp system/pop-launcher/ai/plugin.ron ~/.local/share/pop-launcher/plugins/ai/
 ```
 
-- [ ] Super, skriv `ai hej`: en rad "Ask the AI agent" visas med frågan
-- [ ] Enter öppnar `cosmic-term` med frågan, och svaret kommer där
-- [ ] Vanliga sökningar påverkas inte
+- [x] Super, skriv `ai hej`: en rad "Ask the AI agent" visas med frågan
+  - 2026-12-11: bekräftat av användaren på Pop!_OS COSMIC, mot DeepSeek.
+- [x] Enter öppnar `cosmic-term` med frågan, och svaret kommer där
+- [x] Vanliga sökningar påverkas inte
 - [ ] **Notisen:** när agenten vill köra ett verktyg visas en notis med *Allow once*, *Always allow* och *Deny*
   - [ ] ett klick på en knapp svarar, och terminalen visar `(answered in the notification: …)`
   - [ ] ett svar i terminalen stänger notisen
@@ -186,11 +187,12 @@ bash tools/provning/prova-applet.sh    # bygger, provar --check, installerar i /
 
 - [x] Skriptet går igenom: bygget, enhetstesterna, `--check` och en fråga med svar (läs `resultat-applet.txt` innan du pushar den)
   - 2026-12-11: bygge 76 s med rustc 1.97.1, 10 enhetstester, `--check` ansluter, och en fråga besvarades via DeepSeek (godkännandet nekades som det ska). Installerad i `/usr/local`.
-- [ ] *Inställningar → Skrivbord → Panel → Applets → Lägg till*: "AI agent" finns och hamnar i panelen
+- [x] *Inställningar → Skrivbord → Panel → Applets → Lägg till*: "AI agent" finns och hamnar i panelen
+  - 2026-12-11: bekräftat av användaren på Pop!_OS COSMIC, mot DeepSeek.
 - [ ] Ikonen är en pratbubbla när agenten är redo
-- [ ] En fråga i popupen: svaret visas medan det skrivs, och verktygsanropen syns som egna rader
+- [x] En fråga i popupen: svaret visas medan det skrivs, och verktygsanropen syns som egna rader
 - [ ] **Godkännande** med en fråga som kräver ett skrivande verktyg (till exempel "starta om cups"):
-  - [ ] kortet visar verktyget och argumenten, med *Allow once*, *Always allow* och *Deny*
+  - [x] kortet visar verktyget och argumenten, med *Allow once*, *Always allow* och *Deny*
   - [ ] *Deny* stoppar verktyget, och *Allow once* kör det
   - [ ] *Always allow* visar `sudo ai-approvals ask …`, och `sudo ai-approvals` visar verktyget som ALWAYS ALLOWED. Ångra efteråt
   - [ ] med popupen stängd: ikonen blir ett frågetecken och en notis säger att agenten väntar
@@ -211,13 +213,15 @@ bash tools/provning/prova-health.sh
 
 - [x] Enhetstesterna går igenom
   - 2026-12-11: först föll `test_every_check_runs_here`: kontrollen `new_configs` kraschade med `PermissionError` när en vanlig användare kör den och `/var/lib/ai` (0700) finns. Rättat (`_visible`), med test.
-- [ ] De riktiga kontrollerna ger inga `FEL`-rader. Stämmer fynden med laptopen? Jämför med `systemctl --failed` och `df -h /`. Batteriet: info-fyndet syns bara om det rymmer under 70 % av ursprunglig kapacitet
+- [x] De riktiga kontrollerna ger inga `FEL`-rader. Stämmer fynden med laptopen? Jämför med `systemctl --failed` och `df -h /`. Batteriet: info-fyndet syns bara om det rymmer under 70 % av ursprunglig kapacitet
   - 2026-12-11: fynden stämmer med laptopen: brandväggen av (Pop!_OS kör inte nftables), snapshots saknas (ext4), provprogrammet från A19 som oomd stängde, ingen säkerhetskopia. `coredumpctl` saknas på Pop!_OS. Pop!_OS saknar också `notify-send`; `libnotify-bin` installerades med apt för notisprovet.
-- [ ] En notis "prova-health: a sample problem" visas med knapparna *Ask the agent* och *Dismiss*
-  - [ ] *Ask the agent* öppnar en terminal med `ai`, som får frågan (kräver A5 och A6)
+- [x] En notis "prova-health: a sample problem" visas med knapparna *Ask the agent* och *Dismiss*
+  - 2026-12-11: bekräftat av användaren på Pop!_OS COSMIC, mot DeepSeek.
+  - [x] *Ask the agent* öppnar en terminal med `ai`, som får frågan (kräver A5 och A6)
   - [ ] Info-fyndet gav ingen notis
-- [ ] Andra körningen säger `nothing new` och visar ingen notis
-- [ ] Med agenten installerad (A5): `sudo systemctl start ai-health` och sedan `ai-health`. `systemctl list-timers ai-health.timer` visar nästa körning
+- [x] Andra körningen säger `nothing new` och visar ingen notis
+- [x] Med agenten installerad (A5): `sudo systemctl start ai-health` och sedan `ai-health`. `systemctl list-timers ai-health.timer` visar nästa körning
+  - 2026-12-11: 5 fynd, 0 misslyckade kontroller, nästa körning om en timme. `ai-home-snapshot.service` misslyckas varje timme på ext4 och blev ett fynd; `ai-home-snapshot.timer` och `ai-backup.timer` är därför avstängda på Pop!_OS. Kör man `install-agent.sh` igen slås de på på nytt.
 - [ ] Med appleten (A8): appleten visar fynden överst i popupen och ikonen blir en varningstriangel. Starta en provenhet som misslyckas: `sudo systemd-run --unit=prov-fel false`, och sedan `sudo systemctl start ai-health`. Inom en minut visas den, och *Ask* skickar frågan. Ta bort den efteråt med `sudo systemctl reset-failed prov-fel`
 - [ ] Notisen kommer av sig själv efter `sudo systemctl start ai-health` (`ai-health-notify.path`). Kontrollera med `systemctl --user status ai-health-notify.path`
 
@@ -244,13 +248,17 @@ bash tools/provning/prova-local.sh            # Qwen3.5-9B, hämtar 5,7 GB förs
   - 2026-12-11: 6264 MiB av 8151, 55 W under körning.
 - [x] Efter stoppet står kortet i `suspended` (det kan ta en stund)
   - 2026-12-11: `active` 15 s efter stoppet, `suspended` inom en minut. Skriptet lämnade först servern igång (det dödade bara skalet runt den); rättat med `exec`.
-- [ ] Med agenten installerad (A5), efter `install-agent.sh` igen:
-  - [ ] kopiera bygget, som är statiskt: `sudo install -m755 ~/.cache/ai-prov/llama/build/bin/llama-server /usr/bin/`
-  - [ ] `sudo install -Dm644 ~/.cache/ai-prov/models/Qwen3.5-9B-Q4_K_M.gguf /var/lib/ai-llm/models/Qwen3.5-9B-Q4_K_M.gguf`
-  - [ ] `sudo ai-local on`: `ai-llm.service` startar i sandlådan med kortet, och `ai-local status` säger `ok`
-  - [ ] `ai "vilka tjänster har misslyckats?"` svarar via den lokala modellen och använder verktygen
-  - [ ] slå av wifi och fråga igen: det fungerar fortfarande
-  - [ ] `sudo ai-local off`: tillbaka till Claude, och `ai-llm` är stoppad
+- [x] Med agenten installerad (A5), efter `install-agent.sh` igen:
+  - [x] kopiera bygget, som är statiskt: `sudo install -m755 ~/.cache/ai-prov/llama/build/bin/llama-server /usr/bin/`
+  - [x] `sudo install -Dm644 ~/.cache/ai-prov/models/Qwen3.5-9B-Q4_K_M.gguf /var/lib/ai-llm/models/Qwen3.5-9B-Q4_K_M.gguf`
+  - [x] `sudo ai-local on`: `ai-llm.service` startar i sandlådan med kortet, och `ai-local status` säger `ok`
+    - 2026-12-11: `ai-llm.service` aktiv i sandlådan, `llama-server on 127.0.0.1:8080: ok`, 6288 MiB grafikminne.
+  - [x] `ai "vilka tjänster har misslyckats?"` svarar via den lokala modellen och använder verktygen
+    - 2026-12-11: svar på svenska efter 55 s inklusive godkännandet, `tool=failed_units` i journalen, `provider=local model=qwen3.5-9b`.
+  - [x] slå av wifi och fråga igen: det fungerar fortfarande
+    - 2026-12-11: med `nmcli radio wifi off` och utan nätkontakt: samma fråga besvarades.
+  - [x] `sudo ai-local off`: tillbaka till Claude, och `ai-llm` är stoppad
+    - 2026-12-11: tillbaka till leverantören (DeepSeek här), `ai-llm` stoppad.
 - [ ] Ta bort: `rm -rf ~/.cache/ai-prov`, och `/usr/bin/llama-server` om du kopierade den
 
 ### A11. Säkerhetsmeddelanden från LFS/BLFS
