@@ -155,6 +155,7 @@ Skriptet ändrar inget i den riktiga `/etc`. Hjälparen körs som root mot en ko
   - 2026-12-11: `list_snapshots` kördes utan fråga, `create_snapshot` frågade och stoppades med `n`. Läget är återställt till `approve`.
 - [x] Avinstallera, eller låt den ligga kvar om allt fungerar
   - 2026-12-11: ligger kvar på Pop!_OS, mot DeepSeek.
+  - [ ] Senare, när du vill bli av med agenten på Pop!_OS: `sudo system/uninstall-agent.sh --purge`. Efteråt ger `systemctl list-units 'ai-*'` och `ls /etc/polkit-1/rules.d/ | grep ai` ingenting, och `id ai` säger att användaren inte finns. Goose i `/usr/local/bin` och appleten tar du bort själv
 
 ### A6. Startprogrammet i Pop!_OS COSMIC
 
@@ -228,7 +229,7 @@ bash tools/provning/prova-health.sh
   - [ ] Info-fyndet gav ingen notis
 - [x] Andra körningen säger `nothing new` och visar ingen notis
 - [x] Med agenten installerad (A5): `sudo systemctl start ai-health` och sedan `ai-health`. `systemctl list-timers ai-health.timer` visar nästa körning
-  - 2026-12-11: 5 fynd, 0 misslyckade kontroller, nästa körning om en timme. `ai-home-snapshot.service` misslyckas varje timme på ext4 och blev ett fynd; `ai-home-snapshot.timer` och `ai-backup.timer` är därför avstängda på Pop!_OS. Kör man `install-agent.sh` igen slås de på på nytt.
+  - 2026-12-11: 5 fynd, 0 misslyckade kontroller, nästa körning om en timme. `ai-home-snapshot.service` misslyckas varje timme på ext4 och blev ett fynd; `ai-home-snapshot.timer` och `ai-backup.timer` är därför avstängda på Pop!_OS. Rättat: `install-agent.sh` slår numera bara på dem när btrfs-layouten finns, och stänger av dem annars.
 - [ ] Med appleten (A8): appleten visar fynden överst i popupen och ikonen blir en varningstriangel. Starta en provenhet som misslyckas: `sudo systemd-run --unit=prov-fel false`, och sedan `sudo systemctl start ai-health`. Inom en minut visas den, och *Ask* skickar frågan. Ta bort den efteråt med `sudo systemctl reset-failed prov-fel`
 - [ ] Notisen kommer av sig själv efter `sudo systemctl start ai-health` (`ai-health-notify.path`). Kontrollera med `systemctl --user status ai-health-notify.path`
 

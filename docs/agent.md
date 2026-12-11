@@ -53,6 +53,9 @@ Skriptet `install-agent.sh` gör följande:
 - lägger konfigurationen i `/etc/ai/` och goose-konfigurationen i `/var/lib/ai/.config/goose/`
 - skapar ACP-hemligheten (`goose-secret`)
 - installerar enheterna, däribland hälsokollens timer och notiser
+- slår bara på timrarna för snapshots av `/home` och säkerhetskopior om `ai-snapshot check` godtar btrfs-layouten. Utan den (till exempel Pop!_OS på ext4) stängs de av, även om de var på. Kör skriptet igen när layouten finns
+
+**Avinstallera:** `sudo system/uninstall-agent.sh` stänger av och tar bort program, enheter och polkit-regler. Inställningarna i `/etc/ai` (med API-nyckeln), ändringsloggen, agentens tillstånd, den lokala modellen och användarna `ai`, `ai-llm` och gruppen `ai-users` blir kvar, så att `install-agent.sh` kan fortsätta där den slutade. Med `--purge` försvinner också de. Skriptet visar först agentens ändringar i `/etc`, eftersom `ai-changes undo` inte finns kvar efteråt. Snapshots, säkerhetskopior, `/etc/battery-charge.conf` och paket från lpkg rörs aldrig.
 
 ## Fråga agenten: `ai` och launchern
 

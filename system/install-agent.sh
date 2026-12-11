@@ -69,8 +69,13 @@ install -Dm644 "$sys/polkit/lfs.ainative.snapshot.policy" \
 install -Dm644 "$sys/polkit/50-ai-snapshot.rules" /etc/polkit-1/rules.d/50-ai-snapshot.rules
 install -Dm644 "$sys/systemd/ai-snapshot.socket" /usr/lib/systemd/system/ai-snapshot.socket
 install -Dm644 "$sys/systemd/ai-snapshot@.service" /usr/lib/systemd/system/ai-snapshot@.service
-if ! ai-snapshot check; then
+snap_timers="ai-home-snapshot.timer ai-backup.timer"
+if ai-snapshot check; then
+    snap_layout=yes
+else
+    snap_layout=no
     echo "    WARNING: snapshots will fail until /.snapshots is set up (docs/agent.md)"
+    echo "    $snap_timers stay off; run this script again once the layout is there"
 fi
 
 echo "==> actions: polkit rule for restarting services and network connections"
@@ -154,8 +159,14 @@ echo "==> systemd units"
 install -Dm644 "$sys/systemd/ai-goose.service" /usr/lib/systemd/system/ai-goose.service
 systemctl daemon-reload
 systemctl enable --now ai-snapshot.socket ai-changes.socket ai-health.timer \
-    ai-advisories.timer ai-home-snapshot.timer ai-backup.timer ai-upstream.timer \
-    ai-flatpak-updates.timer ai-disk-health.timer
+    ai-advisories.timer ai-upstream.timer ai-flatpak-updates.timer ai-disk-health.timer
+# Without the btrfs layout (Pop!_OS on ext4, say) the hourly home snapshot
+# would fail every hour and turn up in the health check.
+if [ "$snap_layout" = yes ]; then
+    systemctl enable --now $snap_timers
+else
+    systemctl disable --now $snap_timers 2>/dev/null || true
+fi
 # Does nothing until /etc/battery-charge.conf exists.
 systemctl enable battery-charge.service
 
