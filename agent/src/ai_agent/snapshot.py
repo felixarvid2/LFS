@@ -99,13 +99,18 @@ def missing_nested(root: str = "/", names: tuple[str, ...] = NESTED) -> list[str
     """The NESTED directories under root that are plain directories rather
     than subvolumes of their own. Needs no privileges."""
     out = []
+    try:
+        root_dev = Path(root).stat().st_dev
+    except OSError:
+        return out
     for name in names:
         p = Path(root) / name
         try:
             st = p.lstat()
         except OSError:
             continue
-        if stat.S_ISDIR(st.st_mode) and st.st_ino != BTRFS_SUBVOLUME_INODE:
+        # another subvolume or a separate mount has its own st_dev
+        if stat.S_ISDIR(st.st_mode) and st.st_dev == root_dev and st.st_ino != BTRFS_SUBVOLUME_INODE:
             out.append("/" + name)
     return out
 
@@ -319,7 +324,9 @@ def changes(snap_id: str, path: str = "/etc", snapdir: Path = SNAPSHOT_DIR,
 
 def _nested(top: Path, path: str) -> list[str]:
     """Subvolumes directly inside the subvolume at top/path, as paths from the
-    top level (btrfs subvolume list -o prints them that way)."""
+    top level (btrfs subvolume list -o prints them that way). The output is
+    parsed text, so a name with a newline can fake a line: _carry_nested
+    checks every path before using it."""
     out = []
     for line in _btrfs("subvolume", "list", "-o", str(top / path)).splitlines():
         if " path " not in line:
@@ -330,30 +337,71 @@ def _nested(top: Path, path: str) -> list[str]:
     return out
 
 
+def _root_only(p: Path) -> bool:
+    """p is a real directory (not a symlink) that only root can change: owned
+    by root and not writable by group or others. Nobody else can then rename
+    it or swap in a symlink."""
+    try:
+        st = p.lstat()
+    except OSError:
+        return False
+    return (stat.S_ISDIR(st.st_mode) and st.st_uid == 0
+            and not st.st_mode & (stat.S_IWGRP | stat.S_IWOTH))
+
+
 def _carry_nested(top: Path, old: str, new: str) -> tuple[list[str], list[str]]:
     """Give the new root a writable snapshot of each subvolume nested in the
     old one (and of theirs, recursively), in place of the empty directory a
     snapshot leaves there. The old root keeps its own, so nothing changes in
-    the running system. Returns (carried, skipped), as paths inside the root."""
+    the running system. Returns (carried, skipped), as paths inside the root.
+
+    The old root is the running /, which every user can change. So a
+    subvolume is only carried when it and every directory on the way to it
+    are root's alone (as /var/log, /var/cache and /var/lib/flatpak are), and
+    it is not read-only. The new root is reachable only through the 0700
+    mount point rollback() uses, so nobody can change it meanwhile; symlinks
+    on the way there are refused all the same."""
     carried, skipped = [], []
     for sub in _nested(top, old):
         rel = sub[len(old) + 1:]
-        dest = top / new / rel
-        # a symlink anywhere on the way could lead outside the new root
-        on_the_way = [top / new / Path(*Path(rel).parts[:i]) for i in range(1, len(Path(rel).parts) + 1)]
-        if any(p.is_symlink() for p in on_the_way) or \
-                (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
-            skipped.append("/" + rel)       # the snapshot has something else there: keep it
+        parts = Path(rel).parts
+        if not parts or ".." in parts:
             continue
-        if dest.exists():
-            dest.rmdir()
-        dest.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-        _btrfs("subvolume", "snapshot", str(top / sub), str(dest))
+        src = top / sub
+        src_way = [top / old / Path(*parts[:i]) for i in range(1, len(parts) + 1)]
+        dest = top / new / rel
+        dest_way = [top / new / Path(*parts[:i]) for i in range(1, len(parts) + 1)]
+        try:
+            ok = (all(_root_only(p) for p in src_way)
+                  and src.lstat().st_ino == BTRFS_SUBVOLUME_INODE
+                  and "ro=true" not in _btrfs("property", "get", "-ts", str(src), "ro")
+                  and not any(p.is_symlink() for p in dest_way)
+                  and not (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))))
+            if ok:
+                if dest.exists():
+                    dest.rmdir()
+                dest.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+                _btrfs("subvolume", "snapshot", str(src), str(dest))
+        except (OSError, SnapshotError):
+            ok = False
+        if not ok:
+            skipped.append("/" + rel)
+            continue
         carried.append("/" + rel)
         c, s = _carry_nested(top, sub, f"{new}/{rel}")
         carried += ["/" + rel + x for x in c]
         skipped += ["/" + rel + x for x in s]
     return carried, skipped
+
+
+def _delete_tree(top: Path, name: str, nested: list[str]) -> None:
+    """Remove a half-made new root: the subvolumes carried into it, deepest
+    first, then the root itself."""
+    for rel in sorted(nested, key=lambda p: p.count("/"), reverse=True):
+        subprocess.run(["btrfs", "subvolume", "delete", str(top / name / rel.lstrip("/"))],
+                       capture_output=True, check=False)
+    subprocess.run(["btrfs", "subvolume", "delete", str(top / name)],
+                   capture_output=True, check=False)
 
 
 def rollback(snap_id: str, snapdir: Path = SNAPSHOT_DIR, root: str = "/",
@@ -363,9 +411,9 @@ def rollback(snap_id: str, snapdir: Path = SNAPSHOT_DIR, root: str = "/",
     On the volume's top level: a writable snapshot of the snapshot becomes
     the new @, and the current @ is renamed @.pre-rollback-<time>, so the
     rollback itself can be undone the same way. Subvolumes nested in @
-    (/var/lib/flatpak) are not part of a snapshot: the new @ gets a writable
-    snapshot of the current ones. Nothing changes in the running system until
-    the reboot."""
+    (/var/lib/flatpak, /var/log, /var/cache) are not part of a snapshot: the
+    new @ gets a writable snapshot of the current ones. Nothing changes in the
+    running system until the reboot, and on any error nothing is left behind."""
     info = get(snap_id, snapdir)
     r, s = check_layout(root, snapdir, mountinfo)
     root_name = r.root.strip("/")
@@ -374,19 +422,35 @@ def rollback(snap_id: str, snapdir: Path = SNAPSHOT_DIR, root: str = "/",
         raise SnapshotError(f"/ is mounted from {r.root!r}; expected a top-level subvolume like /@")
     stamp = _now().strftime("%Y%m%d-%H%M%S")
     old_name = f"{root_name}.pre-rollback-{stamp}"
-    with tempfile.TemporaryDirectory(prefix="ai-snapshot-") as top:
-        subprocess.run(["mount", "-o", "subvolid=5", r.source, top], check=True)
+    new_name = f"{root_name}.rollback-{stamp}"
+    # The top level's own root directory is 0755 once mounted, so mount it
+    # inside a 0700 directory: nobody but root can reach the new root.
+    with tempfile.TemporaryDirectory(prefix="ai-snapshot-") as private:
+        top = Path(private) / "top"
+        top.mkdir(mode=0o700)
+        subprocess.run(["mount", "-o", "subvolid=5", r.source, str(top)], check=True)
+        carried: list[str] = []
+        made = False
         try:
-            src = Path(top) / snaps_name / snap_id / "snapshot"
-            new = Path(top) / f"{root_name}.rollback-{stamp}"
+            src = top / snaps_name / snap_id / "snapshot"
             if not src.is_dir():
                 raise SnapshotError(f"{src} not found on the top level")
-            _btrfs("subvolume", "snapshot", str(src), str(new))
-            carried, skipped = _carry_nested(Path(top), root_name, new.name)
-            os.rename(Path(top) / root_name, Path(top) / old_name)
-            os.rename(new, Path(top) / root_name)
+            _btrfs("subvolume", "snapshot", str(src), str(top / new_name))
+            made = True
+            carried, skipped = _carry_nested(top, root_name, new_name)
+            os.rename(top / root_name, top / old_name)
+            try:
+                os.rename(top / new_name, top / root_name)
+            except OSError:
+                os.rename(top / old_name, top / root_name)
+                raise
+            made = False
+        except OSError as exc:
+            raise SnapshotError(f"rollback failed, nothing changed: {exc}") from exc
         finally:
-            subprocess.run(["umount", top], check=False)
+            if made:
+                _delete_tree(top, new_name, carried)
+            subprocess.run(["umount", str(top)], check=False)
     return {"rolled_back_to": snap_id, "description": info.get("description"),
             "previous_root": old_name, "carried_over": carried,
             "not_carried_over": skipped, "reboot_required": True}

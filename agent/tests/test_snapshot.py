@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import socket
+import stat
 import subprocess
 import threading
 from pathlib import Path
@@ -249,6 +250,59 @@ def test_rollback_carries_nested_subvolumes(volume):
     finally:
         _run("umount", str(volume["top"]))
     assert (root / "var/lib/flatpak/app.txt").exists()                  # running system untouched
+
+
+def test_rollback_skips_what_users_can_change(volume):
+    """Only subvolumes on a path that root alone can change are carried: in
+    a world-writable /var/tmp a user could swap a directory for a symlink
+    between the check and the snapshot. Read-only subvolumes are left too."""
+    root = volume["root"]
+    (root / "var/tmp").mkdir(parents=True)
+    (root / "var/tmp").chmod(0o1777)
+    info = create(volume)
+    _run("btrfs", "-q", "subvolume", "create", str(root / "var/tmp/usersub"))
+    _run("btrfs", "-q", "subvolume", "create", str(root / "var/lib-ro"))
+    _run("btrfs", "-q", "subvolume", "snapshot", "-r", str(root / "var/lib-ro"), str(root / "var/ro"))
+    out = snapshot.rollback(info["id"], volume["snapdir"], str(root))
+    assert sorted(out["not_carried_over"]) == ["/var/ro", "/var/tmp/usersub"]
+    assert out["carried_over"] == ["/var/lib-ro"]
+
+
+def test_rollback_mounts_privately(volume, monkeypatch):
+    """The top level's root is 0755 once mounted: it must sit in a 0700
+    directory so that nobody else can reach the new root during the rollback."""
+    info = create(volume)
+    seen = {}
+    real = snapshot._carry_nested
+
+    def spy(top, old, new):
+        seen["parent"] = stat.S_IMODE(top.parent.stat().st_mode)
+        seen["top"] = stat.S_IMODE(top.stat().st_mode)
+        return real(top, old, new)
+
+    monkeypatch.setattr(snapshot, "_carry_nested", spy)
+    snapshot.rollback(info["id"], volume["snapdir"], str(volume["root"]))
+    assert seen["parent"] == 0o700 and seen["top"] == 0o755
+
+
+def test_rollback_failure_leaves_nothing(volume, monkeypatch):
+    root = volume["root"]
+    (root / "var").mkdir()
+    info = create(volume)
+    _run("btrfs", "-q", "subvolume", "create", str(root / "var/log"))
+
+    def broken(*a):
+        raise OSError("no")
+
+    monkeypatch.setattr(snapshot.os, "rename", broken)
+    with pytest.raises(snapshot.SnapshotError, match="nothing changed"):
+        snapshot.rollback(info["id"], volume["snapdir"], str(root))
+    monkeypatch.undo()
+    _run("mount", volume["loop"], str(volume["top"]))
+    try:
+        assert sorted(p.name for p in volume["top"].iterdir()) == ["@", "@home", "@snapshots"]
+    finally:
+        _run("umount", str(volume["top"]))
 
 
 # -- helper protocol and polkit ----------------------------------------------

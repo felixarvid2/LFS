@@ -53,7 +53,7 @@ else
     grep -q '^tss:' "$LPKG_ROOT/etc/passwd" ||
         useradd -R "$LPKG_ROOT" -r -g tss -d / -s /usr/sbin/nologin -c "tss user for tpm2" tss
 fi
-if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+if [ "$LPKG_ROOT" = / ] && [ -d /run/udev ]; then
     udevadm control --reload
     udevadm trigger --subsystem-match=tpmrm --subsystem-match=tpm --action=change
 fi

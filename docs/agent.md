@@ -545,7 +545,13 @@ sudo ai-snapshot rollback 20261210-093034    # gäller från nästa start
 
 **Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB.
 
-Subvolymer inuti `@`, som `/var/log`, `/var/cache` och `/var/lib/flatpak`, följer med som de är nu: den nya `@` får en skrivbar kopia av dem i stället för snapshotens tomma katalog. Journalen och dina Flatpak-program finns alltså kvar efter en återställning. Kommandot skriver ut vilka som följde med. Har snapshoten riktiga filer på samma plats (subvolymen skapades efter snapshoten, där det förut låg en vanlig katalog) behålls snapshotens filer, och kommandot säger var den nuvarande subvolymen finns.
+Subvolymer inuti `@`, som `/var/log`, `/var/cache` och `/var/lib/flatpak`, följer med som de är nu: den nya `@` får en skrivbar kopia av dem i stället för snapshotens tomma katalog. Journalen och dina Flatpak-program finns alltså kvar efter en återställning. Kommandot skriver ut vilka som följde med. Några förs inte över, och kommandot säger var de finns kvar:
+
+- där snapshoten har riktiga filer på samma plats (subvolymen skapades efter snapshoten, där det förut låg en vanlig katalog)
+- skrivskyddade subvolymer
+- subvolymer där någon katalog på vägen dit kan ändras av andra än root, som i `/var/tmp`. En användare kunde annars byta ut en katalog mot en symlänk precis innan root tar kopian.
+
+Under återställningen monteras btrfs-volymens toppnivå i en katalog som bara root kommer åt. Går något fel tas den halvfärdiga nya roten bort och ingenting ändras.
 
 **För hand, när datorn inte startar.** Starta värddistron på räddningspartitionen eller en live-USB med btrfs-progs och gör samma sak. Här kan subvolymerna flyttas i stället för att kopieras, eftersom systemet inte körs:
 
