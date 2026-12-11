@@ -409,7 +409,7 @@ Listan finns bara i regeln. `ai-mcp-actions` läser den ur en läsbar kopia i `/
 
 **Allt annat nekas.** Regeln `/etc/polkit-1/rules.d/99-ai-deny.rules` körs efter de andra, eftersom polkit läser reglerna i namnordning. Den säger nej till varje åtgärd från `ai` som ingen tidigare regel har tagit ställning till. Utan den skulle sådana åtgärder falla tillbaka på tjänstens egna standardval. De flesta kräver lösenord, och det kan `ai` aldrig ge. Men några säger ja till alla, och en tjänst som installeras senare (UDisks, fwupd, BlueZ och så vidare) skulle då ge agenten förmågor som ingen valt. Nu måste varje ny förmåga stå i en regel.
 
-Undantagen är `org.freedesktop.Flatpak.appstream-update` och `metadata-update`, som får sina standardval, eftersom `ai-flatpak-updates.timer` kör `flatpak remote-ls` som `ai`. Andra användare påverkas inte. Testet `agent/tests/test_polkit_rules.py` kör alla regler i samma ordning som polkit.
+Undantagen är `org.freedesktop.Flatpak.appstream-update` och `metadata-update`, som får sina standardval, eftersom `ai-flatpak-updates.timer` kör `flatpak remote-ls` som `ai`. Andra användare påverkas inte. Testet `agent/tests/test_polkit_rules.py` kör alla regler i samma ordning som polkit. Provat mot riktig polkitd i en container: utan regeln får `ai` svaret "kräver lösenord" för till exempel avstängning, klockan, värdnamnet och Flatpak-installation, och med den blir svaret nej. Det agenten får göra är fortfarande tillåtet, och en annan användare får samma svar som förut.
 
 **Inte med avsikt:**
 
