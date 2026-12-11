@@ -24,7 +24,7 @@ Efter installationen gäller följande:
 
 - **Flathub är tillagt för hela systemet** genom `/usr/share/flatpak/remotes.d/flathub.flatpakrepo`. Filen kommer från receptet, så installationen behöver inget nät. Kontrollera med `flatpak remotes`.
 - **`/var/lib/flatpak` är en egen btrfs-subvolym.** Program och runtimes tar flera GB. Därför hamnar de varken i snapshots av `/` eller i säkerhetskopian.
-  - En återställning av `/` rör inte dina Flatpak-program.
+  - En återställning av `/` rör inte dina Flatpak-program: `ai-snapshot rollback` ger den nya roten en kopia av subvolymen som den är nu.
   - Gamla runtimes blir inte kvar i en månads snapshots.
   - Program installeras om från Flathub, så de behöver ingen säkerhetskopia. Dina inställningar i `~/.var/app` ligger i `/home` och kommer med.
 - **Gruppen `wheel` installerar utan lösenord.** Flatpaks polkit-regel låter medlemmar installera och uppdatera program från signerade källor. Andra användare får frågan om lösenord.

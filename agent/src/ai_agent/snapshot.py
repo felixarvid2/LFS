@@ -8,7 +8,10 @@ Each snapshot is
     /.snapshots/<id>/info.json    id, time, description, who made it, kernel
 
 Keeping @snapshots beside @ instead of inside it means a rollback (replacing
-@) leaves every snapshot in place. /home and /boot/efi are not included.
+@) leaves every snapshot in place. /home and /boot/efi are not included, and
+neither are subvolumes nested inside @, such as /var/lib/flatpak: a snapshot
+holds an empty directory where they were, and a rollback carries the current
+ones over into the new @.
 
 Creating, deleting and rolling back need root. The agent never calls this
 directly: it asks ai-snapshotd (snapshotd.py), which may only create.
@@ -286,14 +289,52 @@ def changes(snap_id: str, path: str = "/etc", snapdir: Path = SNAPSHOT_DIR,
     return result
 
 
+def _nested(top: Path, path: str) -> list[str]:
+    """Subvolumes directly inside the subvolume at top/path, as paths from the
+    top level (btrfs subvolume list -o prints them that way)."""
+    out = []
+    for line in _btrfs("subvolume", "list", "-o", str(top / path)).splitlines():
+        if " path " not in line:
+            continue
+        p = line.split(" path ", 1)[1].removeprefix("<FS_TREE>/")
+        if p.startswith(path.rstrip("/") + "/"):
+            out.append(p)
+    return out
+
+
+def _carry_nested(top: Path, old: str, new: str) -> tuple[list[str], list[str]]:
+    """Give the new root a writable snapshot of each subvolume nested in the
+    old one (and of theirs, recursively), in place of the empty directory a
+    snapshot leaves there. The old root keeps its own, so nothing changes in
+    the running system. Returns (carried, skipped), as paths inside the root."""
+    carried, skipped = [], []
+    for sub in _nested(top, old):
+        rel = sub[len(old) + 1:]
+        dest = top / new / rel
+        if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
+            skipped.append("/" + rel)       # the snapshot has real files there: keep them
+            continue
+        if dest.exists():
+            dest.rmdir()
+        dest.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+        _btrfs("subvolume", "snapshot", str(top / sub), str(dest))
+        carried.append("/" + rel)
+        c, s = _carry_nested(top, sub, f"{new}/{rel}")
+        carried += ["/" + rel + x for x in c]
+        skipped += ["/" + rel + x for x in s]
+    return carried, skipped
+
+
 def rollback(snap_id: str, snapdir: Path = SNAPSHOT_DIR, root: str = "/",
              mountinfo: Path = Path("/proc/self/mountinfo")) -> dict:
     """Make the snapshot the root file system from the next boot. Needs root.
 
     On the volume's top level: a writable snapshot of the snapshot becomes
     the new @, and the current @ is renamed @.pre-rollback-<time>, so the
-    rollback itself can be undone the same way. Nothing changes in the
-    running system until the reboot."""
+    rollback itself can be undone the same way. Subvolumes nested in @
+    (/var/lib/flatpak) are not part of a snapshot: the new @ gets a writable
+    snapshot of the current ones. Nothing changes in the running system until
+    the reboot."""
     info = get(snap_id, snapdir)
     r, s = check_layout(root, snapdir, mountinfo)
     root_name = r.root.strip("/")
@@ -310,9 +351,11 @@ def rollback(snap_id: str, snapdir: Path = SNAPSHOT_DIR, root: str = "/",
             if not src.is_dir():
                 raise SnapshotError(f"{src} not found on the top level")
             _btrfs("subvolume", "snapshot", str(src), str(new))
+            carried, skipped = _carry_nested(Path(top), root_name, new.name)
             os.rename(Path(top) / root_name, Path(top) / old_name)
             os.rename(new, Path(top) / root_name)
         finally:
             subprocess.run(["umount", top], check=False)
     return {"rolled_back_to": snap_id, "description": info.get("description"),
-            "previous_root": old_name, "reboot_required": True}
+            "previous_root": old_name, "carried_over": carried,
+            "not_carried_over": skipped, "reboot_required": True}

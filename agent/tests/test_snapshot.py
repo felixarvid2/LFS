@@ -177,6 +177,46 @@ def test_rollback(volume):
     assert (volume["root"] / "etc/hostname").read_text() == "broken\n"
 
 
+def test_rollback_carries_nested_subvolumes(volume):
+    """/var/lib/flatpak is a subvolume inside @ (recipes/flatpak). A snapshot
+    leaves an empty directory there; the rollback gives the new @ a copy of the
+    current one (and of subvolumes inside it), without touching the old @."""
+    root = volume["root"]
+    (root / "var/lib").mkdir(parents=True)
+    (root / "var/lib/plain").mkdir()
+    (root / "var/lib/plain/old.txt").write_text("from the snapshot\n")
+    info = create(volume, "before flatpak apps")
+    _run("btrfs", "-q", "subvolume", "create", str(root / "var/lib/flatpak"))
+    (root / "var/lib/flatpak/app.txt").write_text("installed later\n")
+    _run("btrfs", "-q", "subvolume", "create", str(root / "var/lib/flatpak/inner"))
+    (root / "var/lib/flatpak/inner/x").write_text("x\n")
+    (root / "opt").mkdir()
+    _run("btrfs", "-q", "subvolume", "create", str(root / "opt/new"))   # no placeholder
+    # a subvolume where the snapshot has real files: left alone
+    (root / "var/lib/plain/old.txt").unlink()
+    (root / "var/lib/plain").rmdir()
+    _run("btrfs", "-q", "subvolume", "create", str(root / "var/lib/plain"))
+    (root / "var/lib/plain/now.txt").write_text("now\n")
+
+    out = snapshot.rollback(info["id"], volume["snapdir"], str(root))
+    assert sorted(out["carried_over"]) == ["/opt/new", "/var/lib/flatpak", "/var/lib/flatpak/inner"]
+    assert out["not_carried_over"] == ["/var/lib/plain"]
+    _run("mount", volume["loop"], str(volume["top"]))
+    try:
+        new = volume["top"] / "@"
+        assert (new / "var/lib/flatpak/app.txt").read_text() == "installed later\n"
+        assert (new / "var/lib/flatpak/inner/x").read_text() == "x\n"
+        assert (new / "opt/new").is_dir()
+        (new / "var/lib/flatpak/writable").write_text("x")             # not read-only
+        assert (new / "var/lib/plain/old.txt").read_text() == "from the snapshot\n"
+        old = volume["top"] / out["previous_root"]
+        assert (old / "var/lib/flatpak/app.txt").exists()
+        assert not (old / "var/lib/flatpak/writable").exists()          # a copy, not moved
+    finally:
+        _run("umount", str(volume["top"]))
+    assert (root / "var/lib/flatpak/app.txt").exists()                  # running system untouched
+
+
 # -- helper protocol and polkit ----------------------------------------------
 
 def serve_once(handler):

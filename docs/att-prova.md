@@ -469,8 +469,8 @@ Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
   2. Ändra något i `/etc`
   3. `sudo ai-snapshot rollback <id>`
   4. Starta om
-  5. Kontrollera att ändringen är borta
-  6. Ta bort `@.pre-rollback-*` när allt är bra
+  5. Kontrollera att ändringen är borta, och att Flatpak-programmen finns kvar (`flatpak list --app`). `rollback` skrev ut `/var/lib/flatpak: its own subvolume, carried over`
+  6. Ta bort `@.pre-rollback-*` med `btrfs subvolume delete -R` när allt är bra
 
 ### B5. Grafik
 

@@ -92,6 +92,11 @@ def main(argv: list[str] | None = None) -> int:
             out = snapshot.rollback(args.id)
             print(f"Done. Reboot to use {args.id}. The old root is the subvolume "
                   f"{out['previous_root']} on the btrfs top level.")
+            for p in out["carried_over"]:
+                print(f"  {p}: its own subvolume, carried over as it is now")
+            for p in out["not_carried_over"]:
+                print(f"  {p}: NOT carried over, the snapshot has files there; "
+                      f"the current one is in {out['previous_root']}{p}")
         elif args.cmd == "check":
             r, s = snapshot.check_layout()
             print(f"ok: / is {r.root}, /.snapshots is {s.root} on {r.source}")

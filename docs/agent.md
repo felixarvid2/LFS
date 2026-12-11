@@ -496,7 +496,7 @@ Snapshots tas av `/` (subvolymen `@`) och läggs i subvolymen `@snapshots`, mont
 /.snapshots/20261210-093034/info.json    tid, beskrivning, vem (agent, lpkg eller användarnamn), kernel
 ```
 
-`@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte. `/home` har egna snapshots varje timme, se [Säkerhetskopior](#säkerhetskopior).
+`@snapshots` ligger bredvid `@` på btrfs-volymens toppnivå, inte inuti den. Därför finns alla snapshots kvar efter en återställning. `/home` och `/boot/efi` ingår inte. `/home` har egna snapshots varje timme, se [Säkerhetskopior](#säkerhetskopior). Subvolymer inuti `@`, som `/var/lib/flatpak`, ingår inte heller: snapshoten har en tom katalog där.
 
 **Kontrollera uppsättningen:** `sudo ai-snapshot check`. Fstab-raden finns i bygglistan fas 2.
 
@@ -532,7 +532,19 @@ sudo ai-snapshot rollback 20261210-093034    # gäller från nästa start
 
 **lpkg tar en snapshot före varje `install` och `remove`** som ändrar `/`. De märks `lpkg` i `ai-snapshot list`, och lpkg:s 20 senaste sparas. Se [lpkg.md](lpkg.md#snapshot-före-ändringar).
 
-**Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB. Ta bort den gamla roten med `btrfs subvolume delete` när du är nöjd. GRUB behöver inte ändras, eftersom den startar subvolymen som heter `@`.
+**Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB.
+
+Subvolymer inuti `@`, som `/var/lib/flatpak`, följer med som de är nu: den nya `@` får en skrivbar kopia av dem i stället för snapshotens tomma katalog. Dina Flatpak-program finns alltså kvar efter en återställning. Kommandot skriver ut vilka som följde med. Har snapshoten riktiga filer på samma plats (subvolymen skapades efter snapshoten, där det förut låg en vanlig katalog) behålls snapshotens filer, och kommandot säger var den nuvarande subvolymen finns.
+
+Ta bort den gamla roten när du är nöjd. Den innehåller kvar sina egna nästlade subvolymer, så använd `-R`:
+
+```bash
+sudo mount -o subvolid=5 /dev/<rot> /mnt
+sudo btrfs subvolume delete -R /mnt/@.pre-rollback-<tid>
+sudo umount /mnt
+```
+
+GRUB behöver inte ändras, eftersom den startar subvolymen som heter `@`.
 
 **Befintlig installation:** `install-agent.sh` skriver inte över gooses `config.yaml`, eftersom goose själv skriver i den. Är den repots version ändrad läggs den nya bredvid som `config.yaml.new`. För in avsnitten `packages`, `network`, `hardware`, `snapshot`, `actions` och `changes` därifrån för hand.
 
