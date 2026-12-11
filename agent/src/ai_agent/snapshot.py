@@ -318,8 +318,11 @@ def _carry_nested(top: Path, old: str, new: str) -> tuple[list[str], list[str]]:
     for sub in _nested(top, old):
         rel = sub[len(old) + 1:]
         dest = top / new / rel
-        if dest.is_symlink() or (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
-            skipped.append("/" + rel)       # the snapshot has real files there: keep them
+        # a symlink anywhere on the way could lead outside the new root
+        on_the_way = [top / new / Path(*Path(rel).parts[:i]) for i in range(1, len(Path(rel).parts) + 1)]
+        if any(p.is_symlink() for p in on_the_way) or \
+                (dest.exists() and (not dest.is_dir() or any(dest.iterdir()))):
+            skipped.append("/" + rel)       # the snapshot has something else there: keep it
             continue
         if dest.exists():
             dest.rmdir()

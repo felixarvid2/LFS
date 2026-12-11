@@ -200,6 +200,9 @@ def test_rollback_carries_nested_subvolumes(volume):
     (root / "var/lib").mkdir(parents=True)
     (root / "var/lib/plain").mkdir()
     (root / "var/lib/plain/old.txt").write_text("from the snapshot\n")
+    outside = volume["top"].parent / "outside"
+    outside.mkdir()
+    (root / "srv").symlink_to(outside)
     info = create(volume, "before flatpak apps")
     _run("btrfs", "-q", "subvolume", "create", str(root / "var/lib/flatpak"))
     (root / "var/lib/flatpak/app.txt").write_text("installed later\n")
@@ -212,10 +215,16 @@ def test_rollback_carries_nested_subvolumes(volume):
     (root / "var/lib/plain").rmdir()
     _run("btrfs", "-q", "subvolume", "create", str(root / "var/lib/plain"))
     (root / "var/lib/plain/now.txt").write_text("now\n")
+    # the snapshot has a symlink where a subvolume's parent is now: not followed
+    srv = root / "srv"
+    srv.unlink()
+    srv.mkdir()
+    _run("btrfs", "-q", "subvolume", "create", str(srv / "data"))
 
     out = snapshot.rollback(info["id"], volume["snapdir"], str(root))
     assert sorted(out["carried_over"]) == ["/opt/new", "/var/lib/flatpak", "/var/lib/flatpak/inner"]
-    assert out["not_carried_over"] == ["/var/lib/plain"]
+    assert sorted(out["not_carried_over"]) == ["/srv/data", "/var/lib/plain"]
+    assert not (outside / "data").exists()
     _run("mount", volume["loop"], str(volume["top"]))
     try:
         new = volume["top"] / "@"
