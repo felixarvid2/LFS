@@ -444,6 +444,7 @@ Läs filen innan du pushar den: den innehåller serienummer, ta bort dem.
   - [ ] `sudo ls /.snapshots/home` fungerar, men `ls /.snapshots/home` som du ger "Permission denied". Be agenten lista filer där: det går inte
   - [ ] `sudo ai-backup restore <id> ~/någon/fil` lägger `fil.restored-<id>` bredvid, ägd av dig
   - [ ] förbered en USB-disk enligt [agent.md](agent.md#säkerhetskopior), med LUKS. Koppla in, lås upp i COSMIC och kör `sudo ai-backup enroll`. Koppla ur och in igen: kopian startar av sig själv (`journalctl -fu ai-backup`). Hur lång tid tog första kopian, och hur stor var den? …
+  - [ ] under en kopia: `stat -c %a /run/ai-backup` säger `700`, och `ls /run/ai-backup/disk` som du ger "Permission denied"
   - [ ] COSMIC monterar inte disken av sig själv efter upplåsningen. Monterar du den i filhanteraren vägrar `sudo ai-backup run` med "mounted at"
   - [ ] ett annat USB-minne formaterat med etiketten `ai-backup`: ingenting kopieras, och felet säger "not the enrolled backup disk"
   - [ ] koppla in igen dagen efter: den andra kopian är inkrementell och går fort
