@@ -145,6 +145,37 @@ def test_oom_kills():
     assert health.oom_kills(lambda argv: proc("", 1)) == []
 
 
+def btrfs_fs(tmp_path, stats, label="lfs"):
+    fs = tmp_path / "fs/btrfs/4f6c2a90-1111-2222-3333-444455556666"
+    (fs / "devinfo/1").mkdir(parents=True)
+    (fs / "devinfo/1/error_stats").write_text(stats)
+    (fs / "label").write_text(label + "\n")
+    (fs / "devices").mkdir()
+    (fs / "devices/nvme0n1p2").symlink_to(tmp_path)
+    return tmp_path
+
+
+CLEAN = "write_errs 0\nread_errs 0\nflush_errs 0\ncorruption_errs 0\ngeneration_errs 0\n"
+
+
+def test_btrfs_clean_and_invalid(tmp_path):
+    assert health.btrfs(btrfs_fs(tmp_path, CLEAN)) == []
+    assert health.btrfs(btrfs_fs(tmp_path / "x", "invalid\n")) == []
+    assert health.btrfs(tmp_path / "none") == []
+
+
+def test_btrfs_read_errors_are_a_warning(tmp_path):
+    (f,) = health.btrfs(btrfs_fs(tmp_path, CLEAN.replace("read_errs 0", "read_errs 3")))
+    assert (f["id"], f["severity"]) == ("btrfs:4f6c2a90:1:3", "warning")
+    assert f["detail"].startswith("lfs (nvme0n1p2): 3 read errors")
+    assert "damaged" not in f["detail"]
+
+
+def test_btrfs_checksum_errors_are_a_problem(tmp_path):
+    (f,) = health.btrfs(btrfs_fs(tmp_path, CLEAN.replace("corruption_errs 0", "corruption_errs 2")))
+    assert f["severity"] == "problem" and "damaged" in f["detail"]
+
+
 def test_battery(tmp_path):
     bat = tmp_path / "class/power_supply/BAT0"
     bat.mkdir(parents=True)

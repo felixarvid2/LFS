@@ -1,0 +1,16 @@
+[Unit]
+Description=Check every checksum on the btrfs file system at %f (scrub)
+Documentation=man:btrfs-scrub(8) file:///usr/share/doc/ai-native-lfs/agent.md
+ConditionPathIsMountPoint=%f
+RequiresMountsFor=%f
+
+[Service]
+# Reads all data and metadata and compares the checksums. Errors raise the
+# counters in /sys/fs/btrfs/*/devinfo/*/error_stats, which the agent's
+# health check reads. Runs at idle I/O priority and stops cleanly (SIGINT
+# makes btrfs save where it got to).
+Type=exec
+ExecStart=/usr/bin/btrfs scrub start -B %f
+Nice=19
+IOSchedulingClass=idle
+KillSignal=SIGINT

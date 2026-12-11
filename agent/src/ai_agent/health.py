@@ -140,6 +140,54 @@ def disk_space(mounts: tuple[str, ...] = DISKS,
     return out
 
 
+BTRFS_ERRORS = ("write_errs", "read_errs", "flush_errs", "corruption_errs", "generation_errs")
+
+
+def btrfs(sys_dir: Path | None = None) -> list[dict]:
+    """btrfs's error counters per device (/sys/fs/btrfs/<uuid>/devinfo/<id>/
+    error_stats, readable by everyone). They only grow, until someone runs
+    `btrfs device stats -z`. Checksum errors (corruption) mean damaged data:
+    a problem. Read, write and flush errors are a warning: the disk had
+    trouble, see its SMART health."""
+    sys_dir = sys_dir or SYS
+    out = []
+    for stats in sorted((sys_dir / "fs/btrfs").glob("*/devinfo/*/error_stats")):
+        try:
+            text = stats.read_text()
+        except OSError:
+            continue
+        counts = {}
+        for line in text.splitlines():
+            key, _, value = line.partition(" ")
+            if key in BTRFS_ERRORS and value.strip().isdigit():
+                counts[key] = int(value)
+        bad = {k: v for k, v in counts.items() if v}
+        if not bad:
+            continue
+        fs = stats.parents[2]
+        label = _read_text(fs / "label") or fs.name[:8]
+        devs = sorted(d.name for d in (fs / "devices").iterdir()) if (fs / "devices").is_dir() else []
+        where = f"{label} ({', '.join(devs)})" if devs else label
+        what = ", ".join(f"{v} {k.removesuffix('_errs')}" for k, v in bad.items())
+        corrupt = bool(bad.get("corruption_errs") or bad.get("generation_errs"))
+        out.append(finding(
+            f"btrfs:{fs.name[:8]}:{stats.parent.name}:{sum(bad.values())}",
+            "problem" if corrupt else "warning",
+            f"The btrfs file system {label} has had errors",
+            f"{where}: {what} errors since the counters were last reset. "
+            + ("Checksums did not match: some data or metadata is damaged. " if corrupt else "")
+            + "sudo btrfs scrub start -B / checks all of it, and sudo btrfs device stats / shows the counters.",
+            f"btrfs reports {what} errors on {label}. What is damaged, and is the disk failing?"))
+    return out
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text().strip() or None
+    except OSError:
+        return None
+
+
 def _version_key(release: str) -> tuple:
     return tuple(int(n) for n in re.findall(r"\d+", release.split("-")[0]))
 
@@ -689,7 +737,7 @@ CHECKS: dict[str, Callable[[], list[dict]]] = {
     "security": security, "restarts": restarts, "backups": backups,
     "firewall": firewall, "upstream": upstream, "printers": printers,
     "flatpak": flatpak, "flatpak_updates": flatpak_updates, "disk_health": disk_health,
-    "oom_kills": oom_kills,
+    "oom_kills": oom_kills, "btrfs": btrfs,
 }
 
 

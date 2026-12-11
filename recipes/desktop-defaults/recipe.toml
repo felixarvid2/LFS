@@ -1,16 +1,18 @@
-# Memory defaults for the laptop as a daily driver (docs/minne.md):
+# Defaults for the laptop as a daily driver (docs/minne.md):
 #   - zram swap: compressed swap in memory, used before the swap partition
 #   - systemd-oomd: kills the one program that makes the system thrash,
 #     before the desktop freezes (systemd builds it; LFS leaves it off)
 #   - vm.max_map_count for games, and swap settings that suit zram
+#   - a monthly btrfs scrub of / (btrfs-scrub@-.timer): finds damaged data
+#     while the backups still have a good copy (docs/agent.md, Diskhälsa)
 # Only configuration files, no sources. Needs zram in the kernel
 # (recipes/linux/ai-native.config, zstd since this recipe) and systemd's
 # oomd (on by default in LFS's systemd build).
 
 [package]
 name = "desktop-defaults"
-version = "1"
-description = "Memory defaults: zram swap, systemd-oomd, vm.max_map_count"
+version = "2"
+description = "Daily-driver defaults: zram swap, systemd-oomd, sysctl, monthly btrfs scrub"
 
 [depends]
 run = ["util-linux"]
@@ -28,11 +30,15 @@ install -Dm644 "$f/10-oomd-per-slice-defaults.conf" \
 install -Dm644 "$f/10-oomd-app-slice-swap-defaults.conf" \
         "$PKG/usr/lib/systemd/user/app.slice.d/10-oomd-app-slice-swap-defaults.conf"
 install -Dm644 "$f/50-desktop-defaults.conf" "$PKG/usr/lib/sysctl.d/50-desktop-defaults.conf"
+install -Dm644 "$f/btrfs-scrub@.service" "$PKG/usr/lib/systemd/system/btrfs-scrub@.service"
+install -Dm644 "$f/btrfs-scrub@.timer"   "$PKG/usr/lib/systemd/system/btrfs-scrub@.timer"
 '''
 
 [hooks]
 post_install = '''
 units=zram-swap.service
+# The scrub timer for / ("-" is / escaped), when / is btrfs.
+[ "$(stat -f -c %T "$LPKG_ROOT/")" = btrfs ] && units="$units btrfs-scrub@-.timer"
 if [ -e "$LPKG_ROOT/usr/lib/systemd/system/systemd-oomd.service" ]; then
     units="systemd-oomd.socket systemd-oomd.service $units"
 else
@@ -48,8 +54,8 @@ fi
 '''
 pre_remove = '''
 if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
-    systemctl disable --now zram-swap.service || true
+    systemctl disable --now zram-swap.service btrfs-scrub@-.timer || true
 else
-    systemctl --root="$LPKG_ROOT" disable zram-swap.service || true
+    systemctl --root="$LPKG_ROOT" disable zram-swap.service btrfs-scrub@-.timer || true
 fi
 '''

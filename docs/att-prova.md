@@ -317,6 +317,7 @@ Skriptet läser diskarna två gånger med sudo: som vanlig root, och i sandlåda
 - [ ] Raden för `/dev/nvme0` visar modellen, `used … %`, `written … TB`, temperatur och timmar, och värdena stämmer med `sudo smartctl -a /dev/nvme0`
 - [ ] Hälsokollen ger inga fynd för en frisk disk
 - [ ] Säger sandlådan nej: vilket fel står det? (`DeviceAllow` eller en capability som saknas)
+- [ ] På LFS-systemet efter `lpkg install desktop-defaults`: `systemctl list-timers 'btrfs-scrub*'` visar nästa scrub, och `sudo systemctl start btrfs-scrub@-.service` går klart utan fel (`sudo btrfs scrub status /`)
 
 ### A19. Minnet: systemd-oomd och zram
 

@@ -144,6 +144,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Snapshots | `require_snapshot = true` men snapshots fungerar inte. Då ändrar varken agenten eller lpkg något | varning |
 | Krascher | Program som har dumpat core det senaste dygnet, ett fynd per program (`coredumpctl`) | varning |
 | Batteri | Det rymmer under 70 % av ursprunglig kapacitet | info |
+| btrfs | Filsystemets felräknare i `/sys/fs/btrfs/*/devinfo/*/error_stats`: checksummefel betyder skadade data och är ett problem, läs-, skriv- och flush-fel är en varning (se [Diskhälsa](#diskhälsa)) | problem eller varning |
 | Minne | Ett program som systemd-oomd eller kernelns OOM-killer har stängt det senaste dygnet för att minnet tog slut, ett fynd per program (se [minne.md](minne.md)) | varning |
 | Diskhälsa | En disk som enligt SMART håller på att gå sönder är ett problem: säkerhetskopiera nu. En NVMe som har förbrukat 90 % av sin livslängd, eller en disk med läsfel eller dåliga sektorer, är en varning. Visas inte om kollen är äldre än tre dagar, se [Diskhälsa](#diskhälsa) | problem eller varning |
 | Nya konfigurationer | `install-agent.sh` lämnade `agent.toml.new` eller goose `config.yaml.new` | info |
@@ -625,6 +626,14 @@ Att läsa SMART kräver root (ett administrationskommando till NVMe-disken, elle
 sudo ai-disk-health                     # läs diskarna nu och skriv en rad per disk
 sudo systemctl start ai-disk-health     # läs, spara rapporten och kör hälsokollen
 cat /var/cache/ai-disk-health/report.json
+```
+
+**btrfs** räknar själv fel per enhet: läs-, skriv- och flush-fel, och checksummor som inte stämmer (skadade data). Räknarna i `/sys/fs/btrfs/<uuid>/devinfo/<id>/error_stats` är läsbara för alla, så hälsokollen läser dem direkt. De växer tills någon nollställer dem med `sudo btrfs device stats -z /`. Ett checksummefel syns bara när datan läses, så `desktop-defaults` slår på `btrfs-scrub@-.timer`: en gång i månaden läser `btrfs scrub` allt på `/` med lägsta I/O-prioritet och jämför checksummorna. Då hittas skadade filer medan säkerhetskopian fortfarande har en hel version. Provat i en container: en fil som skadats direkt på disken gav `corruption_errs 2` och ett problem i hälsokollen.
+
+```bash
+systemctl list-timers 'btrfs-scrub*'
+sudo btrfs scrub status /
+sudo btrfs device stats /
 ```
 
 Backupdisken på USB läses inte: en USB-brygga behöver egna flaggor till `smartctl` (`-d sat`), och disken sitter bara i då och då. Fråga agenten om den, så föreslår den kommandot.

@@ -2,13 +2,14 @@
 
 Laptopen har 16 GB minne. En webbläsare med många flikar, ett spel och den lokala modellen samtidigt räcker för att det ska ta slut. Utan något som säger ifrån börjar då kerneln flytta sidor fram och tillbaka till disken. Skrivbordet hackar och står till slut still, ibland i flera minuter, innan kernelns OOM-killer tar något, och det kan vara fel program.
 
-Receptet `desktop-defaults` ger tre saker:
+Receptet `desktop-defaults` ger tre saker för minnet, och en månatlig kontroll av filsystemet:
 
 | Del | Vad den gör |
 |---|---|
 | zram-swap | Komprimerad swap i minnet: halva minnet, högst 8 GB, med zstd. Används före swap-partitionen och är mycket snabbare än den |
 | systemd-oomd | Stänger det program som får datorn att gå i sirap, innan skrivbordet fryser |
 | sysctl | `vm.max_map_count` för spel, och swap-inställningar som passar zram |
+| btrfs scrub | En gång i månaden kontrolleras alla checksummor på `/`, se [Diskhälsa i agent.md](agent.md#diskhälsa) |
 
 ```bash
 lpkg install desktop-defaults
