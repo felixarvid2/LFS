@@ -64,6 +64,9 @@ install -Dm644 "$RECIPE_DIR/flathub.flatpakrepo" \
 # of / leave it out (a rollback does not take apps back, and old runtimes do
 # not stay in a month of snapshots), and so does the backup.
 post_install = '''
+command -v systemd-sysusers >/dev/null || {
+    echo "systemd-sysusers is missing: rebuild systemd with -D sysusers=true (docs/bygglista.md, fas 3)" >&2
+    exit 1; }
 systemd-sysusers --root="$LPKG_ROOT" flatpak.conf
 d="$LPKG_ROOT/var/lib/flatpak"
 if [ ! -e "$d" ] && command -v btrfs >/dev/null &&

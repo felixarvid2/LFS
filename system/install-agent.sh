@@ -16,6 +16,11 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 echo "==> system user 'ai'"
+# LFS builds systemd with -D sysusers=false; docs/bygglista.md (fas 3)
+# turns it on when systemd is rebuilt for PAM.
+command -v systemd-sysusers >/dev/null || {
+    echo "systemd-sysusers is missing: rebuild systemd with -D sysusers=true (docs/bygglista.md, fas 3)" >&2
+    exit 1; }
 install -Dm644 "$sys/sysusers.d/ai.conf" /usr/lib/sysusers.d/ai.conf
 systemd-sysusers ai.conf
 

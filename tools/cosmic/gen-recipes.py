@@ -119,6 +119,9 @@ HOOKS = {
 [hooks]
 post_install = '''
 if [ "$LPKG_ROOT" = / ]; then
+    command -v systemd-sysusers >/dev/null || {
+        echo "systemd-sysusers is missing: rebuild systemd with -D sysusers=true (docs/bygglista.md, fas 3)" >&2
+        exit 1; }
     systemd-sysusers /usr/lib/sysusers.d/cosmic-greeter.conf
     systemd-tmpfiles --create /usr/lib/tmpfiles.d/cosmic-greeter.conf
 fi
