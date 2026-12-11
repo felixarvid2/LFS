@@ -528,6 +528,13 @@ Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
 - [ ] Steam syns i startprogrammet efter ny inloggning (`echo $XDG_DATA_DIRS` innehåller `/var/lib/flatpak/exports/share`)
 - [ ] Steam och andra Flatpak-program har ikoner i startprogrammet. Saknas de läser gdk-pixbuf inga bilder: bygg om den efter glycin (fas 6 steg 4)
 - [ ] Firefox som Flatpak (`flatpak install flathub org.mozilla.firefox`) spelar video med hårdvaruavkodning (`about:support`, avsnittet Media)
+- [ ] LibreOffice som Flatpak som reserv för Kladd (ovanliga format som `.doc` och `.ppt`). Kladd letar bara efter `soffice` i `PATH` och under `/usr/lib/libreoffice`, så skapa ett omslag:
+  ```bash
+  flatpak install flathub org.libreoffice.LibreOffice
+  printf '#!/bin/sh\nexec flatpak run --command=soffice org.libreoffice.LibreOffice "$@"\n' | sudo tee /usr/local/bin/soffice
+  sudo chmod 755 /usr/local/bin/soffice
+  ```
+  Öppna en `.doc` i Kladd. Kladd konverterar via en katalog i `/tmp`, och Flatpak-sandlådan har en egen `/tmp`: fungerar det inte, skriv felet här, så behöver Kladd en annan katalog. …
 - [ ] ett spel startar på NVIDIA med `prime-run %command%` (MangoHud eller `nvidia-smi` visar processen)
 - [ ] COSMIC Store startar, listar Flathub och kan installera och ta bort ett program
 - [ ] be agenten "vilka flatpak-program har jag?": den använder `flatpak_apps`
