@@ -4,11 +4,12 @@
     connect_network     bring a saved NetworkManager connection up
     disconnect_network  bring a saved NetworkManager connection down
     rescan_wifi         ask NetworkManager to scan for wifi networks
+    set_power_profile   power-saver, balanced or performance (power-profiles-daemon)
 
 The agent runs as the user "ai", which has no rights of its own. polkit
 decides, with the rule system/polkit/50-ai-actions.rules: it says yes to
-exactly these actions and no to everything else systemd and NetworkManager
-ask it about. This server checks the same deny list first (read from a copy
+exactly these actions and no to everything else systemd, NetworkManager and
+power-profiles-daemon ask it about. This server checks the same deny list first (read from a copy
 of that rule, so the two cannot disagree) to give the agent a clear answer,
 and records every call with the reason the agent gave.
 
@@ -58,7 +59,8 @@ server = MCPServer(
     instructions=(
         "The few changes you may make to the system, each allowed by polkit: "
         "restart a system service, bring a saved network connection up or "
-        "down, scan for wifi. Always give the reason: it is logged. Diagnose "
+        "down, scan for wifi, switch the power profile (power-saver, balanced, "
+        "performance). Always give the reason: it is logged. Diagnose "
         "first with the read-only servers (systemd, network). You cannot start, "
         "stop or enable services, restart the login screen, D-Bus, polkit or "
         "core systemd services, or create connections and enter passwords: "
@@ -229,6 +231,56 @@ def rescan_wifi() -> dict:
     if proc.returncode != 0:
         raise _failed(proc, "wifi scan failed")
     return {"scan": "requested"}
+
+
+PPD = ("org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles",
+       "org.freedesktop.UPower.PowerProfiles")
+PROFILES = ("power-saver", "balanced", "performance")
+
+
+def _ppd_property(name: str):
+    proc = _run(["busctl", "--system", "--json=short", "get-property", *PPD, name], 15)
+    if proc.returncode != 0:
+        raise _failed(proc, "power-profiles-daemon did not answer (is it installed and running?)")
+    try:
+        return json.loads(proc.stdout)["data"]
+    except (ValueError, KeyError, TypeError):
+        raise ToolError("unexpected answer from power-profiles-daemon") from None
+
+
+def _profiles() -> list[str]:
+    out = []
+    for p in _ppd_property("Profiles"):
+        try:
+            out.append(p["Profile"]["data"])
+        except (KeyError, TypeError):
+            continue
+    return out
+
+
+@server.tool(annotations=CHANGES)
+def set_power_profile(profile: str, reason: str) -> dict:
+    """Switch the power profile through power-profiles-daemon, the same as
+    COSMIC's battery applet: power-saver (longest battery life, quieter fans),
+    balanced, or performance (games, long builds; the fans get loud). On the
+    Legion this also sets the firmware's platform profile (hardware server's
+    `power`). Returns the profile now active. `reason` is recorded."""
+    reason = _reason(reason)
+    audit(log, "set_power_profile", profile=profile, reason=reason)
+    if profile not in PROFILES:
+        raise ToolError(f"unknown profile {profile!r}: one of {', '.join(PROFILES)}")
+    available = _profiles()
+    # An empty list means the answer could not be read: let the daemon decide.
+    if available and profile not in available:
+        raise ToolError(f"{profile} is not available on this machine "
+                        f"(available: {', '.join(available) or 'none'})")
+    proc = _run(["busctl", "--system", "--allow-interactive-authorization=no", "set-property",
+                 *PPD, "ActiveProfile", "s", profile], 15)
+    if proc.returncode != 0:
+        raise _failed(proc, f"could not switch to {profile}")
+    active = _ppd_property("ActiveProfile")
+    log.info("power profile: %s", active)
+    return {"active_profile": active, "available": available}
 
 
 def main() -> None:

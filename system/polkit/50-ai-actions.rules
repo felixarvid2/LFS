@@ -76,6 +76,14 @@ polkit.addRule(function(action, subject) {
         action.id == "org.freedesktop.NetworkManager.wifi.scan") {
         return polkit.Result.YES;
     }
+    // power-profiles-daemon: switching the profile, nothing else (not holding
+    // a profile, and not its battery-aware or action settings).
+    if (action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile") {
+        return polkit.Result.YES;
+    }
+    if (action.id.indexOf("org.freedesktop.UPower.PowerProfiles.") == 0) {
+        return polkit.Result.NO;
+    }
     if (action.id.indexOf("org.freedesktop.systemd1.") == 0 ||
         action.id.indexOf("org.freedesktop.NetworkManager.") == 0) {
         return polkit.Result.NO;

@@ -12,7 +12,7 @@
 | Verktyg | `ai-mcp-network` (`agent/src/ai_agent/mcp_network.py`) | Läser NetworkManagers status, enheter, anslutningar och wifi. Ändrar ingenting |
 | Verktyg | `ai-mcp-hardware` (`agent/src/ai_agent/mcp_hardware.py`) | Läser hårdvaran ur `/sys` och `/proc`. Ändrar ingenting |
 | Verktyg | `ai-mcp-snapshot` (`agent/src/ai_agent/mcp_snapshot.py`) | Listar och jämför snapshots, och skapar nya via `ai-snapshotd` |
-| Verktyg | `ai-mcp-actions` (`agent/src/ai_agent/mcp_actions.py`) | Det agenten får ändra: starta om tjänster, ansluta och koppla från sparade nätverk. polkit avgör |
+| Verktyg | `ai-mcp-actions` (`agent/src/ai_agent/mcp_actions.py`) | Det agenten får ändra: starta om tjänster, ansluta och koppla från sparade nätverk, byta energiprofil. polkit avgör |
 | Verktyg | `ai-mcp-changes` (`agent/src/ai_agent/mcp_changes.py`) | Ändrar konfigurationsfiler i `/etc` och installerar paket med lpkg, via `ai-changesd` |
 | Ändringshjälpare | `ai-changesd` (`changesd.py`), `ai-changes.socket` | Root-process som startas per anrop. Frågar polkit, tar en snapshot och skriver filen eller startar installationen |
 | Ändringsloggen | `ai-changes` (`changes.py`), `/var/lib/ai-changes` | Varje ändring agenten gjort, med diff, och ångra |
@@ -95,7 +95,7 @@ sudo ai-approvals reset                    # ta bort alla stående val
 - **Omstart:** en ändring startar om `ai-goose.service`, eftersom goose bara läser filen när den startar. Ett pågående samtal avslutas då. Med `--no-restart` gäller ändringen från nästa start.
 - **`a` i `ai`:** svarar du `a` sparar goose valet i samma fil, och utan omstart.
 
-**Tänk på** att ett stående godkännande också gäller när agenten har lurats av text den läst, till exempel en loggrad med instruktioner. Ge det därför bara för verktyg vars värsta utfall du kan leva med. För `actions` begränsar polkit-regeln redan vad som kan hända: en omstart av en tillåten tjänst, eller ett byte mellan sparade nätverk.
+**Tänk på** att ett stående godkännande också gäller när agenten har lurats av text den läst, till exempel en loggrad med instruktioner. Ge det därför bara för verktyg vars värsta utfall du kan leva med. För `actions` begränsar polkit-regeln redan vad som kan hända: en omstart av en tillåten tjänst, ett byte mellan sparade nätverk eller ett byte av energiprofil.
 
 **Hemligheten.** `goose serve` kräver ACP-hemligheten i varje anslutning (huvudet `X-Secret-Key`, annars HTTP 401). `install-agent.sh` dekrypterar den och lägger en kopia i `/etc/ai/client/goose-secret`, läsbar bara för root och gruppen `ai-users`. Kopian är okrypterad och skyddas bara av filrättigheterna. `AI_ACP_SECRET` i miljön går före filen.
 
@@ -385,11 +385,13 @@ Det enda agenten får ändra. Varje anrop kräver en anledning (`reason`), som l
 | `connect_network` | Ansluter en sparad NetworkManager-anslutning, till exempel ett känt wifi, en trådad profil eller ett VPN |
 | `disconnect_network` | Kopplar från en sparad anslutning, som ändå finns kvar |
 | `rescan_wifi` | Ber NetworkManager söka efter wifi. Ändrar ingenting och körs utan att fråga i `smart_approve` |
+| `set_power_profile` | Byter energiprofil i power-profiles-daemon: `power-saver`, `balanced` eller `performance`. Samma val som i COSMIC:s panel. Ger tillbaka den aktiva profilen och vilka som finns |
 
 **Polkit-regeln** `/etc/polkit-1/rules.d/50-ai-actions.rules` gäller bara användaren `ai`:
 
 - `org.freedesktop.systemd1.manage-units` med verbet `restart` eller `try-restart`, för en `.service` som inte står på spärrlistan. systemd skickar enhetens riktiga namn, så ett alias tar sig inte förbi listan.
 - `org.freedesktop.NetworkManager.network-control` (ansluta och koppla från) och `wifi.scan`.
+- `org.freedesktop.UPower.PowerProfiles.switch-profile` (byta energiprofil). Att hålla en profil (`hold-profile`) nekas.
 - Allt annat från systemd och NetworkManager nekas:
   - starta, stoppa och aktivera enheter
   - ändra eller skapa anslutningar

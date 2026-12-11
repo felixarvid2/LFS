@@ -73,6 +73,9 @@ out.nmscan = ask('org.freedesktop.NetworkManager.wifi.scan', 'ai', {});
 out.nmmodify = ask('org.freedesktop.NetworkManager.settings.modify.system', 'ai', {});
 out.nmoff = ask('org.freedesktop.NetworkManager.enable-disable-network', 'ai', {});
 out.snapshot = ask('lfs.ainative.snapshot.create', 'ai', {});
+out.ppdswitch = ask('org.freedesktop.UPower.PowerProfiles.switch-profile', 'ai', {});
+out.ppdhold = ask('org.freedesktop.UPower.PowerProfiles.hold-profile', 'ai', {});
+out.ppdfelix = ask('org.freedesktop.UPower.PowerProfiles.switch-profile', 'felix', {});
 console.log(JSON.stringify(out));
 """)
     proc = subprocess.run(["node", str(script), str(RULES), json.dumps(NAMES)],
@@ -87,6 +90,7 @@ console.log(JSON.stringify(out));
     assert (out["nmcontrol"], out["nmscan"]) == ("yes", "yes")
     assert (out["nmmodify"], out["nmoff"]) == ("no", "no")
     assert out["snapshot"] is None              # left to 50-ai-snapshot.rules
+    assert (out["ppdswitch"], out["ppdhold"], out["ppdfelix"]) == ("yes", "no", None)
 
 
 class Fake:
@@ -177,6 +181,39 @@ def test_rescan(fake):
     assert ma.rescan_wifi() == {"scan": "requested"}
 
 
+PPD_PROFILES = json.dumps({"type": "aa{sv}", "data": [
+    {"Profile": {"type": "s", "data": "power-saver"}, "Driver": {"type": "s", "data": "platform_profile"}},
+    {"Profile": {"type": "s", "data": "balanced"}, "Driver": {"type": "s", "data": "platform_profile"}},
+    {"Profile": {"type": "s", "data": "performance"}, "Driver": {"type": "s", "data": "platform_profile"}}]})
+
+
+def test_set_power_profile(fake):
+    fake.add("get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles "
+             "org.freedesktop.UPower.PowerProfiles Profiles", PPD_PROFILES)
+    fake.add("set-property", "")
+    fake.add("ActiveProfile", json.dumps({"type": "s", "data": "power-saver"}))
+    out = ma.set_power_profile("power-saver", "user is on battery")
+    assert out == {"active_profile": "power-saver",
+                   "available": ["power-saver", "balanced", "performance"]}
+    assert ["busctl", "--system", "--allow-interactive-authorization=no", "set-property",
+            *ma.PPD, "ActiveProfile", "s", "power-saver"] in fake.calls
+    with pytest.raises(ToolError, match="unknown profile 'turbo'"):
+        ma.set_power_profile("turbo", "x")
+
+
+def test_set_power_profile_not_available_or_no_daemon(fake):
+    fake.add("Profiles", json.dumps({"type": "aa{sv}", "data": [
+        {"Profile": {"type": "s", "data": "power-saver"}},
+        {"Profile": {"type": "s", "data": "balanced"}}]}))
+    with pytest.raises(ToolError, match="performance is not available.*power-saver, balanced"):
+        ma.set_power_profile("performance", "x")
+    assert not any("set-property" in c for c in fake.calls)
+    fake.results.clear()
+    fake.add("Profiles", rc=1, stderr="Failed to get property: The name is not activatable")
+    with pytest.raises(ToolError, match="power-profiles-daemon did not answer"):
+        ma.set_power_profile("balanced", "x")
+
+
 def test_missing_rule_copy(monkeypatch, tmp_path):
     monkeypatch.setattr(ma, "RULES", tmp_path / "nope.rules")
     with pytest.raises(ToolError, match="cannot read"):
@@ -186,7 +223,7 @@ def test_missing_rule_copy(monkeypatch, tmp_path):
 def test_tools_and_annotations():
     tools = {t.name: t for t in asyncio.run(ma.server.list_tools())}
     assert set(tools) == {"restart_service", "connect_network", "disconnect_network",
-                          "rescan_wifi"}
-    for name in ("restart_service", "connect_network", "disconnect_network"):
+                          "rescan_wifi", "set_power_profile"}
+    for name in ("restart_service", "connect_network", "disconnect_network", "set_power_profile"):
         assert tools[name].annotations.read_only_hint is False
     assert tools["rescan_wifi"].annotations.read_only_hint is True
