@@ -141,7 +141,7 @@ Agenten väntar inte på att du frågar. En gång i timmen, och fem minuter efte
 | Disk | Under 10 % ledigt på `/` eller `/boot/efi`. Under 5 % är det ett problem | varning eller problem |
 | Kerneln | Den körande kernelns moduler är borta efter en uppdatering. Det är ett problem. Är en nyare kernel installerad är det en varning: starta om | problem eller varning |
 | Paket | Paket som behöver byggas om, som `lpkg needs-rebuild`. Paket med nyare recept listas bara | varning, info |
-| Snapshots | `require_snapshot = true` men snapshots fungerar inte. Då ändrar varken agenten eller lpkg något | varning |
+| Snapshots | `require_snapshot = true` men snapshots fungerar inte. Då ändrar varken agenten eller lpkg något. `/var/log` eller `/var/cache` är vanliga kataloger i stället för egna subvolymer, så att varje snapshot behåller journalen och lpkg:s cache | varning, info |
 | Krascher | Program som har dumpat core det senaste dygnet, ett fynd per program (`coredumpctl`) | varning |
 | Batteri | Det rymmer under 70 % av ursprunglig kapacitet | info |
 | btrfs | Filsystemets felräknare i `/sys/fs/btrfs/*/devinfo/*/error_stats`: checksummefel betyder skadade data och är ett problem, läs-, skriv- och flush-fel är en varning (se [Diskhälsa](#diskhälsa)) | problem eller varning |

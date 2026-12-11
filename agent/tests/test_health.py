@@ -92,7 +92,10 @@ def test_snapshots(tmp_path):
     cfg.write_text("")
     [f] = health.snapshots(cfg, broken)
     assert f["id"] == "snapshots:layout" and "btrfs" in f["detail"]
-    assert health.snapshots(cfg, lambda: None) == []
+    assert health.snapshots(cfg, lambda: None, lambda: []) == []
+    [f] = health.snapshots(cfg, lambda: None, lambda: ["/var/log", "/var/cache"])
+    assert f["severity"] == "info" and f["id"] == "snapshots:nested:/var/log,/var/cache"
+    assert "/var/log and /var/cache are part" in f["title"]
     cfg.write_text("[changes]\nrequire_snapshot = false\n")
     assert health.snapshots(cfg, broken) == []
     cfg.write_text("[nonsense]\n")

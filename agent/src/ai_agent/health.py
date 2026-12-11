@@ -269,9 +269,11 @@ def packages(db: Path = LPKG_DB, recipes: Path = RECIPES) -> list[dict]:
 
 
 def snapshots(config: Path = Path(os.environ.get("AI_AGENT_CONFIG", DEFAULT_CONFIG_PATH)),
-              check: Callable[[], object] = snapshot.check_layout) -> list[dict]:
+              check: Callable[[], object] = snapshot.check_layout,
+              nested: Callable[[], list[str]] = snapshot.missing_nested) -> list[dict]:
     """With the agent installed and require_snapshot on, a broken snapshot
-    layout stops every change the agent and lpkg make."""
+    layout stops every change the agent and lpkg make. /var/log and
+    /var/cache as plain directories only cost space: info."""
     if not config.exists():
         return []
     try:
@@ -287,6 +289,17 @@ def snapshots(config: Path = Path(os.environ.get("AI_AGENT_CONFIG", DEFAULT_CONF
             "snapshots:layout", "warning", "Snapshots do not work",
             f"{exc} Until they do, the agent and lpkg change nothing.",
             "Snapshots of / do not work. Help me set up /.snapshots.")]
+    missing = nested()
+    if missing:
+        return [finding(
+            "snapshots:nested:" + ",".join(missing), "info",
+            f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} part of the snapshots of /",
+            f"{', '.join(missing)} should be subvolumes of their own (docs/bygglista.md, fas 0). "
+            "As plain directories, every snapshot keeps a copy (the journal, lpkg's cache), "
+            "so `lpkg clean` frees nothing until the snapshots are gone, and a rollback "
+            "takes the logs back too.",
+            f"{', '.join(missing)} are not btrfs subvolumes of their own. "
+            "How do I turn them into subvolumes safely?")]
     return []
 
 
