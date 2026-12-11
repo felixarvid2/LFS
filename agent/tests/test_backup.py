@@ -413,3 +413,22 @@ def test_a_failed_backup_is_recorded_and_cleaned_up(system, monkeypatch):
     assert not os.path.ismount(s["mount"])
     # no backup snapshot is left behind on the laptop
     assert [x for x in snapshot.list_snapshots(s["snapdir"]) if x["created_by"] == "backup"] == []
+
+
+def test_the_mount_and_lock_parent_is_private(tmp_path, monkeypatch):
+    """A filesystem mounted on disk/ hides disk/'s own mode: the parent must be
+    0700, even when a manual run creates it or finds it created with the umask."""
+    calls = []
+    monkeypatch.setattr(backup, "_run", lambda cmd, what: calls.append(cmd))
+    parent = tmp_path / "run" / "ai-backup"
+    backup._mount(Path("/dev/null"), parent / "disk")
+    assert parent.stat().st_mode & 0o777 == 0o700
+    assert calls and calls[0][-1] == str(parent / "disk")
+    parent.chmod(0o755)
+    lock = backup._locked(parent / "backup.lock")
+    lock.close()
+    assert parent.stat().st_mode & 0o777 == 0o700
+    link = tmp_path / "link"
+    link.symlink_to(tmp_path)
+    with pytest.raises(backup.BackupError):
+        backup._mount(Path("/dev/null"), link / "disk")

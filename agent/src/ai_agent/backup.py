@@ -52,6 +52,7 @@ import os
 import re
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -443,8 +444,23 @@ def check_disk(device: Path, by_uuid: Path = BY_UUID, enrolled_path: Path | None
                           "again or run sudo ai-backup run")
 
 
+def _private_dir(d: Path) -> None:
+    """Make d a directory only we can enter. The disk is mounted below it:
+    the mount's own root (0755) hides the mount point's mode, so it is the
+    parent that keeps other users away from the disk. The service gets a
+    0700 RuntimeDirectory; a manual sudo ai-backup list must not create
+    /run/ai-backup with the umask instead."""
+    d.mkdir(parents=True, exist_ok=True, mode=0o700)
+    st = os.lstat(d)
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.geteuid():
+        raise BackupError(f"{d} is not a directory owned by us: remove it and try again")
+    if st.st_mode & 0o077:
+        os.chmod(d, 0o700)
+
+
 def _mount(device: Path, mount: Path, readonly: bool = False) -> None:
-    mount.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _private_dir(mount.parent)
+    mount.mkdir(exist_ok=True, mode=0o700)
     opts = MOUNT_OPTIONS + (",ro" if readonly else "")
     _run(["mount", "-t", "btrfs", "-o", opts, str(device), str(mount)], f"mounting {device}")
 
@@ -585,7 +601,7 @@ def text(st: dict) -> str:
 def _locked(lock: Path):
     """Home snapshots and backups have a lock each: a first backup can take
     hours, and the hourly snapshots go on meanwhile."""
-    lock.parent.mkdir(parents=True, exist_ok=True)
+    _private_dir(lock.parent)
     f = open(lock, "w")
     try:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
