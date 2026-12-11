@@ -515,6 +515,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Ett krypterat USB-minne (LUKS) frågar efter lösenordet och monteras
 - [ ] Säkerhetskopiedisken (`ai-backup`) monteras inte av filhanteraren när den kopplas in
 - [ ] `sftp://användare@dator/` i filhanterarens adressfält öppnar en mapp på en annan dator
+- [ ] En Android-telefon med USB-läget "Filöverföring" syns i filhanteraren, och en fil kan kopieras åt båda hållen (`libmtp`, gvfs med `mtp`). `mtp-detect` hittar den utan sudo
 
 ### B7. Flatpak
 

@@ -1,0 +1,44 @@
+# libmtp: file transfer with Android phones and other MTP devices. Not in
+# BLFS. gvfs uses it to show phones in COSMIC's file manager: build this
+# before gvfs and drop gvfs's -D mtp=false (docs/bygglista.md, phase 6).
+# Installs udev rules and a hwdb file that tag MTP devices so that the
+# logged-in user may open them.
+# Tarball verified against its signature (Marcus Meissner, key
+# 7C4AFD61D8AAE7570796A5172209D6902F969C95) before the sha256 was recorded.
+
+[package]
+name = "libmtp"
+version = "1.1.23"
+description = "Media Transfer Protocol library (Android phones in the file manager)"
+
+[[source]]
+url = "https://downloads.sourceforge.net/project/libmtp/libmtp/{version}/libmtp-{version}.tar.gz"
+sha256 = "74a2b6e8cb4a0304e95b995496ea3ac644c29371649b892b856e22f12a0bdeed"
+
+[depends]
+build = ["libusb"]
+run = ["libusb"]
+
+[upstream]
+git = "https://github.com/libmtp/libmtp"
+tag = '^v(\d+\.\d+\.\d+)$'
+
+[build]
+# MTPZ is only for Microsoft's Zune players.
+script = '''
+./configure --prefix=/usr --disable-static --disable-mtpz \
+            --with-udev=/usr/lib/udev
+make
+make DESTDIR="$PKG" install
+'''
+
+[hooks]
+post_install = '''
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    systemd-hwdb update
+    udevadm control --reload
+    udevadm trigger --subsystem-match=usb --action=change
+else
+    systemd-hwdb --root="$LPKG_ROOT" update
+fi
+'''
