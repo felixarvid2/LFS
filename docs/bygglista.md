@@ -42,7 +42,7 @@ lpkg adopt <namn> <version>        # t.ex. lpkg adopt make-ca 1.16.1
 
    Skriptet gör samma subvolymer som installationen: `@`, `@home` och `@snapshots`, och i `@` gör det `var/log` och `var/cache`. Efter en omstart av Pop!_OS: `sudo tools/lfs-avbild.sh montera ~/lfs.img`, och sedan bokens chroot-steg igen.
 
-   `/var/log` och `/var/cache` blir egna subvolymer inuti `@`, som `/var/lib/flatpak` senare blir (Flatpak-receptet skapar den). Snapshots av `/` tar inte med dem, och de behöver inga rader i fstab:
+   `/var/log` och `/var/cache` blir egna subvolymer inuti `@`, som `/var/lib/flatpak` och `/nix` senare blir (Flatpak- och Nix-recepten skapar dem). Snapshots av `/` tar inte med dem, och de behöver inga rader i fstab:
    - Journalen låser inte utrymme i varje snapshot. Vid `ai-snapshot rollback` följer loggarna med som de är, så loggarna från tiden före återställningen finns kvar, och det är ofta dem du vill läsa.
    - lpkg:s cache (`/var/cache/lpkg`, källkod och byggda paket, många GB) hålls inte kvar av gamla snapshots, så `lpkg clean` frigör utrymmet direkt.
 
@@ -210,6 +210,8 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
     - **Skanner** (valfritt): Dokumentskanner som Flatpak efter steg 12, `flatpak install flathub org.gnome.SimpleScan`. Den har SANE, sane-airscan och HP:s hpaio inbyggda och hittar skannrar på nätet genom Avahi ovan, så de flesta nätverksskrivare med skanner fungerar utan något mer. En USB-skanner behöver dessutom [SANE](https://www.linuxfromscratch.org/blfs/view/stable-systemd/pst/sane.html) från BLFS på värden, för dess udev-regler som ger dig tillgång till enheten.
 
 12. **Flatpak och Flathub** för program som inte byggs här, som Steam, Discord och Spotify. Bygg först GPGME, AppStream och xdg-dbus-proxy från BLFS, se [flatpak.md](flatpak.md#installera). FUSE, libarchive, JSON-GLib och gdk-pixbuf finns redan. Kör sedan `lpkg install pyparsing libostree flatpak`. Flathub är tillagt från början, och `/var/lib/flatpak` blir en egen subvolym utanför snapshots. Kör sist `tools/cosmic/install-all.sh` igen: då byggs också COSMIC Store. Se [flatpak.md](flatpak.md).
+
+13. **distrobox och Nix** (valfritt), för program från andra distributioners pakethanterare och från nixpkgs. Bygg först [Abseil-cpp](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/abseil-cpp.html) och [Protobuf](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/protobuf.html) från BLFS. Kör sedan `lpkg install go conmon crun passt catatonit netavark podman distrobox` och `lpkg install nix`. Podman körs utan root. `/nix` och varje användares `~/.local/share/containers` blir egna subvolymer utanför snapshots. Se [containrar.md](containrar.md).
 
 ## Fas 7 – AI i skrivbordet
 

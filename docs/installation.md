@@ -51,7 +51,7 @@ Allt på minnet raderas. Du får frågan två gånger: skriptet vill ha `JA`, oc
 | Steg | Vad |
 |---|---|
 | Partitioner | EFI (1 GiB, FAT32) och btrfs (`ai-live`) med resten. Ingen swap: zram räcker på minnet |
-| Kopia | `btrfs send/receive` från en skrivskyddad snapshot av avbildens `@`, så att kopian är exakt den byggda. `var/lib/flatpak` följer med, `var/log` och `var/cache` (lpkg:s cache) blir nya och tomma. Bokens `/sources` och `/tools` tas inte med |
+| Kopia | `btrfs send/receive` från en skrivskyddad snapshot av avbildens `@`, så att kopian är exakt den byggda. `var/lib/flatpak` och `nix` följer med, `var/log` och `var/cache` (lpkg:s cache) blir nya och tomma. Bokens `/sources` och `/tools` tas inte med |
 | Generalisering | `machine-id` blir `uninitialized`. SSH-värdnycklar, systemd:s slumpfrö och credential-nyckel, agentens hemligheter (`/etc/ai/credentials/*`) och `/etc/ai/client/goose-secret` tas bort. root låses |
 | Live-användaren | `live` med lösenordet `live`, i grupperna wheel, ai-users, audio, video, input, render med flera |
 | sudo och polkit | `live` får allt utan lösenord: den som har minnet i handen äger systemet (`/etc/sudoers.d/10-ai-live`, `/etc/polkit-1/rules.d/49-ai-live.rules`) |
@@ -93,7 +93,7 @@ sudo ai-install run --disk /dev/nvme0n1 --erase /dev/nvme0n1 --user felix --full
 |---|---|---|
 | 1 `EFI` | 1 GiB | FAT32, GRUB i `EFI/BOOT/BOOTX64.EFI` |
 | 2 `lfs-swap` | lika stor som minnet (16 GB) | swap för viloläge till disk ([vila.md](vila.md)) |
-| 3 `lfs` | resten | btrfs: `@`, `@home`, `@snapshots`, och i `@`: `var/log`, `var/cache`, `var/lib/flatpak` |
+| 3 `lfs` | resten | btrfs: `@`, `@home`, `@snapshots`, och i `@`: `var/log`, `var/cache`, `var/lib/flatpak` (och `nix` med Nix) |
 
 Därefter:
 

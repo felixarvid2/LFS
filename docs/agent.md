@@ -567,7 +567,7 @@ sudo ai-snapshot rollback 20261210-093034    # gäller från nästa start
 
 **Rollback** ändrar ingenting i det system som körs. På btrfs-volymens toppnivå blir en skrivbar kopia av snapshoten den nya `@`, och den nuvarande `@` döps om till `@.pre-rollback-<tid>`. Starta om. Gick det fel kan du byta tillbaka på samma sätt från en live-USB.
 
-Subvolymer inuti `@`, som `/var/log`, `/var/cache` och `/var/lib/flatpak`, följer med som de är nu: den nya `@` får en skrivbar kopia av dem i stället för snapshotens tomma katalog. Journalen och dina Flatpak-program finns alltså kvar efter en återställning. Kommandot skriver ut vilka som följde med. Några förs inte över, och kommandot säger var de finns kvar:
+Subvolymer inuti `@`, som `/var/log`, `/var/cache`, `/var/lib/flatpak` och `/nix`, följer med som de är nu: den nya `@` får en skrivbar kopia av dem i stället för snapshotens tomma katalog. Journalen och dina Flatpak-program finns alltså kvar efter en återställning. Kommandot skriver ut vilka som följde med. Några förs inte över, och kommandot säger var de finns kvar:
 
 - där snapshoten har riktiga filer på samma plats (subvolymen skapades efter snapshoten, där det förut låg en vanlig katalog)
 - skrivskyddade subvolymer
@@ -581,7 +581,7 @@ Under återställningen monteras btrfs-volymens toppnivå i en katalog som bara 
 sudo mount -o subvolid=5 /dev/<rot> /mnt && cd /mnt
 ls @snapshots                                   # välj <id>
 sudo btrfs subvolume snapshot @snapshots/<id>/snapshot @.rollback
-for sv in var/log var/cache var/lib/flatpak; do           # nästlade subvolymer: btrfs subvolume list -o @
+for sv in var/log var/cache var/lib/flatpak nix; do       # nästlade subvolymer: btrfs subvolume list -o @
     [ -d "@/$sv" ] || continue
     sudo rmdir "@.rollback/$sv" 2>/dev/null     # snapshotens tomma katalog
     sudo mkdir -p "@.rollback/$(dirname "$sv")"
@@ -665,7 +665,7 @@ Backup disk: attached
   - Udev-regeln hindrar skrivbordet från att montera disken av sig själv (`UDISKS_AUTO=0`).
   - Har någon ändå monterat disken vägrar tjänsten. Mata ut den i filhanteraren och koppla in den igen.
 - **Symlänkar på disken:** den som kan skriva på disken ska inte kunna styra vad root tar bort eller tar emot. Ligger en symlänk där tjänsten väntar sig en katalog eller en kopia avbryts körningen, och ingenting utanför disken rörs.
-- **Ingår inte:** `/boot/efi` (GRUB och kernelbilden finns också i `/boot` i `@`), underliggande subvolymer (`/var/log`, `/var/cache` och `/var/lib/flatpak`) och snapshots av `/` som lpkg och agenten tagit.
+- **Ingår inte:** `/boot/efi` (GRUB och kernelbilden finns också i `/boot` i `@`), underliggande subvolymer (`/var/log`, `/var/cache`, `/var/lib/flatpak`, `/nix` och containrarna i `~/.local/share/containers`) och snapshots av `/` som lpkg och agenten tagit.
 - **Agenten** ser bara tider, id:n och fel via `backup_status`. Felet från `btrfs send`/`receive` kan nämna en fil i `/home`. Det hamnar bara i journalen, och agenten får "the backup disk is full" eller en hänvisning till journalen. Den kan inte starta en kopia (`ai-*.service` är spärrade för `restart_service`).
 
 **Återställa allt från disken**, till exempel till en ny disk från en live-USB med btrfs-layouten från bygglistan:
@@ -676,13 +676,13 @@ mount /dev/<rot> /mnt/top                              # btrfs-volymens toppniv�
 btrfs send /mnt/backup/legion/root/<id>/snapshot | btrfs receive /mnt/top
 btrfs subvolume snapshot /mnt/top/snapshot /mnt/top/@  # skrivbar kopia blir /
 btrfs subvolume delete /mnt/top/snapshot
-for sv in var/log var/cache var/lib/flatpak; do        # nästlade subvolymer, se bygglistan fas 0
+for sv in var/log var/cache var/lib/flatpak nix; do    # nästlade subvolymer, se bygglistan fas 0
     rmdir /mnt/top/@/$sv && btrfs subvolume create /mnt/top/@/$sv
 done
 # samma för home → @home
 ```
 
-Kopian av `/` har bara tomma kataloger där de nästlade subvolymerna satt, så de skapas på nytt. Loggarna och cachen är borta, och Flatpak-programmen installeras om från Flathub: namnen står i `~/.var/app`, som kom med i kopian av `/home`.
+Kopian av `/` har bara tomma kataloger där de nästlade subvolymerna satt, så de skapas på nytt. Loggarna och cachen är borta, och Flatpak-programmen installeras om från Flathub: namnen står i `~/.var/app`, som kom med i kopian av `/home`. Har du Nix: `sudo /usr/libexec/ai-nix-setup` fyller den tomma `/nix` igen, se [containrar.md](containrar.md#nix).
 
 Lägg sedan in GRUB och `/boot/efi` igen (bygglistan fas 2).
 

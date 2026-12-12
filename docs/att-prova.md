@@ -657,3 +657,26 @@ Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
 - [ ] `sudo ai-set-key` och `sudo systemctl enable --now ai-goose`, och appleten svarar
 - [ ] Wifi som du anslöt till på minnet fungerar direkt
 - [ ] B1–B7 igen på den installerade disken, särskilt viloläge till disk (`resume=` på kernelraden)
+- [ ] Med Nix installerat före avbilden: `sudo btrfs subvolume list /` visar `nix` också på den installerade disken, och `nix profile list` fungerar
+
+### B10. distrobox och Nix ([containrar.md](containrar.md))
+
+Efter steg 13 i fas 6. Provat i en container, men inte på riktig hårdvara.
+
+- [ ] `sudo lpkg install go conmon crun passt catatonit netavark podman distrobox nix` går igenom. Tid för go och podman: ____ minuter
+- [ ] `cat /etc/subuid /etc/subgid` har en rad för din användare (`din:100000:65536`)
+- [ ] Efter ny inloggning: `sudo btrfs subvolume list / | grep -E 'containers|nix'` visar `nix` och `home/<du>/.local/share/containers`. Kontrollera med `stat -c %i ~/.local/share/containers` (256 betyder subvolym)
+- [ ] `podman info` visar `cgroupVersion: v2`, `ociRuntime` crun, `rootless: true` och `graphDriverName: overlay`, utan fel
+- [ ] `podman run --rm docker.io/library/alpine echo hej` som din användare, och `sudo podman run --rm docker.io/library/alpine echo hej`
+- [ ] `podman run --rm docker.io/library/alpine wget -qO- https://example.com` får svar (pasta), och brandväggen stoppar det inte
+- [ ] `distrobox create --name ubuntu --image docker.io/library/ubuntu:24.04` och `distrobox enter ubuntu`: `whoami` och `ls ~` är som utanför, och `sudo apt update && sudo apt install -y htop` fungerar
+- [ ] Ett grafiskt program i lådan (`sudo apt install -y gnome-calculator` och sedan `gnome-calculator`) öppnas i COSMIC via Wayland, och `distrobox-export --app gnome-calculator` lägger det i startprogrammet
+- [ ] Ljud från lådan (`sudo apt install -y pulseaudio-utils`, `paplay /usr/share/sounds/alsa/Front_Center.wav` om filen finns)
+- [ ] `distrobox create --nvidia --name cuda --image docker.io/library/ubuntu:24.04` och i lådan `nvidia-smi` visar RTX 5060
+- [ ] `distrobox rm ubuntu cuda` tar bort lådorna, och `podman system df` visar vad som är kvar
+- [ ] En snapshot av `/home` och `du -sh` på den visar att avbilderna inte ingår
+- [ ] Nix: `systemctl status nix-daemon.socket` är aktiv, och `nix --version` ger 2.36.0 i ett nytt skal
+- [ ] `nix shell nixpkgs#cowsay -c cowsay hej` (laddar ner nixpkgs första gången) och `nix profile add nixpkgs#ripgrep`. Då ger `which rg` `~/.nix-profile/bin/rg`
+- [ ] `ps -o user,cmd -C nix-daemon` och under ett bygge (`nix build nixpkgs#hello --rebuild`) syns `nixbld`-användare, inte root eller du
+- [ ] `sudo ai-snapshot create test` följt av `ls /.snapshots/<id>/snapshot/nix` visar en tom katalog
+- [ ] `nix-collect-garbage -d` frigör plats, och `ripgrep` finns kvar
