@@ -1,0 +1,30 @@
+# Distrobox: other distributions' package managers on this system. Each box
+# is a podman container (Ubuntu, Fedora, Arch …) that shares the home
+# directory, the Wayland session, sound, USB and the GPU with the host, so
+# `apt install` or `dnf install` inside it gives programs that run as if
+# they were installed here; `distrobox-export` puts them in the app menu.
+# docs/containrar.md. Not in BLFS.
+#
+# Shell scripts only. Source: the 1.8.2.6 tag (commit checked with git
+# ls-remote, 2026-12-12). Upstream's ./install copies the files; with
+# --prefix it downloads nothing.
+
+[package]
+name = "distrobox"
+version = "1.8.2.6"
+description = "Use any Linux distribution's packages in containers (podman)"
+
+[[source]]
+git = "https://github.com/89luca89/distrobox"
+commit = "75eb465644f6d7278925c2d17107eea599532026"
+
+[depends]
+run = ["podman"]
+
+[build]
+script = '''
+./install --prefix "$PKG/usr"
+# (upstream does not always bump the version the scripts print: 1.8.2.6
+# says 1.8.2.5, so only check that it runs)
+"$PKG/usr/bin/distrobox" version >/dev/null
+'''

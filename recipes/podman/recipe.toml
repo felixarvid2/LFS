@@ -1,0 +1,71 @@
+# Podman: runs OCI containers without a daemon, and without root (rootless).
+# Here it is the engine under distrobox (docs/containrar.md), but it works on
+# its own too (podman run, quadlet units). Not in BLFS.
+#
+# Source: the v6.2.1 tag (commit checked with git ls-remote, 2026-12-12).
+# go.mod asks for Go >= 1.26.8.
+#
+# The rest of the stack: conmon (monitor), crun (runtime), passt (pasta,
+# rootless networking), catatonit (init and pause process) and netavark
+# (network backend, which podman will not start without). No aardvark-dns
+# (netavark's recipe says why). No containers-common package either: the
+# defaults are built in, and what podman cannot do without comes with this
+# recipe (policy.json, registries.conf, the subordinate ids).
+
+[package]
+name = "podman"
+version = "6.2.1"
+description = "Daemonless, rootless container engine"
+
+[[source]]
+git = "https://github.com/containers/podman"
+commit = "3471162efb28760529d852706c493c29245def6d"
+
+[depends]
+# BLFS: libseccomp, SQLite (the database of containers). LFS: systemd, shadow
+# (newuidmap and newgidmap, setuid root, map the subordinate ids).
+build = ["go", "libseccomp", "sqlite"]
+run = ["conmon", "crun", "passt", "catatonit", "netavark", "libseccomp", "sqlite"]
+
+[build]
+# Build tags instead of upstream's detection scripts, so that the result
+# does not depend on what the build machine happens to have:
+#   seccomp systemd libsqlite3   as Fedora
+#   containers_image_openpgp     image signatures in Go, without GPGME
+#   exclude_graphdriver_btrfs    overlay on btrfs, not the btrfs driver
+#   grpcnotrace                  upstream's default
+# Man pages need go-md2man and are left out (podman help, docs.podman.io).
+# lpkg's SOURCES and VERSION are unset first: the Makefile has variables of
+# those names, and make exports a variable that came from the environment
+# with the Makefile's value (SOURCES, every .go file, is too long for exec).
+script = '''
+version=$VERSION
+unset SOURCES VERSION NAME
+export GOCACHE="$SRC/cache" GOMODCACHE="$SRC/modcache" GOTOOLCHAIN=local
+export GOFLAGS="-mod=vendor -trimpath"
+tags="seccomp systemd libsqlite3 containers_image_openpgp exclude_graphdriver_btrfs grpcnotrace"
+make PREFIX=/usr BUILDTAGS="$tags" GIT_COMMIT="$(git rev-parse HEAD)" \
+     bin/podman bin/rootlessport bin/quadlet
+make PREFIX=/usr BUILDTAGS="$tags" DESTDIR="$PKG" \
+     BASHINSTALLDIR=/usr/share/bash-completion/completions \
+     ZSHINSTALLDIR=/usr/share/zsh/site-functions \
+     FISHINSTALLDIR=/usr/share/fish/vendor_completions.d \
+     install.bin install.systemd install.completions
+"$PKG/usr/bin/podman" --version | grep -qx "podman version $version"
+install -Dm644 "$RECIPE_DIR/policy.json" "$PKG/etc/containers/policy.json"
+install -Dm644 "$RECIPE_DIR/registries.conf" "$PKG/etc/containers/registries.conf"
+install -Dm644 "$RECIPE_DIR/ai-containers.conf" \
+        "$PKG/usr/share/user-tmpfiles.d/ai-containers.conf"
+install -Dm755 "$RECIPE_DIR/subids" "$PKG/usr/libexec/ai-subids"
+'''
+
+[hooks]
+# Subordinate ids for the users that exist; later users get them from
+# useradd. The systemd units (podman.socket, podman-auto-update.timer …) are
+# installed but not enabled.
+post_install = '''
+"$LPKG_ROOT/usr/libexec/ai-subids" "$LPKG_ROOT"
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+fi
+'''

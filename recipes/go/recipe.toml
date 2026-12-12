@@ -1,0 +1,51 @@
+# Go: the compiler podman, conmon's tools and distrobox's container tools are
+# built with. Not in BLFS. Built from source; Go is written in Go, so the
+# build needs a Go to start from: the official binary release of the same
+# version (go.dev/doc/install/source, "bootstrap toolchain"). It is only used
+# during the build and is not part of the package.
+#
+# Checksums: both files from https://go.dev/dl/ (2026-12-12), compared with
+# the sha256 listed on https://go.dev/dl/?mode=json for go1.27.5.
+#
+# Installed in /usr/lib/go like Arch and Fedora; /usr/bin/go and gofmt are
+# links. GOTOOLCHAIN=local in go.env: a go.mod that asks for a newer Go
+# fails the build instead of downloading a toolchain behind lpkg's back.
+# Telemetry is Go's default "local": counters are kept in the user's config
+# directory and never uploaded unless someone runs `go telemetry on`.
+
+[package]
+name = "go"
+version = "1.27.5"
+description = "The Go programming language (compiler and tools)"
+
+[[source]]
+url = "https://go.dev/dl/go{version}.src.tar.gz"
+sha256 = "72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779"
+
+[[source]]
+url = "https://go.dev/dl/go{version}.linux-amd64.tar.gz"
+sha256 = "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+extract = false
+
+[upstream]
+git = "https://go.googlesource.com/go"
+tag = '^go(\d+\.\d+(?:\.\d+)?)$'
+
+[build]
+script = '''
+mkdir "$SRC/bootstrap"
+tar -C "$SRC/bootstrap" -xzf "$SRC/go$VERSION.linux-amd64.tar.gz"
+export GOROOT_BOOTSTRAP="$SRC/bootstrap/go"
+export GOCACHE="$SRC/cache" GOTOOLCHAIN=local
+(cd src && ./make.bash -v=0)
+# lpkg owns the toolchain: never download another one (the first value in
+# go.env wins, so replace upstream's GOTOOLCHAIN=auto).
+sed -i 's/^GOTOOLCHAIN=.*/GOTOOLCHAIN=local/' go.env
+grep -qx GOTOOLCHAIN=local go.env
+d="$PKG/usr/lib/go"
+mkdir -p "$d" "$PKG/usr/bin"
+cp -a bin pkg src lib misc api VERSION go.env "$d/"
+rm -rf "${d:?}/pkg/obj" "${d:?}/pkg/bootstrap"
+ln -s ../lib/go/bin/go "$PKG/usr/bin/go"
+ln -s ../lib/go/bin/gofmt "$PKG/usr/bin/gofmt"
+'''

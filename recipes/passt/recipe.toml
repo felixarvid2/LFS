@@ -1,0 +1,29 @@
+# passt and pasta: networking for rootless containers. pasta connects the
+# container's network namespace to the host's sockets without root, a bridge
+# or iptables rules; podman uses it by default. Not in BLFS.
+#
+# Upstream names releases by date and commit (2026_12_04.a39d958); lpkg
+# reads the tag as 2026.12.04. Source from upstream's own git server
+# (https://passt.top/passt), the tag's commit checked with git ls-remote.
+
+[package]
+name = "passt"
+version = "2026.12.04"
+description = "User-mode networking for rootless containers (pasta)"
+
+[[source]]
+git = "https://passt.top/passt"
+commit = "a39d958da8eb1ca6b582648f328408623f0a04e4"
+
+[upstream]
+git = "https://passt.top/passt"
+tag = '^(\d{4}_\d{2}_\d{2})\.[0-9a-f]+$'
+
+[build]
+# VERSION as upstream's release name; the Makefile would ask git describe.
+script = '''
+v="${VERSION//./_}.$(git rev-parse --short=7 HEAD)"
+make prefix=/usr VERSION="$v"
+make prefix=/usr VERSION="$v" DESTDIR="$PKG" install
+rm -rf "${PKG:?}/usr/share/doc"
+'''

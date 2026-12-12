@@ -1,0 +1,31 @@
+# netavark: podman's network backend. podman needs it even when no podman
+# network is used (rootless containers get pasta, distrobox the host's
+# network): without it, every podman command stops at startup. Not in BLFS.
+#
+# Source: the v2.1.0 tag (an annotated tag; the commit it points to was
+# checked with git ls-remote, 2026-12-12). No aardvark-dns: it is only the
+# DNS server for named rootful networks with dns_enabled, which are not used
+# here; the default network "podman" has no DNS.
+
+[package]
+name = "netavark"
+version = "2.1.0"
+description = "Container network backend for podman"
+
+[[source]]
+git = "https://github.com/containers/netavark"
+commit = "8e91ad1d947ed325327b638f0cb906bea1f7d0ab"
+
+[depends]
+# BLFS: Rustc, Protobuf (protoc for the DHCP proxy's gRPC code). nftables
+# is the firewall driver, as for the system's own firewall
+# (docs/brandvagg.md): netavark keeps its rules in a table of its own.
+build = ["rustc", "protobuf"]
+run = ["nftables"]
+
+[build]
+script = '''
+NETAVARK_DEFAULT_FW=nftables cargo build --release --locked
+install -Dm755 target/release/netavark "$PKG/usr/libexec/podman/netavark"
+make PREFIX=/usr DESTDIR="$PKG" install.systemd
+'''

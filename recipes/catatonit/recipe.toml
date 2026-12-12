@@ -1,0 +1,21 @@
+# catatonit: a tiny init for containers (podman run --init) and the "pause"
+# process rootless podman keeps its user namespace alive with. Not in BLFS.
+# Source: the v0.2.1 tag (commit checked with git ls-remote, 2026-12-12).
+
+[package]
+name = "catatonit"
+version = "0.2.1"
+description = "Minimal init for containers (used by podman)"
+
+[[source]]
+git = "https://github.com/openSUSE/catatonit"
+commit = "bb3b96b99668e544618c5aec427c1f4b6b9ee9bb"
+
+[build]
+# podman looks for it in /usr/libexec/podman (as Fedora installs it).
+script = '''
+./autogen.sh
+./configure --prefix=/usr
+make
+install -Dm755 catatonit "$PKG/usr/libexec/podman/catatonit"
+'''

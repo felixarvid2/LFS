@@ -1,0 +1,26 @@
+#!/bin/sh
+# Subordinate user and group ids for rootless podman: every user needs a
+# range of 65536 ids for the users inside a container (/etc/subuid,
+# /etc/subgid). useradd gives new users a range as soon as the files exist;
+# this gives one to the existing users (uid 1000-59999 with a login shell)
+# that have none. Usage: subids ROOT
+set -eu
+root=${1:-/}
+for f in subuid subgid; do
+    file="$root/etc/$f"
+    [ -e "$file" ] || install -m 644 /dev/null "$file"
+    awk -F: -v file="$file" '
+        BEGIN {
+            next_id = 100000
+            while ((getline line < file) > 0) {
+                split(line, p, ":")
+                have[p[1]] = 1
+                if (p[2] + p[3] > next_id) next_id = p[2] + p[3]
+            }
+            close(file)
+        }
+        $3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ && !($1 in have) {
+            printf "%s:%d:65536\n", $1, next_id >> file
+            next_id += 65536
+        }' "$root/etc/passwd"
+done

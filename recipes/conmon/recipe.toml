@@ -1,0 +1,28 @@
+# conmon: the small monitor podman starts next to every container. It keeps
+# the container's stdio and exit code while podman itself is not running.
+# Not in BLFS. Part of the container stack for distrobox (docs/containrar.md).
+#
+# Source: the v2.2.1 tag (commit checked with git ls-remote, 2026-12-12).
+# GitHub's tag archives cannot be fetched from where the recipes are tested,
+# so the recipes of the container stack use git sources with a commit.
+
+[package]
+name = "conmon"
+version = "2.2.1"
+description = "OCI container runtime monitor (used by podman)"
+
+[[source]]
+git = "https://github.com/containers/conmon"
+commit = "c8cc2c4db27531bd4e084ce7857f73cd21ee639d"
+
+[depends]
+# BLFS: GLib, libseccomp. LFS: systemd (journald logging).
+build = ["glib", "libseccomp"]
+run = ["glib", "libseccomp"]
+
+[build]
+script = '''
+meson setup build --prefix=/usr --buildtype=release
+ninja -C build
+DESTDIR="$PKG" ninja -C build install
+'''

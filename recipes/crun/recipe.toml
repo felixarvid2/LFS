@@ -1,0 +1,34 @@
+# crun: the OCI runtime that actually starts the container processes
+# (namespaces, cgroups, seccomp), smaller and faster than runc and podman's
+# default. Not in BLFS.
+#
+# The release tarball (already configured, no autotools needed) is fetched
+# from GitHub's release assets. sha256 computed 2026-12-12; the tag is
+# commit a84965e1278d08d6c75d5b8a41a3e72a7a11fa5b.
+
+[package]
+name = "crun"
+version = "1.31"
+description = "Fast OCI container runtime written in C"
+
+[[source]]
+url = "https://github.com/containers/crun/releases/download/{version}/crun-{version}.tar.gz"
+sha256 = "17d04ba159fada1f1300a36b8afe869afb38bf1bbda28da052e83bb4bee20108"
+
+[upstream]
+git = "https://github.com/containers/crun"
+
+[depends]
+# BLFS: libseccomp, JSON-C. LFS: libcap, systemd.
+build = ["libseccomp", "json-c"]
+run = ["libseccomp", "json-c"]
+
+[build]
+# No eBPF device filter (cgroup v2 devices are handled through systemd), no
+# CRIU checkpointing and no WebAssembly handlers.
+script = '''
+./configure --prefix=/usr --disable-static --disable-criu
+make
+make DESTDIR="$PKG" install-exec install-man
+rm -rf "${PKG:?}/usr/lib" "${PKG:?}/usr/include"
+'''
