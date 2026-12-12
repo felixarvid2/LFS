@@ -52,7 +52,8 @@ MIN_SIZE = 64 * GIB
 ESP_SIZE = 1 * GIB
 MOUNT_OPTS = "noatime,compress=zstd"
 FRESH = ("var/log", "var/cache")              # new, empty subvolumes in the copy
-CARRY = ("var/lib/flatpak",)                  # copied with the system
+CARRY = ("var/lib/flatpak", "nix")           # copied with the system
+CARRY_EMPTY = ("var/lib/flatpak",)            # made empty if the source has none
 MANIFEST = "usr/share/ai-live/manifest.json"
 GROUPS = ("wheel", "ai-users", "audio", "video", "input", "render", "lpadmin", "netdev")
 USERNAME = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
@@ -541,7 +542,7 @@ BUILD_ONLY = ("sources", "tools")
 
 def _used_bytes(source: str) -> int:
     """What the copy needs: the root without its nested subvolumes (du -x
-    stays on one subvolume) and without what is not copied, plus Flatpak."""
+    stays on one subvolume) and without what is not copied, plus Flatpak and Nix."""
     def du(path: Path) -> int:
         if not path.is_dir():
             return 0
@@ -605,7 +606,7 @@ def install(o: Options, progress: Progress, tree: list[dict] | None = None,
         for sv in ("@home", "@snapshots"):
             run(["btrfs", "subvolume", "create", str(dst_top / sv)], f"creating {sv}")
 
-        progress.step("subvolumes", "Creating /var/log, /var/cache and copying Flatpak programs")
+        progress.step("subvolumes", "Creating /var/log, /var/cache and copying Flatpak and Nix")
         nested = {p[len(src_sub) + 1:] for p in snapshot._nested(src_top, src_sub)}
         for rel in sorted(nested | set(FRESH)):
             target = _inside(dst_top / "@", rel)
@@ -620,7 +621,7 @@ def install(o: Options, progress: Progress, tree: list[dict] | None = None,
                     shutil.rmtree(target)       # the live USB's logs and cache stay behind
                 target.parent.mkdir(parents=True, exist_ok=True)
                 run(["btrfs", "subvolume", "create", str(target)], f"creating {rel}")
-        for rel in CARRY:
+        for rel in CARRY_EMPTY:
             if rel not in nested:
                 target = _inside(dst_top / "@", rel)
                 if not target.exists():

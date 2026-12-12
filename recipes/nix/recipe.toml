@@ -1,0 +1,63 @@
+# Nix: a package manager next to lpkg for the tens of thousands of programs in
+# nixpkgs, installed per user without root (`nix profile add nixpkgs#ripgrep`)
+# or tried without installing (`nix shell`, `nix run`). docs/containrar.md.
+#
+# Nix's official binary tarball, as Nix's own installer uses: a complete,
+# self-contained /nix/store with nix and the libraries it needs. Building Nix
+# from source would need some twenty libraries BLFS does not have. sha256:
+# releases.nixos.org's nix-2.36.0-x86_64-linux.tar.xz.sha256, and the same
+# after downloading (2026-12-12).
+#
+# The tarball's store paths have absolute symlinks into /nix/store, which
+# lpkg does not unpack into the system; the package installs the tarball
+# itself, and ai-nix-setup (post_install) puts it into /nix: a subvolume of
+# its own, the multi-user daemon (nix-daemon.socket), the nixbld build users
+# and the default profile. The store is not part of the package: removing
+# the package leaves /nix (remove it by hand, after stopping the daemon).
+#
+# Upgrade: the new tarball's paths go into the store, the default profile
+# gets a new generation and the daemon is restarted. Do not use
+# `nix upgrade-nix`: lpkg owns the version (lpkg upstream shows new ones).
+
+[package]
+name = "nix"
+version = "2.36.0"
+description = "Nix package manager (multi-user, from the official binary tarball)"
+
+[[source]]
+url = "https://releases.nixos.org/nix/nix-{version}/nix-{version}-x86_64-linux.tar.xz"
+sha256 = "c4d1aed088f62aa729823cffa3269e880de6ce6102fecb8909f2821eedb2f2eb"
+extract = false
+
+[upstream]
+git = "https://github.com/NixOS/nix"
+
+[build]
+# The systemd units name the store path of this version, so they come from
+# the tarball. GNU tar, not Python: the store has absolute symlinks.
+script = '''
+f="nix-$VERSION-x86_64-linux.tar.xz"
+mkdir x
+tar -C x -xJf "$f"
+dist="x/nix-$VERSION-x86_64-linux"
+nix=$(sed -n 's|^nix="/nix/store/\([a-z0-9]\{32\}-nix-[^"/]*\)"$|\1|p' "$dist/install")
+[ "$nix" = "${nix%-nix-$VERSION}-nix-$VERSION" ]
+lib="$dist/store/$nix/lib"
+install -Dm644 "$f" "$PKG/usr/share/nix/nix-binary.tar.xz"
+install -Dm644 -t "$PKG/usr/lib/systemd/system" \
+        "$lib/systemd/system/nix-daemon.service" "$lib/systemd/system/nix-daemon.socket"
+install -Dm644 "$lib/tmpfiles.d/nix-daemon.conf" "$PKG/usr/lib/tmpfiles.d/nix-daemon.conf"
+grep -q "ExecStart=@/nix/store/$nix/bin/nix-daemon " "$PKG/usr/lib/systemd/system/nix-daemon.service"
+install -Dm644 "$RECIPE_DIR/sysusers.conf" "$PKG/usr/lib/sysusers.d/nix.conf"
+install -Dm644 "$RECIPE_DIR/nix.conf" "$PKG/etc/nix/nix.conf"
+install -Dm644 "$RECIPE_DIR/nix.sh" "$PKG/etc/profile.d/nix.sh"
+install -Dm755 "$RECIPE_DIR/setup" "$PKG/usr/libexec/ai-nix-setup"
+'''
+
+[hooks]
+post_install = '''
+command -v systemd-sysusers >/dev/null || {
+    echo "systemd-sysusers is missing: rebuild systemd with -D sysusers=true (docs/bygglista.md, fas 3)" >&2
+    exit 1; }
+"$LPKG_ROOT/usr/libexec/ai-nix-setup" "$LPKG_ROOT"
+'''

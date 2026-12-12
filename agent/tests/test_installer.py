@@ -204,9 +204,13 @@ def _fake_live_system(top: Path) -> None:
         "remove": ["etc/greetd/live-autologin.toml", "etc/polkit-1/rules.d/49-ai-live.rules",
                    "usr/share/applications/ai-installer.desktop"],
         "users": ["live"]}))
-    # Nested subvolumes: Flatpak programs are carried, logs are not.
+    # Nested subvolumes: Flatpak programs and the Nix store are carried, logs
+    # are not.
     _sh("btrfs", "subvolume", "create", str(r / "var/lib/flatpak"))
     (r / "var/lib/flatpak/app.txt").write_text("an app")
+    _sh("btrfs", "subvolume", "create", str(r / "nix"))
+    (r / "nix/store").mkdir()
+    (r / "nix/store/abc-hello").write_text("hello")
     _sh("btrfs", "subvolume", "create", str(r / "var/log"))
     (r / "var/log/live.log").write_text("live boot")
     (r / "var/cache").mkdir()
@@ -316,7 +320,7 @@ def test_install_onto_a_loop_disk(machine, monkeypatch):
     try:
         listing = _sh("btrfs", "subvolume", "list", str(top))
         for sv in ("path @\n", "path @home\n", "path @snapshots\n", "path @/var/lib/flatpak\n",
-                   "path @/var/log\n", "path @/var/cache\n"):
+                   "path @/nix\n", "path @/var/log\n", "path @/var/cache\n"):
             assert sv in listing + "\n", sv
         assert ".ai-install" not in listing
         # Writable, and not a received copy (snapper and send -p rely on that).
@@ -327,6 +331,7 @@ def test_install_onto_a_loop_disk(machine, monkeypatch):
         r = top / "@"
         assert (r / "boot/vmlinuz-ai").read_text() == "kernel"
         assert (r / "var/lib/flatpak/app.txt").read_text() == "an app"
+        assert (r / "nix/store/abc-hello").read_text() == "hello"
         assert not (r / "var/log/live.log").exists() and not (r / "var/cache/big").exists()
         assert not list((top / "@home").glob("live")), "the live user's home came along"
         assert (top / "@home/felix").is_dir()

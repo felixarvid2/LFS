@@ -1,0 +1,96 @@
+#!/bin/sh
+# Puts Nix into /nix from the official binary tarball that the nix package
+# installed in /usr/share/nix, as Nix's own multi-user installer does, but
+# without touching /etc/bashrc or starting anything by itself. Run by the
+# package's post_install with the root the package went to, after every
+# install and upgrade; idempotent.
+#
+#   /nix          a btrfs subvolume of its own (on btrfs): snapshots of / and
+#                 their rollbacks leave it alone, like /var/lib/flatpak
+#   /nix/store    the store paths of the tarball, registered in the database
+#   default       /nix/var/nix/profiles/default -> this version of nix; the
+#                 daemon's unit and /etc/profile.d/nix.sh go through it
+#
+# Usage: ai-nix-setup [ROOT]
+set -eu
+
+root=${1:-/}
+case $root in /) r= ;; *) r=${root%/} ;; esac
+tarball="$r/usr/share/nix/nix-binary.tar.xz"
+[ -f "$tarball" ] || { echo "ai-nix-setup: $tarball is missing" >&2; exit 1; }
+
+# The build users before anything is given to their group.
+systemd-sysusers --root="$root" nix.conf
+
+if [ ! -e "$r/nix" ]; then
+    if command -v btrfs >/dev/null && [ "$(stat -f -c %T "$r/")" = btrfs ]; then
+        btrfs -q subvolume create "$r/nix"
+    else
+        mkdir "$r/nix"
+    fi
+    chmod 755 "$r/nix"
+fi
+install -d -m 755 "$r/nix/var" "$r/nix/var/nix" "$r/nix/var/nix/profiles" \
+        "$r/nix/var/nix/gcroots" "$r/nix/var/nix/daemon-socket"
+install -d -m 1775 -o root -g nixbld "$r/nix/store"
+
+# Unpack next to the store (same file system: the paths are moved, not
+# copied) and add the paths the store does not have yet.
+tmp=$(mktemp -d "$r/nix/.ai-nix-setup.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+tar -C "$tmp" -xJf "$tarball"
+set -- "$tmp"/nix-*-linux
+if [ $# -ne 1 ] || [ ! -f "$1/.reginfo" ]; then
+    echo "ai-nix-setup: $tarball is not a Nix binary tarball" >&2; exit 1
+fi
+dist=$1
+for p in "$dist"/store/*; do
+    name=${p##*/}
+    [ -e "$r/nix/store/$name" ] || mv "$p" "$r/nix/store/$name"
+done
+
+# The nix package of this tarball, as its own installer names it.
+nix=$(sed -n 's|^nix="\(/nix/store/[a-z0-9]\{32\}-nix-[^"/]*\)"$|\1|p' "$dist/install")
+if [ -z "$nix" ] || [ ! -x "$r$nix/bin/nix-store" ]; then
+    echo "ai-nix-setup: no nix in $tarball" >&2; exit 1
+fi
+
+# Register the paths. Nix's programs look for their libraries in /nix/store,
+# so in another root they run in a chroot of it, with a /proc of their own
+# (in a mount namespace that ends with them) if the root has none mounted.
+if [ -z "$r" ]; then
+    "$nix/bin/nix-store" --load-db < "$dist/.reginfo"
+elif [ -e "$r/proc/self" ]; then
+    chroot "$r" "$nix/bin/nix-store" --load-db < "$dist/.reginfo"
+else
+    install -d "$r/proc"
+    # shellcheck disable=SC2016  # expanded by the inner sh
+    unshare -m sh -c 'mount -t proc proc "$1/proc" && exec chroot "$1" "$2/bin/nix-store" --load-db' \
+        sh "$r" "$nix" < "$dist/.reginfo"
+fi
+
+# Point the default profile at this version: a new generation, as nix-env
+# would add, so that the earlier one stays a GC root until it is deleted.
+profiles="$r/nix/var/nix/profiles"
+current=
+if [ -L "$profiles/default" ]; then
+    current=$(readlink "$profiles/$(readlink "$profiles/default")" || true)
+fi
+if [ "$current" != "$nix" ]; then
+    n=$(find "$profiles" -maxdepth 1 -name 'default-*-link' |
+        sed 's/.*default-\([0-9]*\)-link$/\1/' | sort -n | tail -n 1)
+    n=$(( ${n:-0} + 1 ))
+    ln -s "$nix" "$profiles/default-$n-link"
+    ln -s "default-$n-link" "$profiles/.default.new"
+    mv -T "$profiles/.default.new" "$profiles/default"
+fi
+
+systemctl --root="$root" enable nix-daemon.socket >/dev/null 2>&1 ||
+    systemctl --root="$root" enable nix-daemon.socket
+if [ -z "$r" ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    systemd-tmpfiles --create nix-daemon.conf
+    systemctl start nix-daemon.socket
+    # an upgrade: the running daemon is the old version
+    systemctl try-restart nix-daemon.service
+fi
