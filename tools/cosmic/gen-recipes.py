@@ -28,8 +28,7 @@ RECIPES = Path(__file__).resolve().parents[2] / "recipes"
 # Components left out of cosmic-desktop, with the reason. Their recipes are
 # still generated.
 OPTIONAL = {
-    # install-all.sh installs it when flatpak is installed (docs/flatpak.md)
-    "cosmic-store": "needs flatpak (lpkg install flatpak, see docs/flatpak.md)",
+    "cosmic-store": "replaced by ai-store (recipes/ai-store)",
     "cosmic-initial-setup": "first-run wizard; the LFS install already did its job",
     "cosmic-monitor": "replaced by ai-monitor (recipes/ai-monitor)",
 }

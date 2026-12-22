@@ -3,7 +3,8 @@
 # every component cosmic-desktop depends on, then cosmic-desktop itself, and
 # last the desktop's own programs (the AI agent's panel applet, the system
 # panel ai-monitor, the file manager Hylla, and Kladd with Swedish and
-# English spelling dictionaries), and COSMIC Store when Flatpak is installed.
+# English spelling dictionaries), and the app store ai-store when Flatpak is
+# installed.
 # Already installed packages at the recipe's version are skipped, so the
 # script can be rerun after a failure.
 #
@@ -44,9 +45,9 @@ if command -v ai-snapshot >/dev/null && [ -z "${LPKG_SNAPSHOT:-}" ] \
 fi
 export LPKG_SNAPSHOT=0
 
-# COSMIC Store needs Flatpak (docs/flatpak.md): built when it is installed.
+# The app store needs Flatpak (docs/flatpak.md): built when it is installed.
 store=""
-[ -n "$(installed_version flatpak)" ] && store=cosmic-store
+[ -n "$(installed_version flatpak)" ] && store=ai-store
 
 for pkg in just greetd $components cosmic-desktop cosmic-applet-ai ai-monitor hylla kladd hunspell-dicts $store; do
     if [ "$(installed_version "$pkg")" = "$(recipe_version "$pkg")" ]; then
@@ -59,14 +60,16 @@ done
 
 cat <<'MSG'
 
-COSMIC, Hylla and Kladd are installed (and COSMIC Store, if Flatpak was there:
+COSMIC, Hylla and Kladd are installed (and the app store, if Flatpak was there:
 otherwise see docs/flatpak.md and run this script again). To log in to COSMIC:
   systemctl enable cosmic-greeter   # becomes display-manager.service
   systemctl reboot
 MSG
 
-# Left out of cosmic-desktop since ai-monitor took its place.
-if [ -n "$(installed_version cosmic-monitor)" ]; then
-    echo
-    echo "cosmic-monitor is still installed. ai-monitor replaces it: lpkg remove cosmic-monitor"
-fi
+# Left out of cosmic-desktop since our own programs took their places.
+for name in monitor store; do
+    if [ -n "$(installed_version "cosmic-$name")" ] && [ -n "$(installed_version "ai-$name")" ]; then
+        echo
+        echo "cosmic-$name is still installed. ai-$name replaces it: lpkg remove cosmic-$name"
+    fi
+done

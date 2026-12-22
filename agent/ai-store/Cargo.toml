@@ -1,0 +1,30 @@
+[package]
+name = "ai-store"
+version = "0.1.0"
+edition = "2024"
+description = "App store for AI-native LFS: programs and COSMIC applets from Flathub and other Flatpak sources"
+publish = false
+
+[dependencies]
+flate2 = "1"
+futures = "0.3"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+libc = "0.2"
+libflatpak = "0.7"
+quick-xml = "0.38"
+serde_json = "1"
+tokio = { version = "1", features = ["rt"] }
+
+# The same libcosmic as cosmic-applet-ai and recipes/cosmic-applets (epoch 1.12.0).
+# Without the wgpu feature on purpose: windows are drawn by the CPU, so the
+# store never wakes the NVIDIA card.
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic"
+rev = "be7937d5c2495d002311709d0e68c3f8f845265a"
+default-features = false
+features = ["dbus-config", "single-instance", "tokio", "wayland", "winit"]
+
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = "thin"

@@ -726,7 +726,7 @@ FLATPAK_UPDATES_STALE = 3   # days: an older check of Flatpak updates is not sho
 
 def flatpak_updates(path: Path | None = None, now: _dt.datetime | None = None) -> list[dict]:
     """Flatpak updates waiting (ai-flatpak-updates.timer, daily). Only info:
-    flatpak update installs them, and COSMIC Store shows them as well."""
+    flatpak update installs them, and the app store (ai-store) as well."""
     data = _flatpaks.load_updates(path)
     if not data or not data.get("updates"):
         return []
@@ -741,7 +741,7 @@ def flatpak_updates(path: Path | None = None, now: _dt.datetime | None = None) -
     return [finding(
         "flatpak-updates:" + ",".join(sorted(u["ref"] for u in ups)), "info",
         f"{len(ups)} Flatpak update{'s' if len(ups) != 1 else ''}",
-        f"{what}. Install them with: flatpak update (or in COSMIC Store)",
+        f"{what}. Install them with: flatpak update (or in the app store)",
         "Which Flatpak updates are waiting, and is any of them important?")]
 
 

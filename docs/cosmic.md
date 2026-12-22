@@ -20,8 +20,9 @@ Skriptet läser varje submoduls URL och commit och skriver `recipes/<komponent>/
 
 - **Ändra i generatorn, inte i recepten.** Byggsteg som skiljer sig från standarden (`just build-release --locked` följt av `just … install`) finns i tabellen `BUILD` i `gen-recipes.py`.
 - `--locked` gör att Rust-beroendena tas exakt enligt `Cargo.lock` i varje repo.
-- **Två komponenter ingår inte i `cosmic-desktop`.** Deras recept skapas ändå.
-  - `cosmic-store` behöver Flatpak, som inte finns i BLFS men har egna recept (se [flatpak.md](flatpak.md)). `install-all.sh` bygger den när `flatpak` är installerat.
+- **Tre komponenter ingår inte i `cosmic-desktop`.** Deras recept skapas ändå.
+  - `cosmic-store` ersätts av Programbutiken (`ai-store`, se [flatpak.md](flatpak.md#programbutiken)). `install-all.sh` bygger den när `flatpak` är installerat.
+  - `cosmic-monitor` ersätts av Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)).
   - `cosmic-initial-setup` är en välkomstguide för färdiga distributioner.
 - `just` och `greetd` har egna, handskrivna recept. `just` byggs från crates.io. `greetd` byggs från git.sr.ht, låst till commiten för 0.10.3.
 
@@ -32,7 +33,7 @@ sudo tools/cosmic/install-all.sh
 sudo systemctl enable cosmic-greeter
 ```
 
-`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)), filhanteraren Hylla och Kladd. Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
+`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)), filhanteraren Hylla, Kladd och, om Flatpak finns, Programbutiken (`ai-store`). Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
 
 Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämtar sina crates från crates.io.
 
