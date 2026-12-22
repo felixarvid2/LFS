@@ -1,0 +1,24 @@
+# Security update of an LFS package, built as in the LFS development book
+# (systemd), chapter 8. lpkg install replaces the hand-built ("adopted") version.
+# https://www.linuxfromscratch.org/lfs/view/systemd/chapter08/xz.html
+# Fixes sa-13.1-024 and -174. Still liblzma.so.5. The tarball's signature was
+# checked with Lasse Collin's key 3690C240CE51B4670D30AD1C38EE757D69184620
+# (2026-12-22).
+
+[package]
+name = "xz"
+version = "5.8.5"
+description = "Compression programs and liblzma"
+
+[[source]]
+url = "https://github.com/tukaani-project/xz/releases/download/v{version}/xz-{version}.tar.xz"
+sha256 = "753b33d20371fc0765e202763ef7771000b255fcb0b73951cf8c2baa86be47d2"
+
+[build]
+script = '''
+./configure --prefix=/usr    \
+            --disable-static \
+            --docdir=/usr/share/doc/xz-$VERSION
+make
+make DESTDIR="$PKG" install
+'''

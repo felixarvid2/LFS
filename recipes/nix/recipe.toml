@@ -5,8 +5,8 @@
 # Nix's official binary tarball, as Nix's own installer uses: a complete,
 # self-contained /nix/store with nix and the libraries it needs. Building Nix
 # from source would need some twenty libraries BLFS does not have. sha256:
-# releases.nixos.org's nix-2.36.0-x86_64-linux.tar.xz.sha256, and the same
-# after downloading (2026-12-12).
+# releases.nixos.org's nix-2.36.1-x86_64-linux.tar.xz.sha256, and the same
+# after downloading (2026-12-22).
 #
 # The tarball's store paths have absolute symlinks into /nix/store, which
 # lpkg does not unpack into the system; the package installs the tarball
@@ -21,12 +21,12 @@
 
 [package]
 name = "nix"
-version = "2.36.0"
+version = "2.36.1"
 description = "Nix package manager (multi-user, from the official binary tarball)"
 
 [[source]]
 url = "https://releases.nixos.org/nix/nix-{version}/nix-{version}-x86_64-linux.tar.xz"
-sha256 = "c4d1aed088f62aa729823cffa3269e880de6ce6102fecb8909f2821eedb2f2eb"
+sha256 = "f2e2db957cdd61d1553e1080e984044413cf46c714ce06ba2e2cc9b84297e678"
 extract = false
 
 [upstream]

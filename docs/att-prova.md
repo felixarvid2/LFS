@@ -495,8 +495,8 @@ AI_FIRMWARE=/tmp/fw.json /tmp/aivenv/bin/ai-firmware fetch
   - [ ] *Ask the agent* på ett fynd: agenten läser meddelandet med `security_advisories` och föreslår en uppdatering
   - [ ] uppdatera ett LFS-paket enligt boken, kör `lpkg adopt namn version` och sedan `sudo systemctl start ai-health`: fyndet försvinner
 - [ ] Säkerhetsuppdateringar med recept (direkt efter att LFS 13.1 är klart):
-  - [ ] fynden i `ai-health` säger "Update: sudo lpkg upgrade …" för openssl, expat, pcre2, util-linux, vim, zlib, d-bus, libffi, patch, pkgconf och shadow
-  - [ ] `sudo lpkg upgrade --dry-run` listar de elva (och Python om det finns ett recept)
+  - [ ] fynden i `ai-health` säger "Update: sudo lpkg upgrade …" för openssl, expat, pcre2, util-linux, vim, xz, zlib, d-bus, libffi, patch, pkgconf och shadow
+  - [ ] `sudo lpkg upgrade --dry-run` listar de tolv (och Python om det finns ett recept)
   - [ ] `sudo lpkg upgrade`: en snapshot före den första installationen, och sist en lista från `ai-restarts` över vad som kör de gamla filerna
   - [ ] under OpenSSL-uppdateringen: en öppen `ssh`-session och NetworkManager fortsätter att fungera
   - [ ] `ls -l /usr/bin/wall /usr/libexec/dbus-daemon-launch-helper`: `root tty` med `-rwxr-sr-x`, och `root messagebus` med `-rwsr-x---`
@@ -667,7 +667,7 @@ Efter steg 13 i fas 6. Provat i en container, men inte på riktig hårdvara.
 - [ ] `cat /etc/subuid /etc/subgid` har en rad för din användare (`din:100000:65536`)
 - [ ] Efter ny inloggning: `sudo btrfs subvolume list / | grep -E 'containers|nix'` visar `nix` och `home/<du>/.local/share/containers`. Kontrollera med `stat -c %i ~/.local/share/containers` (256 betyder subvolym)
 - [ ] `podman info` visar `cgroupVersion: v2`, `ociRuntime` crun, `rootless: true` och `graphDriverName: overlay`, utan fel
-- [ ] `podman run --rm docker.io/library/alpine echo hej` som din användare, och `sudo podman run --rm docker.io/library/alpine echo hej`
+- [ ] `podman run --rm docker.io/library/alpine echo hej` som din användare, och `sudo podman run --rm docker.io/library/alpine echo hej` (kräver kerneln med NAT-modulerna; ett nft-fel betyder att de saknas)
 - [ ] `podman run --rm docker.io/library/alpine wget -qO- https://example.com` får svar (pasta), och brandväggen stoppar det inte
 - [ ] `distrobox create --name ubuntu --image docker.io/library/ubuntu:24.04` och `distrobox enter ubuntu`: `whoami` och `ls ~` är som utanför, och `sudo apt update && sudo apt install -y htop` fungerar
 - [ ] Ett grafiskt program i lådan (`sudo apt install -y gnome-calculator` och sedan `gnome-calculator`) öppnas i COSMIC via Wayland, och `distrobox-export --app gnome-calculator` lägger det i startprogrammet
@@ -675,7 +675,7 @@ Efter steg 13 i fas 6. Provat i en container, men inte på riktig hårdvara.
 - [ ] `distrobox create --nvidia --name cuda --image docker.io/library/ubuntu:24.04` och i lådan `nvidia-smi` visar RTX 5060
 - [ ] `distrobox rm ubuntu cuda` tar bort lådorna, och `podman system df` visar vad som är kvar
 - [ ] En snapshot av `/home` och `du -sh` på den visar att avbilderna inte ingår
-- [ ] Nix: `systemctl status nix-daemon.socket` är aktiv, och `nix --version` ger 2.36.0 i ett nytt skal
+- [ ] Nix: `systemctl status nix-daemon.socket` är aktiv, och `nix --version` ger 2.36.1 i ett nytt skal
 - [ ] `nix shell nixpkgs#cowsay -c cowsay hej` (laddar ner nixpkgs första gången) och `nix profile add nixpkgs#ripgrep`. Då ger `which rg` `~/.nix-profile/bin/rg`
 - [ ] `ps -o user,cmd -C nix-daemon` och under ett bygge (`nix build nixpkgs#hello --rebuild`) syns `nixbld`-användare, inte root eller du
 - [ ] `sudo ai-snapshot create test` följt av `ls /.snapshots/<id>/snapshot/nix` visar en tom katalog
