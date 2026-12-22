@@ -1,0 +1,49 @@
+# Loriner: the AI harness, a window for working with an AI model in a folder,
+# and standing agents that work by themselves at times of their own.
+# Signs in with Claude, ChatGPT or Google in the browser, takes API keys, and
+# uses this system's own agent (goose) and local model (ai-local) as they are.
+# https://github.com/felixarvid2/rust-harness
+# To upgrade: new version and commit here, then `lpkg install loriner`.
+
+[package]
+name = "loriner"
+version = "0.1.0"
+description = "AI harness: Claude, Codex, Gemini, API keys, the system agent, the local model and standing agents in one app"
+
+[[source]]
+git = "https://github.com/felixarvid2/rust-harness"
+commit = "3e6a37673c948f9cc0f0b5f1ca635ed42a04b8d9"
+
+[depends]
+# The same libraries as ai-monitor: libxkbcommon at build time, Wayland
+# opened at run time. Used when they are there: the makers' own programs for
+# signing in (claude, codex, agy; the app offers to install them for the
+# user), git, and xdg-desktop-portal-cosmic for choosing a folder.
+build = ["rustc", "libxkbcommon"]
+run = ["cosmic-session"]
+
+[build]
+script = '''
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/loriner "$PKG/usr/bin/loriner"
+install -Dm644 crates/app/data/io.github.felixarvid2.Loriner.desktop \
+    "$PKG/usr/share/applications/io.github.felixarvid2.Loriner.desktop"
+install -Dm644 crates/app/data/io.github.felixarvid2.Loriner.metainfo.xml \
+    "$PKG/usr/share/metainfo/io.github.felixarvid2.Loriner.metainfo.xml"
+install -Dm644 crates/app/data/io.github.felixarvid2.Loriner.svg \
+    "$PKG/usr/share/icons/hicolor/scalable/apps/io.github.felixarvid2.Loriner.svg"
+# For the standing agents when the window is closed. Off until the user turns it
+# on in the app, for that user only.
+install -Dm644 crates/app/data/loriner-agents.service \
+    "$PKG/usr/lib/systemd/user/loriner-agents.service"
+install -Dm644 README.sv.md "$PKG/usr/share/doc/loriner/README.sv.md"
+install -Dm644 README.md "$PKG/usr/share/doc/loriner/README.md"
+install -Dm644 LICENSE "$PKG/usr/share/doc/loriner/LICENSE"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -qtf "$LPKG_ROOT/usr/share/icons/hicolor" || true
+'''

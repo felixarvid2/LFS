@@ -2,10 +2,10 @@
 # Build and install the COSMIC desktop with lpkg: just and greetd first, then
 # every component cosmic-desktop depends on, then cosmic-desktop itself, and
 # last the desktop's own programs (the launcher ai-launcher, the AI agent's
-# panel applet, the system panel ai-monitor, the file manager Hylla, the
-# terminal ai-terminal, Kladd with Swedish and English spelling dictionaries,
-# and lfs-programs: calculator, pictures, screenshots, clipboard history and
-# music), and the app store ai-store when Flatpak is installed.
+# panel applet, the system panel ai-monitor, the AI harness Loriner, the file
+# manager Hylla, the terminal ai-terminal, Kladd with Swedish and English
+# spelling dictionaries, and lfs-programs: calculator, pictures, screenshots,
+# clipboard history and music), and the app store ai-store when Flatpak is installed.
 # Already installed packages at the recipe's version are skipped, so the
 # script can be rerun after a failure.
 #
@@ -54,7 +54,7 @@ store=""
 launcher=ai-launcher
 [ -n "$(installed_version cosmic-launcher)" ] && launcher=""
 
-for pkg in just greetd $components cosmic-desktop $launcher cosmic-applet-ai ai-monitor hylla ai-terminal kladd hunspell-dicts leptonica tesseract lfs-programs $store; do
+for pkg in just greetd $components cosmic-desktop $launcher cosmic-applet-ai ai-monitor loriner hylla ai-terminal kladd hunspell-dicts leptonica tesseract lfs-programs $store; do
     if [ "$(installed_version "$pkg")" = "$(recipe_version "$pkg")" ]; then
         echo "== $pkg: already installed"
         continue
@@ -65,7 +65,7 @@ done
 
 cat <<'MSG'
 
-COSMIC and Kladd are installed (and the app store, if Flatpak was there:
+COSMIC, Loriner and Kladd are installed (and the app store, if Flatpak was there:
 otherwise see docs/flatpak.md and run this script again). To log in to COSMIC:
   systemctl enable cosmic-greeter   # becomes display-manager.service
   systemctl reboot
