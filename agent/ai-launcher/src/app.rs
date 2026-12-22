@@ -46,6 +46,8 @@ use crate::{
 
 /// From the top of the screen, below the panel.
 const TOP: i32 = 88;
+/// How long the compositor has to take the window away before a copy.
+const COPY_AFTER: Duration = Duration::from_millis(150);
 
 // --- what starts it ---------------------------------------------------------------
 
@@ -377,8 +379,18 @@ impl Launcher {
                 return self.hide();
             }
             Do::Copy(text) => {
-                windows::copy(text.clone());
-                return self.hide();
+                // First away with the launcher: libcosmic lets go of its
+                // clipboard when the window goes. An offer of what is copied
+                // that is under way just then is lost, and the next one
+                // breaks the connection ("not a valid new object id").
+                let text = text.clone();
+                return self.hide().chain(Task::perform(
+                    async move {
+                        tokio::time::sleep(COPY_AFTER).await;
+                        windows::copy(text);
+                    },
+                    |()| cosmic::Action::App(Message::Started(Ok(()))),
+                ));
             }
             Do::Start { app, action: None, .. } => self.usage.add(&app.id),
             _ => {}

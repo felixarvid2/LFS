@@ -652,6 +652,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] syns i startprogrammet med ikon
   - [ ] öppnar en `.md`, en `.docx` och en `.pdf` vid dubbelklick i filhanteraren (standardprogram via `/etc/xdg/mimeapps.list`)
   - [ ] en `.html` öppnas inte i Kladd
+  - [ ] Ctrl+Skift+A visar anteckningarna, och en ny anteckning finns kvar efter omstart. Högerklick på Kladd i dockan har *Ny anteckning*
   - [ ] `xdg-mime query default text/plain` svarar `kladd.desktop`
   - [ ] filväljaren går via portalen
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)
@@ -664,6 +665,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] en bild öppnas i `ai-viewer` och en `.flac` i `ai-music` vid dubbelklick. En film öppnas i COSMIC Player
   - [ ] ljudet går utan knäppar, och mediatangenterna styr `ai-music` och webbläsaren
   - [ ] `5 mil i km` och `20 usd` i startprogrammet ger svar, och Enter kopierar
+  - [ ] startprogrammet lever kvar när du kopierar många gånger i rad (`journalctl --user -b | grep "not a valid new object id"` är tom)
 - [ ] Bluetooth-hörlurar: parkoppla i COSMIC:s inställningar, ljud spelas, och mikrofonen fungerar i ett samtal (`wpctl status` visar dem)
 - [ ] Emoji syns i färg i `ai-terminal` och i en webbläsare (`fc-match emoji` ger Noto Color Emoji)
 - [ ] Ett USB-minne (FAT, exFAT eller NTFS) syns i COSMIC Files sidopanel, monteras med ett klick utan lösenord och kan matas ut. `gio mount -l` listar det
