@@ -6,7 +6,7 @@
 
 [package]
 name = "ai-store"
-version = "0.1.0"
+version = "0.1.1"
 description = "App store: programs and panel applets from Flathub (Flatpak), with the AI agent"
 
 [depends]

@@ -3,7 +3,7 @@
 
 [package]
 name = "cosmic-settings-daemon"
-version = "1.12.0"
+version = "1.12.0-2"
 description = "COSMIC settings daemon"
 
 [[source]]

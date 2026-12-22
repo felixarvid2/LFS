@@ -1,6 +1,6 @@
 [package]
 name = "ai-store"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "App store for AI-native LFS: programs and COSMIC applets from Flathub and other Flatpak sources"
 publish = false

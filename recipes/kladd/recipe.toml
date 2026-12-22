@@ -1,17 +1,18 @@
 # Kladd: Felix's own text editor (text, Markdown, Word, OpenDocument, PDF,
-# PowerPoint and code). https://github.com/felixarvid2/kladd-text-editor
-# Tag v2.21.1 is a lightweight tag; this is its commit:
-#   git ls-remote --tags https://github.com/felixarvid2/kladd-text-editor 'refs/tags/v2.21.1*'
+# PowerPoint, Excel and code, and a folder of notes with Ctrl+Shift+A).
+# https://github.com/felixarvid2/kladd-text-editor
+# The commit is the one that made main version 2.30.0. Once v2.30.0 is tagged:
+#   git ls-remote --tags https://github.com/felixarvid2/kladd-text-editor 'refs/tags/v2.30.0*'
 # To upgrade: new version and commit here, then `lpkg install kladd`.
 
 [package]
 name = "kladd"
-version = "2.21.1"
+version = "2.30.0"
 description = "Text editor for notes, Markdown, Word documents, PDF and code"
 
 [[source]]
 git = "https://github.com/felixarvid2/kladd-text-editor"
-commit = "07bb9e9fa0035b91ac1d2a0380cf403024f7e6f7"
+commit = "030e98b11d3e95d418ea432f21c9056311038ee3"
 
 [depends]
 # alsa-lib: sound in slide shows (cpal). Everything else is pure Rust.
@@ -24,9 +25,11 @@ build = ["rustc", "alsa-lib"]
 # dictionaries in /usr/share/hunspell (spell checking), xdg-desktop-portal
 # (file dialogs; xdg-desktop-portal-cosmic provides it).
 script = '''
+grep -qx "version = \"$VERSION\"" Cargo.toml
 cargo build --release --locked
 install -Dm755 target/release/kladd "$PKG/usr/bin/kladd"
 install -Dm644 packaging/kladd.desktop "$PKG/usr/share/applications/kladd.desktop"
+install -Dm644 packaging/linux/se.kladd.Kladd.pmd.xml "$PKG/usr/share/mime/packages/se.kladd.Kladd.pmd.xml"
 # The metainfo is written for Flatpak's se.kladd.Kladd.desktop; here the
 # desktop file keeps its own name.
 install -d "$PKG/usr/share/metainfo"
@@ -57,12 +60,14 @@ install -Dm644 LICENSE                            "$d/LICENSE"
 install -Dm644 assets/fonts/OFL.txt               "$d/FONT-LICENSE"
 install -Dm644 assets/fonts/Carlito-OFL.txt       "$d/CARLITO-FONT-LICENSE"
 install -Dm644 assets/fonts/STIXTwo-OFL.txt       "$d/STIXTWO-FONT-LICENSE"
+install -Dm644 assets/PMD-LICENSE.txt             "$d/PMD-LICENSE"
 install -Dm644 src/pptx/geom/LICENSE-APACHE-POI.txt "$d/POI-LICENSE"
 install -Dm644 src/pptx/geom/NOTICE.md            "$d/POI-NOTICE.md"
 '''
 
 [hooks]
 post_install = '''
+command -v update-mime-database >/dev/null && update-mime-database "$LPKG_ROOT/usr/share/mime" || true
 command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
 command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$LPKG_ROOT/usr/share/icons/hicolor" || true
 '''

@@ -3,7 +3,7 @@
 
 [package]
 name = "cosmic-applets"
-version = "1.12.0"
+version = "1.12.0-2"
 description = "COSMIC panel applets: audio, network, bluetooth, battery, time, ..."
 
 [[source]]

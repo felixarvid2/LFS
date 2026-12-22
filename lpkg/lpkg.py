@@ -1058,19 +1058,21 @@ def check_upstream(recipe: Recipe) -> dict:
         versions = upstream_versions(spec)
     except (LpkgError, subprocess.TimeoutExpired, ValueError) as exc:
         return out | {"status": "unknown", "reason": _reason(exc)}
+    # 1.12.0-2 is the recipe's second release of upstream's 1.12.0.
+    version = re.sub(r"(?<=\d)-\d+$", "", recipe.version)
     # Dates (20000512, an old tag) and version numbers are not comparable.
-    dated = len(str((version_key(recipe.version) or (0,))[0])) >= 6
+    dated = len(str((version_key(version) or (0,))[0])) >= 6
     versions = [v for v in versions if (len(str(version_key(v)[0])) >= 6) == dated]
     if not versions:
         return out | {"status": "unknown", "reason": "no release versions found upstream"}
     newest = versions[-1]
-    series = _series(recipe.version)
+    series = _series(version)
     same = [v for v in versions if series and _series(v) == series]
     # A recipe written as the tag (llama.cpp's b13151): the same form upstream.
-    m = re.match(r"([A-Za-z]+)\d", recipe.version)
+    m = re.match(r"([A-Za-z]+)\d", version)
     shown = (lambda v: v if v is None or not m or v.startswith(m[1]) else m[1] + v)
     out |= {"newest": shown(newest), "newest_in_series": shown(same[-1] if same else None)}
-    mine = _same_key(recipe.version)
+    mine = _same_key(version)
     if _same_key(newest) > mine:
         out["status"] = "newer"
     elif _same_key(newest) < mine:

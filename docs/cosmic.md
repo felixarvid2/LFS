@@ -75,7 +75,7 @@ Receptet `lfs-programs` bygger fem egna program ur [LFS-programs](https://github
 | Miniräknare (`ai-calc`) | en siffra eller `=` i startprogrammet | – (startprogrammets egen räknare tar vanliga tal, `ai-calc` enheter, valutor och procent) |
 
 - **Text ur bilder** läses av `tesseract` med svenska och engelska. Det och `leptonica` finns inte i BLFS och har egna recept.
-- **PrintScreen och mediatangenterna** sätts i receptet för `cosmic-settings-daemon` (tabellen `BUILD` i `gen-recipes.py`). Mediatangenterna använder `ai-music key …` i stället för `playerctl`, som inte finns här. Om `cosmic-settings-daemon` byggdes före den ändringen: `sudo lpkg install cosmic-settings-daemon`.
+- **PrintScreen och mediatangenterna** sätts i receptet för `cosmic-settings-daemon` (tabellen `BUILD` i `gen-recipes.py`). Mediatangenterna använder `ai-music key …` i stället för `playerctl`, som inte finns här. Byggdes `cosmic-settings-daemon` före den ändringen tar `sudo lpkg upgrade` den.
 - **Super+V** ligger i `/usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom`. COSMIC läser den tills du har lagt till en egen genväg. Har du redan egna: lägg till Super+V med kommandot `ai-clipboard` i Inställningar.
 - **Standardprogrammen** står i `/etc/xdg/cosmic-mimeapps.list`. Ditt eget val i Inställningar går före.
 - **Urklippshistoriken** fylls av användartjänsten `ai-clipboard.service`, som startar vid inloggningen.

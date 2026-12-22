@@ -45,6 +45,8 @@ Miljövariabler:
 
 `lpkg upgrade` jämför varje installerat paket med receptet. Handbyggda (`adopted`) paket räknas också. Paket med en nyare version i receptet byggs och installeras. Versioner jämförs på siffrorna, så 2.42.4 är nyare än 2.42 och 10.49 är nyare än 10.9.
 
+Ändras ett recept men inte källkoden får versionen en egen siffra sist, till exempel `1.12.0-2`. Utan den ser `lpkg upgrade` och `install-all.sh` ingen skillnad och bygger inte om paketet. `lpkg upstream` räknar `1.12.0-2` som uppströms 1.12.0. COSMIC:s recept får siffran ur tabellen `RELEASE` i `gen-recipes.py`, och de egna programmen i `agent/` höjer versionen i `Cargo.toml` och receptet.
+
 - Paket som är byggda mot ett av dem (`rebuild_with`, till exempel `nvidia-open` mot `linux`) byggs om efteråt, med samma version.
 - Ordningen följer beroendena: det som ett paket byggs mot eller kör med installeras först. Varje paket byggs mot det som just installerades.
 - lpkg tar en snapshot före den första ändringen. Om ett bygge misslyckas på vägen stannar lpkg där, säger vilka paket som redan bytts ut, och snapshoten tar tillbaka alla.

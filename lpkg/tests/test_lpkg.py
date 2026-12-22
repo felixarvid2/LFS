@@ -486,6 +486,10 @@ def test_upstream_from_git_tags(tmp_path, monkeypatch):
     git = '[[source]]\ngit = "https://github.com/pop-os/cosmic-comp"\ncommit = "' + "a" * 40 + '"'
     r = lpkg.check_upstream(upstream_recipe(tmp_path, "cosmic-comp", "1.12.0", git))
     assert r["status"] == "up to date"
+    # The recipe's own second release: newer for upgrade, the same upstream
+    r = lpkg.check_upstream(upstream_recipe(tmp_path, "cosmic-comp", "1.12.0-2", git))
+    assert (r["status"], r["version"]) == ("up to date", "1.12.0-2")
+    assert lpkg.version_key("1.12.0") < lpkg.version_key("1.12.0-2") < lpkg.version_key("1.12.1")
 
     llama = '[[source]]\ngit = "https://github.com/ggml-org/llama.cpp"\ncommit = "' + "b" * 40 + '"'
     r = lpkg.check_upstream(upstream_recipe(tmp_path, "llama-cpp", "b13151", llama,

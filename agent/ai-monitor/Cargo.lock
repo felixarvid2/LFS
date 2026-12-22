@@ -132,7 +132,7 @@ dependencies = [
 
 [[package]]
 name = "ai-monitor"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libcosmic",
  "rustix 1.1.6",

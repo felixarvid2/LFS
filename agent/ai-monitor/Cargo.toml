@@ -1,6 +1,6 @@
 [package]
 name = "ai-monitor"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "System panel for AI-native LFS: health, programs, services and resource use, with the AI agent one button away"
 publish = false
