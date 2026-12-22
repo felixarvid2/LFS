@@ -34,7 +34,7 @@ sudo tools/cosmic/install-all.sh
 sudo systemctl enable cosmic-greeter
 ```
 
-`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)), AI-appen Sele (`sele`, se [agent.md](agent.md#sele)), filhanteraren Hylla, terminalen `ai-terminal`, Kladd och, om Flatpak finns, Programbutiken (`ai-store`). Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
+`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)), AI-appen Loriner (`loriner`, se [agent.md](agent.md#loriner)), filhanteraren Hylla, terminalen `ai-terminal`, Kladd, [skrivbordsprogrammen](#skrivbordsprogrammen) (`lfs-programs`) och, om Flatpak finns, Programbutiken (`ai-store`). Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
 
 Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämtar sina crates från crates.io.
 
@@ -61,6 +61,25 @@ Två egna program med egna repon används i stället för COSMIC Files och COSMI
 - `cosmic-term` är reserven om `ai-terminal` inte skulle starta, till exempel efter ett fel i grafikdrivrutinen: `cosmic-term` i startprogrammet, eller en textkonsol med Ctrl+Alt+F3.
 
 För att uppgradera något av dem ändrar du `version` och `commit` i receptet och kör `sudo lpkg install hylla` eller `sudo lpkg install ai-terminal`.
+
+## Skrivbordsprogrammen
+
+Receptet `lfs-programs` bygger fem egna program ur [LFS-programs](https://github.com/felixarvid2/LFS-programs), skrivna i Rust med libcosmic som Programbutiken och Systempanelen:
+
+| Program | Start | Ersätter |
+|---|---|---|
+| Skärmbild (`ai-screenshot`) | PrintScreen | `cosmic-screenshot` |
+| Bildvisare (`ai-viewer`) | dubbelklick på en bild | `cosmic-viewer` som förval |
+| Urklippshistorik (`ai-clipboard`) | Super+V | – |
+| Musik (`ai-music`) | dubbelklick på en ljudfil | `cosmic-player` som förval för ljud. Film öppnas fortfarande där |
+| Miniräknare (`ai-calc`) | en siffra eller `=` i startprogrammet | – (startprogrammets egen räknare tar vanliga tal, `ai-calc` enheter, valutor och procent) |
+
+- **Text ur bilder** läses av `tesseract` med svenska och engelska. Det och `leptonica` finns inte i BLFS och har egna recept.
+- **PrintScreen och mediatangenterna** sätts i receptet för `cosmic-settings-daemon` (tabellen `BUILD` i `gen-recipes.py`). Mediatangenterna använder `ai-music key …` i stället för `playerctl`, som inte finns här. Om `cosmic-settings-daemon` byggdes före den ändringen: `sudo lpkg install cosmic-settings-daemon`.
+- **Super+V** ligger i `/usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom`. COSMIC läser den tills du har lagt till en egen genväg. Har du redan egna: lägg till Super+V med kommandot `ai-clipboard` i Inställningar.
+- **Standardprogrammen** står i `/etc/xdg/cosmic-mimeapps.list`. Ditt eget val i Inställningar går före.
+- **Urklippshistoriken** fylls av användartjänsten `ai-clipboard.service`, som startar vid inloggningen.
+- `cosmic-viewer` och `cosmic-screenshot` finns kvar. Vill du bara ha en bildvisare i menyn: `sudo lpkg remove cosmic-viewer`.
 
 ## Inloggning: greetd och cosmic-greeter
 

@@ -1,0 +1,44 @@
+# Our own desktop programs, in Rust with libcosmic like ai-store and
+# ai-monitor: ai-calc (calculator, which ai-launcher asks about units and
+# currencies), ai-viewer (pictures), ai-screenshot, ai-clipboard (clipboard
+# history) and ai-music.
+# https://github.com/felixarvid2/LFS-programs
+# To upgrade: new version and commit here, then `lpkg install lfs-programs`.
+
+[package]
+name = "lfs-programs"
+version = "0.1.0"
+description = "Calculator, image viewer, screenshots, clipboard history and music player"
+
+[[source]]
+git = "https://github.com/felixarvid2/LFS-programs"
+commit = "d01209a1371700b65a5ed77fbd73be5272d13624"
+
+[depends]
+# dav1d: AVIF. alsa-lib: sound. CMake builds the Opus decoder that ai-music
+# brings with it. Wayland is opened at run time.
+# curl fetches the exchange rates, and tesseract reads text in pictures.
+build = ["rustc", "cmake", "dav1d", "alsa-lib", "libxkbcommon"]
+run = ["curl", "tesseract", "cosmic-session"]
+
+[build]
+# install.sh also installs a plugin for pop-launcher, Super+V
+# for the clipboard history, its user service, and the default programs for
+# pictures and music (/etc/xdg/cosmic-mimeapps.list). PrintScreen and the
+# media keys are set in recipes/cosmic-settings-daemon.
+script = '''
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+./install.sh "$PKG"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -qtf "$LPKG_ROOT/usr/share/icons/hicolor" || true
+# Remembers what is copied, from the next login.
+systemctl --root="$LPKG_ROOT" --global enable ai-clipboard.service
+'''
+pre_remove = '''
+systemctl --root="$LPKG_ROOT" --global disable ai-clipboard.service || true
+'''

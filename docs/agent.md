@@ -35,7 +35,7 @@
 | Panel-applet | `cosmic-applet-ai` (`agent/cosmic-applet-ai`, Rust och libcosmic) | Samtal med agenten och knappar för godkännanden i COSMIC-panelen, via ACP |
 | Terminalen | `ai-terminal` ([eget repo](https://github.com/felixarvid2/terminal), Rust och wgpu) | Förklarar kommandon som misslyckas och föreslår nya, via ACP. Se [Terminalen](#terminalen) |
 | Systempanelen | `ai-monitor` (`agent/ai-monitor`, Rust och libcosmic) | Hälsokollens fynd, program, tjänster och resurser i ett fönster, i stället för COSMIC Monitor |
-| Sele | `sele` (`recipes/sele`, [eget repo](https://github.com/felixarvid2/rust-harness), Rust och libcosmic) | Ett fönster för att låta en AI-modell arbeta i en mapp. Använder systemagenten och den lokala modellen, och Claude, ChatGPT, Google och API-nycklar. Se [Sele](#sele) |
+| Loriner | `loriner` (`recipes/loriner`, [eget repo](https://github.com/felixarvid2/rust-harness), Rust och libcosmic) | Ett fönster för att låta en AI-modell arbeta i en mapp. Använder systemagenten och den lokala modellen, och Claude, ChatGPT, Google och API-nycklar. Har också självständiga agenter. Se [Loriner](#loriner) |
 | Programbutiken | `ai-store` (`agent/ai-store`, Rust och libcosmic) | Program från Flathub, i stället för COSMIC Store. *Fråga agenten* om ett program innan du installerar det. Se [flatpak.md](flatpak.md#programbutiken) |
 
 ## Installation
@@ -174,7 +174,9 @@ sudo ai-approvals reset                    # ta bort alla stående val
 
 **Filerna** läses in som en lista med namn i minnet, inte innehållet, och inget sparas på disk. Listan läses om när du öppnar rutan och den är äldre än två minuter. Dolda filer, cachar, `node_modules` och nätverksdiskar är inte med, och högst 400 000 namn. Hur ofta du startar program sparas i `~/.local/state/ai-launcher/usage.json`.
 
-**Finns i COSMIC Launcher men inte här:** egna plugin och skript för pop-launcher, enhetsomvandling i kalkylatorn (`qalc`) och sökning med `find` utanför hemkatalogen.
+**Räkna:** vanliga tal räknar startprogrammet själv. Enheter, valutor och annat (`5 mil i km`, `20 usd`, `1299 kr - 30 %`) frågar det miniräknaren `ai-calc` om, när den är installerad (se [cosmic.md](cosmic.md#skrivbordsprogrammen)). Dagens första fråga om en valuta hämtar kurserna från Europeiska centralbanken.
+
+**Finns i COSMIC Launcher men inte här:** egna plugin och skript för pop-launcher, och sökning med `find` utanför hemkatalogen.
 
 ## Terminalen
 
@@ -210,23 +212,24 @@ I `ai-terminal` förklarar agenten fel och föreslår kommandon. Hur den använd
 - **En viss sida** öppnas med till exempel `ai-monitor health` eller `ai-monitor gpu`. Ctrl+F går till sökfältet.
 - **Finns i COSMIC Monitor men inte här:** grafikkortets användning per process, och kolumnen med processens prioritet.
 
-## Sele
+## Loriner
 
-`sele` är ett eget program i menyn: du väljer en mapp och en modell, och modellen läser, skriver och kör kommandon där och frågar innan något ändras. Källkoden finns i [rust-harness](https://github.com/felixarvid2/rust-harness). Receptet är låst till en commit; för att uppgradera ändrar du version och commit i `recipes/sele/recipe.toml`.
+`loriner` är ett eget program i menyn: du väljer en mapp och en modell, och modellen läser, skriver och kör kommandon där och frågar innan något ändras. Källkoden finns i [rust-harness](https://github.com/felixarvid2/rust-harness). Receptet är låst till en commit; för att uppgradera ändrar du version och commit i `recipes/loriner/recipe.toml`.
 
-Sele är till för dina egna projekt, och systemagenten för datorn. De möts på tre ställen, under *Inställningar → Datorns egen AI*:
+Loriner är till för dina egna projekt, och systemagenten för datorn. De möts på tre ställen, under *Inställningar → Datorns egen AI*:
 
 | Val | Vad som händer | Kräver |
 |---|---|---|
 | Systemagenten | Samtalet går till `goose serve` över ACP, som i panel-appleten. Agenten kör som `ai`, i `/var/lib/ai`, med sina MCP-servrar och samma polkit-regler | att du är med i `ai-users` |
-| Den lokala modellen | Sele talar direkt med `llama-server` på porten i `[local]` och kör verktygen själv, som du | `sudo ai-local on` |
+| Den lokala modellen | Loriner talar direkt med `llama-server` på porten i `[local]` och kör verktygen själv, som du | `sudo ai-local on` |
 | Låt alla modeller titta på systemet | Startar MCP-servrarna `systemd`, `packages`, `network` och `hardware` som du, bara för att läsa | att `install-agent.sh` har körts |
 
-- **Rättigheter:** Sele kör som du, inte som `ai`. Med en egen modell gäller därför *inte* agentens säkerhetsmodell: kommandon körs som du, utan sandlåda, och skyddet är frågan i fönstret. Läget *Helt själv* frågar inte.
+- **Rättigheter:** Loriner kör som du, inte som `ai`. Med en egen modell gäller därför *inte* agentens säkerhetsmodell: kommandon körs som du, utan sandlåda, och skyddet är frågan i fönstret. Läget *Helt själv* frågar inte.
 - **Maskering:** det MCP-servrarna svarar maskeras som vanligt. Filer och kommandon som modellen läser i din mapp maskeras inte.
-- **Konton:** inloggningen görs av tillverkarnas egna program (`claude`, `codex` och `agy`), som Sele erbjuder sig att installera i din hemkatalog. De ingår inte i bygget och uppdaterar sig själva.
+- **Konton:** inloggningen görs av tillverkarnas egna program (`claude`, `codex` och `agy`), som Loriner erbjuder sig att installera i din hemkatalog. De ingår inte i bygget och uppdaterar sig själva.
 - **NVIDIA-kortet får sova:** fönstret ritas av processorn.
-- **Terminalen:** `sele run -m system "Varför är wifi långsamt?"`, och `sele --help`.
+- **Självständiga agenter:** under *Agenter* skapar du agenter med egna uppgifter, tider och minne, till exempel en som ser efter hur datorn mår varje dag. De kör som du och frågar om det de inte får göra. De är skilda från systemagenten och från [hälsokollen](#hälsokollen), som går av sig själv utan modell. Fönstret behöver vara öppet, om du inte slår på *Arbeta även när fönstret är stängt*: då kör `loriner-agents.service` i din egen systemd. Stäng av den med `loriner agents background off`.
+- **Terminalen:** `loriner run -m system "Varför är wifi långsamt?"`, och `loriner --help`.
 
 ## Hälsokollen
 

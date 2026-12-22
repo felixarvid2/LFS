@@ -615,7 +615,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] *Program* med *Processer* rullar mjukt i helskärm, med hundratals rader (Programbutiken gjorde det inte först, se `style` i `agent/ai-store/src/app.rs`)
   - [ ] NVIDIA-kortet somnar med panelen öppen på *Översikt*: `runtime_status` blir `suspended`. Med *Grafik* öppen och inga program på kortet somnar det också, inom några minuter
   - [ ] `prime-run glxgears`: *Grafik* visar kortets belastning och `glxgears` bland programmen som håller det vaket
-- [ ] Sele (`sele`, installerad av `install-all.sh`, se [agent.md](agent.md#sele)):
+- [ ] Loriner (`loriner`, installerad av `install-all.sh`, se [agent.md](agent.md#loriner)):
   - [ ] syns i startprogrammet med ikon och startar direkt
   - [ ] *Datorns egen AI*: systemagenten är ansluten. Fråga "vilka tjänster har fallerat?", och svara på en fråga om ett verktyg i fönstret
   - [ ] `sudo ai-local on`: den lokala modellen svarar, och kan läsa en fil i mappen
@@ -624,6 +624,11 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] en API-nyckel sparas och modellerna listas
   - [ ] *Bläddra…* öppnar filväljaren via portalen
   - [ ] det känns snabbt i skala 150–200 % medan ett långt svar skrivs, och NVIDIA-kortet sover
+  - [ ] *Agenter*: skapa en från en mall och ge den en uppgift. Den gör den, och en notis kommer i COSMIC. *Öppna* på notisen visar samtalet
+  - [ ] en fråga om lov går att svara på direkt i notisen
+  - [ ] samma sak med agentens modell satt till Claude, ChatGPT och Google: den kan spara i sitt minne
+  - [ ] *Arbeta även när fönstret är stängt*: `systemctl --user status loriner-agents` är igång, en rutin går med fönstret stängt, och tjänsten är tillbaka efter omstart
+  - [ ] byt språk till English under *Inställningar → Allmänt* och tillbaka
 - [ ] Hylla (installerad av `install-all.sh`, se [cosmic.md](cosmic.md#filhanteraren-och-terminalen)):
   - [ ] syns i startprogrammet och i dockan med ikon, och *Öppna mapp* i Firefox eller Kladd öppnar den. `xdg-mime query default inode/directory` svarar `se.hylla.Hylla.desktop`
   - [ ] F4 öppnar `ai-terminal` i mappen
@@ -645,6 +650,14 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] filväljaren går via portalen
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)
   - [ ] stavningskontrollen finns för Svenska och English (US), och "dokumnet" stryks under med förslaget "dokument" (`hunspell-dicts`)
+- [ ] Skrivbordsprogrammen (`lfs-programs`, installerade av `install-all.sh`, se [cosmic.md](cosmic.md#skrivbordsprogrammen)):
+  - [ ] PrintScreen öppnar `ai-screenshot`. Bilden blir skarp med skärmens skala, och med en extra skärm inkopplad går det att välja på båda
+  - [ ] *Hitta känsligt* och *Läs text* fungerar (`tesseract --list-langs` visar `eng` och `swe`)
+  - [ ] Super+V öppnar urklippshistoriken, och `systemctl --user status ai-clipboard` är igång efter inloggningen
+  - [ ] ett lösenord som kopieras ur din lösenordshanterare syns inte i historiken
+  - [ ] en bild öppnas i `ai-viewer` och en `.flac` i `ai-music` vid dubbelklick. En film öppnas i COSMIC Player
+  - [ ] ljudet går utan knäppar, och mediatangenterna styr `ai-music` och webbläsaren
+  - [ ] `5 mil i km` och `20 usd` i startprogrammet ger svar, och Enter kopierar
 - [ ] Bluetooth-hörlurar: parkoppla i COSMIC:s inställningar, ljud spelas, och mikrofonen fungerar i ett samtal (`wpctl status` visar dem)
 - [ ] Emoji syns i färg i `ai-terminal` och i en webbläsare (`fc-match emoji` ger Noto Color Emoji)
 - [ ] Ett USB-minne (FAT, exFAT eller NTFS) syns i COSMIC Files sidopanel, monteras med ett klick utan lösenord och kan matas ut. `gio mount -l` listar det
