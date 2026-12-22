@@ -182,7 +182,7 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
      - Android-telefoner: kör `lpkg install libmtp` före gvfs och ta bort `-D mtp=false`. libmtp finns inte i BLFS. Dess udev-regler ger den inloggade användaren tillgång till telefonen.
      - Polkit-reglerna som följer med UDisks låter den inloggade användaren montera USB-minnen utan lösenord. Säkerhetskopiedisken (etikett `ai-backup`) monteras inte av skrivbordet, se [agent.md](agent.md#säkerhetskopior).
 7. **Portaler:** [xdg-desktop-portal](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/xdg-desktop-portal.html), [libportal](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libportal.html). Portalen för COSMIC (`xdg-desktop-portal-cosmic`) byggs i nästa steg.
-8. **COSMIC:** kontrollera först att LLVM från fas 4 byggdes med Clang, som BLFS-sidan gör som standard: cosmic-greeter behöver `libclang.so` för att generera sina PAM-bindningar. Kör sedan `tools/cosmic/install-all.sh` som root. Skriptet tar först en snapshot av `/`. Sedan bygger det `just` och `greetd`, alla komponenter i `cosmic-desktop` och sist Kladd med svenska och engelska ordlistor (`hunspell-dicts`). Det tar några timmar: ungefär 25 Rust-byggen som hämtar sina crates från crates.io. Kör om skriptet efter ett fel, så hoppas färdiga paket över.
+8. **COSMIC:** kontrollera först att LLVM från fas 4 byggdes med Clang, som BLFS-sidan gör som standard: cosmic-greeter behöver `libclang.so` för att generera sina PAM-bindningar. Kör sedan `tools/cosmic/install-all.sh` som root. Skriptet tar först en snapshot av `/`. Sedan bygger det `just` och `greetd`, alla komponenter i `cosmic-desktop` och sist Hylla och Kladd med svenska och engelska ordlistor (`hunspell-dicts`). Det tar några timmar: ungefär 25 Rust-byggen som hämtar sina crates från crates.io. Kör om skriptet efter ett fel, så hoppas färdiga paket över.
 9. **Inloggning:** `systemctl enable cosmic-greeter`. Det ger greetd med COSMIC:s inloggningsskärm som `display-manager.service`. Starta om.
 10. **Program:**
    - **Kladd**, din egen texteditor för text, Markdown, Word, OpenDocument, PDF, PowerPoint och kod. Den installeras av `install-all.sh`, eller separat med `lpkg install kladd`. Receptet är låst till taggen v2.21.1, och för att uppgradera ändrar du version och commit i `recipes/kladd/recipe.toml`. Kladd blir **standardprogram** för text, Markdown, kod, Word, OpenDocument, PDF och CSV, men inte för webbsidor. Det styrs av `/etc/xdg/mimeapps.list`, som går före COSMIC:s egna förval. Ditt eget val i COSMIC:s inställningar går i sin tur före den filen. Kladd behöver alsa-lib (steg 1) för att bygga. Den använder också flera program när de finns:
@@ -196,10 +196,19 @@ Detaljerna finns i [nvidia-hybrid.md](nvidia-hybrid.md).
        ```
        `--filesystem=/tmp` behövs eftersom Kladd lägger konverteringen i `/tmp`, och sandlådan annars har en egen.
      - Hunspell-ordlistor i `/usr/share/hunspell` för stavningskontroll. Svenska och amerikansk engelska kommer med `hunspell-dicts`, som `install-all.sh` installerar. Andra språk: lägg `.dic`- och `.aff`-filerna från [LibreOffices ordlistor](https://github.com/LibreOffice/dictionaries) i samma katalog
+   - **Hylla**, din egen filhanterare: rutnät, lista, kolumner och diskkarta, delad vy, förhandsvisning, ångra och en hylla där du samlar filer från flera mappar. Den installeras av `install-all.sh`, eller separat med `lpkg install hylla`. Receptet är låst till en commit, och för att uppgradera ändrar du version och commit i `recipes/hylla/recipe.toml`. COSMIC:s egen filhanterare är kvar som standard. Så här öppnar du mappar med Hylla i stället:
+     ```bash
+     xdg-mime default se.hylla.Hylla.desktop inode/directory
+     ```
+     Hylla behöver bara libxkbcommon för att bygga. Den använder också flera program när de finns:
+     - UDisks (steg 6) för att montera, låsa upp och mata ut diskar
+     - `git` för märken på ändrade filer
+     - `ffmpeg` för miniatyrer av filmer och `pdftoppm` (Poppler) för PDF
+     - `bsdtar` (libarchive) för att packa upp 7z, rar och iso. Zip och tar klarar den själv
    - **Firefox:** använd Mozillas egen Flatpak, `flatpak install flathub org.mozilla.firefox` efter steg 12. Firefox får säkerhetsrättningar ofta, ibland flera gånger i månaden, och Flatpaken uppdateras utan ombygge.
      - Om du hellre bygger [Firefox](https://www.linuxfromscratch.org/blfs/view/stable-systemd/xsoft/firefox.html) själv tar det några timmar varje gång. Utöver Rust, LLVM med Clang, [Node.js](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/nodejs.html) och [cbindgen](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/cbindgen.html) kräver den [GTK-3](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/gtk3.html) (med at-spi2-core och libepoxy), [PulseAudio](https://www.linuxfromscratch.org/blfs/view/stable-systemd/multimedia/pulseaudio.html) med libsndfile (libpulse, som går via PipeWire), [startup-notification](https://www.linuxfromscratch.org/blfs/view/stable-systemd/x/startup-notification.html), libnotify och libarchive.
    - **E-post:** Thunderbird som Flatpak, `flatpak install flathub org.mozilla.Thunderbird`, av samma skäl som Firefox.
-   - COSMIC har egen terminal, filhanterare, texteditor, bildvisare och mediaspelare.
+   - COSMIC har också egen terminal, filhanterare, texteditor, bildvisare och mediaspelare.
 
 11. **Utskrift:**
     - [libdaemon](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/libdaemon.html) och [Avahi](https://www.linuxfromscratch.org/blfs/view/stable-systemd/basicnet/avahi.html), med `--disable-gtk3` tillagt i `configure`, annars stannar den på att GTK-3 saknas. Avahi behövs för att hitta skrivare på nätet. GnuTLS och libusb, som CUPS behöver, byggdes i fas 3.

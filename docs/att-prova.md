@@ -596,6 +596,15 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] filväljaren går via portalen
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)
   - [ ] stavningskontrollen finns för Svenska och English (US), och "dokumnet" stryks under med förslaget "dokument" (`hunspell-dicts`)
+- [ ] Hylla (installerad av `install-all.sh`):
+  - [ ] syns i startprogrammet med ikon, och följer COSMIC:s tema och accentfärg när de ändras
+  - [ ] rullar mjukt i en mapp med många bilder, på både AMD- och NVIDIA-grafiken
+  - [ ] ett USB-minne dyker upp under Enheter, monteras med ett klick och matas ut
+  - [ ] en krypterad disk låses upp med lösenord
+  - [ ] dra en fil till och från COSMIC Files och Firefox, och kopiera/klistra in mellan dem
+  - [ ] en stor fil kopierad inom `/home` tar ingen extra plats (reflink på btrfs)
+  - [ ] papperskorgen är gemensam med COSMIC Files
+  - [ ] efter `xdg-mime default se.hylla.Hylla.desktop inode/directory` öppnas mappar från andra program i Hylla
 - [ ] Bluetooth-hörlurar: parkoppla i COSMIC:s inställningar, ljud spelas, och mikrofonen fungerar i ett samtal (`wpctl status` visar dem)
 - [ ] Emoji syns i färg i COSMIC Terminal och i en webbläsare (`fc-match emoji` ger Noto Color Emoji)
 - [ ] Ett USB-minne (FAT, exFAT eller NTFS) syns i filhanterarens sidopanel, monteras med ett klick utan lösenord och kan matas ut. `gio mount -l` listar det

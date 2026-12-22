@@ -1,0 +1,46 @@
+# Hylla: Felix's own file manager for COSMIC, in Rust with libcosmic.
+# https://github.com/felixarvid2/Linux-file-manager
+# No tag yet; this is a commit on the branch claude/adoring-davinci-8h3g56.
+# To upgrade: new version and commit here, then `lpkg install hylla`.
+
+[package]
+name = "hylla"
+version = "0.1.0"
+description = "File manager for COSMIC with split view, columns, disk map and a shelf"
+
+[[source]]
+git = "https://github.com/felixarvid2/Linux-file-manager"
+commit = "16ffed608beb93ef167e720720e081481819a0f1"
+
+[depends]
+# libxkbcommon: the only BLFS library it links to (readelf NEEDED).
+# Wayland, EGL and Vulkan are opened at run time (phase 4).
+build = ["rustc", "libxkbcommon"]
+
+[build]
+# Optional at run time, used when present: UDisks (mounting, unlocking and
+# ejecting drives), git (status marks), ffmpeg (video thumbnails), pdftoppm
+# from Poppler (PDF thumbnails), bsdtar from libarchive (7z, rar and iso;
+# zip and tar are built in).
+#
+# Hylla is installed next to COSMIC Files and does not take over: to open
+# folders with it, run
+#   xdg-mime default se.hylla.Hylla.desktop inode/directory
+script = '''
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/hylla "$PKG/usr/bin/hylla"
+install -Dm644 data/se.hylla.Hylla.desktop "$PKG/usr/share/applications/se.hylla.Hylla.desktop"
+install -Dm644 data/se.hylla.Hylla.metainfo.xml "$PKG/usr/share/metainfo/se.hylla.Hylla.metainfo.xml"
+i="$PKG/usr/share/icons/hicolor"
+install -Dm644 data/se.hylla.Hylla.svg "$i/scalable/apps/se.hylla.Hylla.svg"
+install -Dm644 data/se.hylla.Hylla-symbolic.svg "$i/symbolic/apps/se.hylla.Hylla-symbolic.svg"
+install -Dm644 README.md "$PKG/usr/share/doc/hylla/README.md"
+install -Dm644 LICENSE "$PKG/usr/share/doc/hylla/LICENSE"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$LPKG_ROOT/usr/share/icons/hicolor" || true
+'''
