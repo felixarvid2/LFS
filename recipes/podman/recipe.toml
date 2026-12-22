@@ -65,6 +65,11 @@ install -Dm755 "$RECIPE_DIR/subids" "$PKG/usr/libexec/ai-subids"
 # installed but not enabled.
 post_install = '''
 "$LPKG_ROOT/usr/libexec/ai-subids" "$LPKG_ROOT"
+# The user unit that reads user-tmpfiles.d (ai-containers.conf) at login. LFS
+# runs `systemctl preset-all` for the system only, so nothing else enables it.
+if [ -e "$LPKG_ROOT/usr/lib/systemd/user/systemd-tmpfiles-setup.service" ]; then
+    systemctl --root="$LPKG_ROOT" --global enable systemd-tmpfiles-setup.service
+fi
 if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
     systemctl daemon-reload
 fi
