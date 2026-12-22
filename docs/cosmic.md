@@ -42,7 +42,7 @@ Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämt
 
 Två egna program med egna repon används i stället för COSMIC Files och COSMIC Terminal:
 
-- **[Hylla](https://github.com/felixarvid2/Linux-file-manager)** (`recipes/hylla`): filhanterare med kolumner, delad vy, snabbtitt, etiketter, ångra och en karta över vad som tar plats. F1 visar kortkommandona.
+- **[Hylla](https://github.com/felixarvid2/Linux-file-manager)** (`recipes/hylla`): filhanterare med kolumner, delad vy, snabbtitt, etiketter, ångra och en karta över vad som tar plats. Ctrl+J frågar agenten om filerna du ser, se [agent.md](agent.md#filhanteraren). F1 visar kortkommandona.
 - **[ai-terminal](https://github.com/felixarvid2/terminal)** (`recipes/ai-terminal`): terminal där agenten förklarar fel (Ctrl+Shift+E) och svarar på frågor (Ctrl+Shift+A). Den använder samma agent som resten av systemet och kräver att du är med i `ai-users`.
 
 | Var | Används | Ändras i |
@@ -51,7 +51,7 @@ Två egna program med egna repon används i stället för COSMIC Files och COSMI
 | Super+T, och förvalet i *Standardprogram* i inställningarna | `ai-terminal` | `system_actions` (`cosmic-settings-daemon`) och `cosmic-mimeapps.list` |
 | Dockan för nya användare | Hylla, `ai-terminal` och Programbutiken | `favorites` (`cosmic-applets`) |
 | *Fråga agenten* och hälsokollens notiser | `ai-terminal` | `AI_TERMINAL` |
-| F4 i Hylla | `ai-terminal` | receptet `hylla` |
+| F4 i Hylla | `ai-terminal`, annars `cosmic-term` | `crates/core/src/apps.rs` i Hylla |
 
 `gen-recipes.py` lägger in de tre första. Det du själv väljer i COSMIC:s inställningar går före, och en docka du redan har ändrat ändras inte. Saknas något av programmen används COSMIC:s eget i stället, utom i dockan, som då visar en tom ikon. Det gäller Programbutiken tills Flatpak är installerat (fas 6 steg 12) och `install-all.sh` har körts igen.
 

@@ -13,7 +13,7 @@ description = "File manager with columns, split view, quick look, tags and undo"
 
 [[source]]
 git = "https://github.com/felixarvid2/linux-file-manager"
-commit = "ec1276d20b72444c62dbb3cdac622330f23b9c08"
+commit = "8f2c5578f92f99b01d3c2de8a522f904d6b22519"
 
 [depends]
 # Wayland, Vulkan and OpenGL are opened at run time (phase 4).
@@ -21,13 +21,11 @@ build = ["rustc", "libxkbcommon"]
 
 [build]
 # Optional at run time, used when present: ffmpeg and pdftoppm (thumbnails),
-# git (branch and changed files), bsdtar from libarchive (7z and others) and
-# UDisks2 (USB sticks and encrypted disks).
+# git (branch and changed files), bsdtar from libarchive (7z and others),
+# UDisks2 (USB sticks and encrypted disks) and the AI agent (goose serve,
+# /etc/ai/agent.toml): questions about the files that are shown.
 script = '''
 grep -qx "version = \"$VERSION\"" Cargo.toml
-# "Open a terminal here" (F4) knows cosmic-term but not yet ai-terminal.
-sed -i 's/let known = \["cosmic-term"/let known = ["ai-terminal", "cosmic-term"/' crates/core/src/apps.rs
-grep -q '"ai-terminal"' crates/core/src/apps.rs
 cargo build --release --locked
 install -Dm755 target/release/hylla "$PKG/usr/bin/hylla"
 install -Dm644 data/se.hylla.Hylla.desktop "$PKG/usr/share/applications/se.hylla.Hylla.desktop"

@@ -618,6 +618,12 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Hylla (installerad av `install-all.sh`, se [cosmic.md](cosmic.md#filhanteraren-och-terminalen)):
   - [ ] syns i startprogrammet och i dockan med ikon, och *Öppna mapp* i Firefox eller Kladd öppnar den. `xdg-mime query default inode/directory` svarar `se.hylla.Hylla.desktop`
   - [ ] F4 öppnar `ai-terminal` i mappen
+  - [ ] Ctrl+J öppnar agenten, och överst står rätt leverantör. Med `sudo ai-local on` står det *Svarar på den här datorn*
+  - [ ] *Föreslå en ordning i mappen* i en mapp med skräp ger ett kort med rader att kryssa ur. *Gör det*, sedan Ctrl+Z, och mappen är som förut
+  - [ ] *Sammanfatta den här* med en markerad pdf svarar på innehållet, och *Hitta filmer större än 1 GB* öppnar en sökning
+  - [ ] förslagen är begripliga även med den lokala modellen
+  - [ ] följer COSMIC:s tema och accentfärg när de ändras
+  - [ ] kopiera och klistra in filer mellan Hylla och COSMIC Files, och papperskorgen är gemensam
   - [ ] ett USB-minne syns, monteras med ett klick utan lösenord och matas ut. Ett krypterat frågar efter lösenordet
   - [ ] säkerhetskopiedisken monteras inte av sig själv
   - [ ] dra en fil till skrivbordet, till Firefox och till en mapp på en annan disk. Ctrl+Z ångrar

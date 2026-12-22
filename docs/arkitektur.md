@@ -7,6 +7,7 @@ Agenten ska kunna felsöka, konfigurera och administrera datorn, men **aldrig sj
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ Gränssnitt   ai ✓ · startprogram ✓ · panel-applet ✓          │
+│              terminal ✓ · filhanterare ✓                     │
 │              notiser ✓ · hälsokoll varje timme ✓             │
 │              säkerhetsmeddelanden från LFS/BLFS ✓            │
 ├──────────────────────────────────────────────────────────────┤

@@ -34,6 +34,7 @@
 | Plugin för Pop!_OS | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC Launcher öppnar frågan i en terminal med `ai`. Behövs bara där COSMIC Launcher finns kvar |
 | Panel-applet | `cosmic-applet-ai` (`agent/cosmic-applet-ai`, Rust och libcosmic) | Samtal med agenten och knappar för godkännanden i COSMIC-panelen, via ACP |
 | Terminalen | `ai-terminal` ([eget repo](https://github.com/felixarvid2/terminal), Rust och wgpu) | Förklarar kommandon som misslyckas och föreslår nya, via ACP. Se [Terminalen](#terminalen) |
+| Filhanteraren | `hylla` ([eget repo](https://github.com/felixarvid2/Linux-file-manager), Rust och libcosmic) | Svarar på frågor om filerna du ser och föreslår ändringar som du godkänner, via ACP. Se [Filhanteraren](#filhanteraren) |
 | Systempanelen | `ai-monitor` (`agent/ai-monitor`, Rust och libcosmic) | Hälsokollens fynd, program, tjänster och resurser i ett fönster, i stället för COSMIC Monitor |
 | Programbutiken | `ai-store` (`agent/ai-store`, Rust och libcosmic) | Program från Flathub, i stället för COSMIC Store. *Fråga agenten* om ett program innan du installerar det. Se [flatpak.md](flatpak.md#programbutiken) |
 
@@ -187,6 +188,19 @@ I `ai-terminal` förklarar agenten fel och föreslår kommandon. Hur den använd
 - **Verktyg** godkänns i panelen, som i startprogrammet.
 
 `ai-terminal --check "hej"` provar förbindelsen med agenten.
+
+## Filhanteraren
+
+I Hylla öppnar Ctrl+J en panel där du frågar agenten om filerna du ser: *Föreslå en ordning i mappen*, *Sammanfatta den här*, *Döp om efter innehållet*. Panelen finns bara när `/etc/ai/agent.toml` finns.
+
+goose kan inte läsa hemkatalogen (`ProtectHome=yes`), och så är det fortfarande. Hylla skickar med det som behövs i själva frågan och lämnar inte ut några filer eller någon terminal till goose.
+
+- **Det här skickas:** namn, typ, storlek, datum och etiketter på det som syns (högst 300) och texten i filer du har markerat (högst 12, tillsammans högst 24 000 tecken). Det står under fältet, går att klicka bort, och skickas först när du frågar. Vid varje fråga står vad som gick iväg.
+- **Det här skickas inte:** det som `[privacy]` i `agent.toml` tar bort. Lösenord och nycklar stryks med samma regler som i `redact.py`, och det som ligger under `never_read` nämns inte ens. Där kan du lägga till egna mappar, till exempel `"/home/*/Dokument/Privat"`. Hylla förstår också `"~/Dokument/Privat"`, men agentens egna verktyg gör det inte. Kan en regel inte tolkas skickas ingenting.
+- **Förslag** kommer som ett kort med en rad per steg: flytta, byta namn, ny mapp, etikett eller papperskorgen. Du kryssar ur det du inte vill ha och trycker *Gör det*. Ctrl+Z ångrar allt på en gång.
+- **Hylla litar inte på förslaget.** Det får bara röra filer som agenten har fått se. Målen måste ligga i mappen eller i hemkatalogen och får inte vara dolda. Inget skrivs över och inget raderas. Det som inte går för sig utelämnas, och kortet säger varför.
+- **Sökningar och markeringar** görs direkt, eftersom de inte ändrar något.
+- **Verktyg** kan bara tillåtas en gång här. Texten i en fil kan innehålla instruktioner till agenten, så *alltid* finns inte. Ett [stående godkännande](#stående-godkännanden) som du har gett någon annanstans gäller även frågor från Hylla.
 
 ## Systempanelen
 
