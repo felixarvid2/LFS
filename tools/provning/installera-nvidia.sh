@@ -4,7 +4,7 @@
 #
 #   sudo bash installera-nvidia.sh <nvidia-open-paket> <nvidia-utils-paket>
 set -euo pipefail
-KV=7.3.8-ai
+KV=${KV:-7.3.10-ai}
 OPEN=$1 UTILS=$2
 [ "$(id -u)" -eq 0 ] || { echo "kör med sudo"; exit 1; }
 [ -d "/lib/modules/$KV" ] || { echo "kör installera-kernel.sh först"; exit 1; }

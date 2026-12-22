@@ -5,6 +5,9 @@
 # the next LTS (expected 7.4) once NVIDIA supports it. Changing major version:
 # update version/url/sha256, re-validate ai-native.config + hardware.config
 # (docs/kernel.md), then `lpkg install linux` rebuilds nvidia-open too.
+# sha256 from kernel.org's sha256sums.asc; the tarball's signature was checked
+# with Greg Kroah-Hartman's key 647F28654894E3BD457199BE38DBBDC86092693E
+# (2026-12-22).
 #
 # Optional inputs (environment variables when running `lpkg build linux`):
 #   KCONFIG_BASE  base config instead of `make defconfig`, e.g. a copy of a
@@ -20,12 +23,12 @@
 
 [package]
 name = "linux"
-version = "7.3.8"
+version = "7.3.10"
 description = "Linux kernel with the AI-native laptop configuration"
 
 [[source]]
 url = "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-{version}.tar.xz"
-sha256 = "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec"
+sha256 = "42d0e97a7573f377b98f372b69a71c4e7551c9694937917134f076d4961030a1"
 
 [depends]
 build = ["bc", "flex", "bison", "elfutils", "openssl", "kmod"]
