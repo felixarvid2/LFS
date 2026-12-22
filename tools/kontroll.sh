@@ -62,15 +62,18 @@ sys.exit(1 if failed else 0)
 EOF
 
 step "skalskript"
-n=0
+# Alla spårade skript: *.sh, och filer utan ändelse vars första rad är #!…sh
+# (recipes/nix/setup, system/bin/ai-set-key …)
+{
+    git ls-files '*.sh'
+    git ls-files -z | xargs -0 awk 'FNR == 1 { if (/^#!.*[\/ ](ba|da)?sh( |$)/) print FILENAME; nextfile }'
+} | sort -u > "$TMP/skript"
 while IFS= read -r f; do
-    n=$((n + 1))
     bash -n "$f" || bad "$f"
-done < <(git ls-files '*.sh'; grep -rlE '^#!.*/(env +)?(ba|da)?sh\b' recipes/*/files system/bin 2>/dev/null || true)
-echo "$n skript"
+done < "$TMP/skript"
+echo "$(wc -l < "$TMP/skript") skript"
 if command -v shellcheck >/dev/null; then
-    { git ls-files '*.sh'; grep -rlE '^#!.*/(env +)?(ba|da)?sh\b' recipes/*/files system/bin || true; } |
-        xargs shellcheck -S error && echo "shellcheck: inga fel" || bad "shellcheck"
+    xargs shellcheck -S error < "$TMP/skript" && echo "shellcheck: inga fel" || bad "shellcheck"
 else
     echo "(shellcheck saknas)"
 fi
@@ -118,7 +121,7 @@ fi
 
 if command -v systemd-sysusers >/dev/null; then
     mkdir -p "$TMP/root/etc"
-    for f in system/sysusers.d/*.conf; do
+    for f in system/sysusers.d/*.conf recipes/*/sysusers.conf; do
         if systemd-sysusers --root="$TMP/root" --dry-run - < "$f" >/dev/null 2>"$TMP/sysusers.err"; then
             echo "$f: OK"
         else
