@@ -17,4 +17,8 @@ build = ["rustc", "just", "libxkbcommon"]
 script = '''
 just build-release --locked
 just rootdir="$PKG" prefix=/usr install
+dock="$PKG/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites"
+sed -i -e 's/com.system76.CosmicFiles/se.hylla.Hylla/' -e 's/com.system76.CosmicTerm/lfs.ainative.Terminal/' \
+    -e 's/com.system76.CosmicStore/lfs.ainative.Store/' "$dock"
+[ "$(grep -c -e se.hylla.Hylla -e lfs.ainative.Terminal -e lfs.ainative.Store "$dock")" = 3 ]
 '''

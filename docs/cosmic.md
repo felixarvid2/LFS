@@ -3,8 +3,8 @@
 [COSMIC](https://github.com/pop-os/cosmic-epoch) är System76:s skrivbordsmiljö för Wayland, skriven i Rust. Den består av drygt 30 separata repon:
 
 - kompositorn `cosmic-comp`
-- panelen, launchern och inloggningsskärmen
-- egna program som terminal, filhanterare och texteditor
+- panelen, startprogrammet och inloggningsskärmen
+- egna program som terminal, filhanterare och texteditor. I det här bygget går Hylla, `ai-terminal` och Kladd före dem, se [Filhanteraren och terminalen](#filhanteraren-och-terminalen)
 
 COSMIC finns inte i BLFS, så alla komponenterna byggs med lpkg. Biblioteken under kommer från BLFS, enligt [fas 6 i bygglistan](bygglista.md#fas-6--skrivbord-cosmic-på-wayland).
 
@@ -20,9 +20,10 @@ Skriptet läser varje submoduls URL och commit och skriver `recipes/<komponent>/
 
 - **Ändra i generatorn, inte i recepten.** Byggsteg som skiljer sig från standarden (`just build-release --locked` följt av `just … install`) finns i tabellen `BUILD` i `gen-recipes.py`.
 - `--locked` gör att Rust-beroendena tas exakt enligt `Cargo.lock` i varje repo.
-- **Tre komponenter ingår inte i `cosmic-desktop`.** Deras recept skapas ändå.
+- **Fem komponenter ingår inte i `cosmic-desktop`.** Deras recept skapas ändå.
   - `cosmic-store` ersätts av Programbutiken (`ai-store`, se [flatpak.md](flatpak.md#programbutiken)). `install-all.sh` bygger den när `flatpak` är installerat.
   - `cosmic-monitor` ersätts av Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)).
+  - `cosmic-launcher` ersätts av startprogrammet `ai-launcher` (se [agent.md](agent.md#startprogrammet)). De har samma filnamn och kan inte vara installerade samtidigt. `pop-launcher` används bara av `cosmic-launcher`.
   - `cosmic-initial-setup` är en välkomstguide för färdiga distributioner.
 - `just` och `greetd` har egna, handskrivna recept. `just` byggs från crates.io. `greetd` byggs från git.sr.ht, låst till commiten för 0.10.3.
 
@@ -33,9 +34,33 @@ sudo tools/cosmic/install-all.sh
 sudo systemctl enable cosmic-greeter
 ```
 
-`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)), filhanteraren Hylla, Kladd och, om Flatpak finns, Programbutiken (`ai-store`). Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
+`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)), filhanteraren Hylla, terminalen `ai-terminal`, Kladd och, om Flatpak finns, Programbutiken (`ai-store`). Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
 
 Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämtar sina crates från crates.io.
+
+## Filhanteraren och terminalen
+
+Två egna program med egna repon används i stället för COSMIC Files och COSMIC Terminal:
+
+- **[Hylla](https://github.com/felixarvid2/Linux-file-manager)** (`recipes/hylla`): filhanterare med kolumner, delad vy, snabbtitt, etiketter, ångra och en karta över vad som tar plats. Ctrl+J frågar agenten om filerna du ser, se [agent.md](agent.md#filhanteraren). F1 visar kortkommandona.
+- **[ai-terminal](https://github.com/felixarvid2/terminal)** (`recipes/ai-terminal`): terminal där agenten förklarar fel (Ctrl+Shift+E) och svarar på frågor (Ctrl+Shift+A). Den använder samma agent som resten av systemet och kräver att du är med i `ai-users`.
+
+| Var | Används | Ändras i |
+|---|---|---|
+| Mappar som öppnas från andra program | Hylla | `cosmic-mimeapps.list` (`cosmic-session`) |
+| Super+T, och förvalet i *Standardprogram* i inställningarna | `ai-terminal` | `system_actions` (`cosmic-settings-daemon`) och `cosmic-mimeapps.list` |
+| Dockan för nya användare | Hylla, `ai-terminal` och Programbutiken | `favorites` (`cosmic-applets`) |
+| *Fråga agenten* och hälsokollens notiser | `ai-terminal` | `AI_TERMINAL` |
+| F4 i Hylla | `ai-terminal`, annars `cosmic-term` | `crates/core/src/apps.rs` i Hylla |
+
+`gen-recipes.py` lägger in de tre första. Det du själv väljer i COSMIC:s inställningar går före, och en docka du redan har ändrat ändras inte. Saknas något av programmen används COSMIC:s eget i stället, utom i dockan, som då visar en tom ikon. Det gäller Programbutiken tills Flatpak är installerat (fas 6 steg 12) och `install-all.sh` har körts igen.
+
+**COSMIC:s egna ligger kvar bredvid:**
+
+- `cosmic-files` ritar ikonerna på skrivbordet (`cosmic-files-applet`, som sessionen startar), så ta inte bort det. Det behövs också för att öppna `sftp://` och ansluta Android-telefoner, som Hylla inte kan själv. När de väl är monterade ligger de under `/run/user/$UID/gvfs`, och då visar Hylla dem.
+- `cosmic-term` är reserven om `ai-terminal` inte skulle starta, till exempel efter ett fel i grafikdrivrutinen: `cosmic-term` i startprogrammet, eller en textkonsol med Ctrl+Alt+F3.
+
+För att uppgradera något av dem ändrar du `version` och `commit` i receptet och kör `sudo lpkg install hylla` eller `sudo lpkg install ai-terminal`.
 
 ## Inloggning: greetd och cosmic-greeter
 

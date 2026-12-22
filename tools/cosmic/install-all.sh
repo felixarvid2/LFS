@@ -1,10 +1,10 @@
 #!/bin/bash
 # Build and install the COSMIC desktop with lpkg: just and greetd first, then
 # every component cosmic-desktop depends on, then cosmic-desktop itself, and
-# last the desktop's own programs (the AI agent's panel applet, the system
-# panel ai-monitor, the file manager Hylla, and Kladd with Swedish and
-# English spelling dictionaries), and the app store ai-store when Flatpak is
-# installed.
+# last the desktop's own programs (the launcher ai-launcher, the AI agent's
+# panel applet, the system panel ai-monitor, the file manager Hylla, the
+# terminal ai-terminal and Kladd, with Swedish and English spelling
+# dictionaries), and the app store ai-store when Flatpak is installed.
 # Already installed packages at the recipe's version are skipped, so the
 # script can be rerun after a failure.
 #
@@ -49,7 +49,11 @@ export LPKG_SNAPSHOT=0
 store=""
 [ -n "$(installed_version flatpak)" ] && store=ai-store
 
-for pkg in just greetd $components cosmic-desktop cosmic-applet-ai ai-monitor hylla kladd hunspell-dicts $store; do
+# ai-launcher has cosmic-launcher's file names, so they cannot both be there.
+launcher=ai-launcher
+[ -n "$(installed_version cosmic-launcher)" ] && launcher=""
+
+for pkg in just greetd $components cosmic-desktop $launcher cosmic-applet-ai ai-monitor hylla ai-terminal kladd hunspell-dicts $store; do
     if [ "$(installed_version "$pkg")" = "$(recipe_version "$pkg")" ]; then
         echo "== $pkg: already installed"
         continue
@@ -60,7 +64,7 @@ done
 
 cat <<'MSG'
 
-COSMIC, Hylla and Kladd are installed (and the app store, if Flatpak was there:
+COSMIC and Kladd are installed (and the app store, if Flatpak was there:
 otherwise see docs/flatpak.md and run this script again). To log in to COSMIC:
   systemctl enable cosmic-greeter   # becomes display-manager.service
   systemctl reboot
@@ -73,3 +77,11 @@ for name in monitor store; do
         echo "cosmic-$name is still installed. ai-$name replaces it: lpkg remove cosmic-$name"
     fi
 done
+if [ -z "$launcher" ]; then
+    echo
+    echo "cosmic-launcher is still installed. ai-launcher replaces it and pop-launcher:"
+    echo "  lpkg install cosmic-desktop       # no longer needs them"
+    echo "  lpkg remove cosmic-launcher"
+    echo "  lpkg remove pop-launcher"
+    echo "  lpkg install ai-launcher"
+fi

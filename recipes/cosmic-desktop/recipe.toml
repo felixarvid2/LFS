@@ -3,6 +3,8 @@
 #   cosmic-store: replaced by ai-store (recipes/ai-store)
 #   cosmic-initial-setup: first-run wizard; the LFS install already did its job
 #   cosmic-monitor: replaced by ai-monitor (recipes/ai-monitor)
+#   cosmic-launcher: replaced by ai-launcher (recipes/ai-launcher)
+#   pop-launcher: only cosmic-launcher uses it
 # Install the components first: tools/cosmic/install-all.sh
 
 [package]
@@ -21,7 +23,6 @@ run = [
     "cosmic-greeter",
     "cosmic-icons",
     "cosmic-idle",
-    "cosmic-launcher",
     "cosmic-notifications",
     "cosmic-osd",
     "cosmic-osk",
@@ -37,7 +38,6 @@ run = [
     "cosmic-viewer",
     "cosmic-wallpapers",
     "cosmic-workspaces-epoch",
-    "pop-launcher",
     "xdg-desktop-portal-cosmic",
 ]
 

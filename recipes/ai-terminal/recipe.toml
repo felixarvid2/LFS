@@ -1,0 +1,40 @@
+# ai-terminal: the terminal, drawn by the GPU, where the AI agent explains
+# errors and suggests commands. https://github.com/felixarvid2/terminal
+# To upgrade: new version and commit here, then `lpkg install ai-terminal`.
+
+[package]
+name = "ai-terminal"
+version = "0.1.0"
+description = "Terminal drawn by the GPU, where the AI agent explains errors and suggests commands"
+
+[[source]]
+git = "https://github.com/felixarvid2/terminal"
+commit = "fa2b38a5eb74ae08f836db779791aac129b097ab"
+
+[depends]
+# Wayland, libxkbcommon, Vulkan and OpenGL are opened at run time (phase 4).
+# The agent (goose) is used when it is there. The fonts are in the program;
+# emoji come from noto-emoji.
+build = ["rustc"]
+
+[build]
+script = '''
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/ai-terminal "$PKG/usr/bin/ai-terminal"
+install -Dm644 packaging/lfs.ainative.Terminal.desktop \
+    "$PKG/usr/share/applications/lfs.ainative.Terminal.desktop"
+install -Dm644 packaging/lfs.ainative.Terminal.svg \
+    "$PKG/usr/share/icons/hicolor/scalable/apps/lfs.ainative.Terminal.svg"
+d="$PKG/usr/share/doc/ai-terminal"
+install -Dm644 README.md                        "$d/README.md"
+install -Dm644 packaging/config.toml            "$d/config.toml"
+install -Dm644 assets/fonts/UFL.txt             "$d/UBUNTU-FONT-LICENSE"
+install -Dm644 assets/fonts/DejaVu-LICENSE.txt  "$d/DEJAVU-FONT-LICENSE"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -qtf "$LPKG_ROOT/usr/share/icons/hicolor" || true
+'''

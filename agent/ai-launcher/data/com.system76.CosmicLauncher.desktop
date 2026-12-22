@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Launcher
+Name[sv]=Startprogram
+Comment=Programs, windows, settings, files and the AI agent in one search
+Comment[sv]=Program, fönster, inställningar, filer och AI-agenten i en sökning
+Type=Application
+Exec=ai-launcher
+Terminal=false
+Categories=COSMIC;
+Icon=lfs.ainative.Launcher
+NoDisplay=true
