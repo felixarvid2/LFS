@@ -8,12 +8,12 @@
 
 [package]
 name = "hylla"
-version = "0.1.0"
+version = "0.2.0"
 description = "File manager with columns, split view, quick look, tags and undo"
 
 [[source]]
 git = "https://github.com/felixarvid2/linux-file-manager"
-commit = "8f2c5578f92f99b01d3c2de8a522f904d6b22519"
+commit = "1f2f681a17cba732747f570de3d9df073d38d815"
 
 [depends]
 # Wayland, Vulkan and OpenGL are opened at run time (phase 4).
