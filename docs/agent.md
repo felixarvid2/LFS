@@ -33,7 +33,7 @@
 | Startprogrammet | `ai-launcher` (`agent/ai-launcher`, Rust och libcosmic) | Super och Alt+Tab: program, fönster, inställningar, filer och agenten i en sökning, i stället för COSMIC Launcher. Se [Startprogrammet](#startprogrammet) |
 | Plugin för Pop!_OS | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC Launcher öppnar frågan i en terminal med `ai`. Behövs bara där COSMIC Launcher finns kvar |
 | Panel-applet | `cosmic-applet-ai` (`agent/cosmic-applet-ai`, Rust och libcosmic) | Samtal med agenten och knappar för godkännanden i COSMIC-panelen, via ACP |
-| Terminalen | `ai-terminal` ([eget repo](https://github.com/felixarvid2/terminal), Rust och wgpu) | Förklarar kommandon som misslyckas och föreslår nya, via ACP. Se [cosmic.md](cosmic.md#filhanteraren-och-terminalen) |
+| Terminalen | `ai-terminal` ([eget repo](https://github.com/felixarvid2/terminal), Rust och wgpu) | Förklarar kommandon som misslyckas och föreslår nya, via ACP. Se [Terminalen](#terminalen) |
 | Systempanelen | `ai-monitor` (`agent/ai-monitor`, Rust och libcosmic) | Hälsokollens fynd, program, tjänster och resurser i ett fönster, i stället för COSMIC Monitor |
 | Programbutiken | `ai-store` (`agent/ai-store`, Rust och libcosmic) | Program från Flathub, i stället för COSMIC Store. *Fråga agenten* om ett program innan du installerar det. Se [flatpak.md](flatpak.md#programbutiken) |
 
@@ -174,6 +174,17 @@ sudo ai-approvals reset                    # ta bort alla stående val
 **Filerna** läses in som en lista med namn i minnet, inte innehållet, och inget sparas på disk. Listan läses om när du öppnar rutan och den är äldre än två minuter. Dolda filer, cachar, `node_modules` och nätverksdiskar är inte med, och högst 400 000 namn. Hur ofta du startar program sparas i `~/.local/state/ai-launcher/usage.json`.
 
 **Finns i COSMIC Launcher men inte här:** egna plugin och skript för pop-launcher, enhetsomvandling i kalkylatorn (`qalc`) och sökning med `find` utanför hemkatalogen.
+
+## Terminalen
+
+I `ai-terminal` förklarar agenten fel och föreslår kommandon. Hur den används i stället för COSMIC Terminal står i [cosmic.md](cosmic.md#filhanteraren-och-terminalen).
+
+- **Förklara** visas när ett kommando misslyckas (eller Ctrl+Shift+E). Agenten får kommandot, felkoden och utskriften, och svarar i en panel i fönstret. Ctrl+Shift+A öppnar panelen för egna frågor.
+- **Infoga** lägger ett föreslaget kommando på prompten. Det körs först när du trycker Enter.
+- **Inget skickas förrän du ber om det.** Lösenord och nycklar som matchar reglerna i `[privacy]` i `agent.toml` stryks först, och *Visa det som skickades* visar vad agenten fick.
+- **Verktyg** godkänns i panelen, som i startprogrammet.
+
+`ai-terminal --check "hej"` provar förbindelsen med agenten.
 
 ## Systempanelen
 
