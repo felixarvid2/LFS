@@ -33,6 +33,7 @@ use cosmic::{
 use crate::{
     acp,
     apps::Apps,
+    calc,
     chat::{Chat, Choice, News},
     files::{self, Index},
     search::{self, Do, Icon, Item, Section, Sources},
@@ -126,6 +127,7 @@ pub struct Launcher {
     two_gpus: bool,
     pub chat: Option<Chat>,
     pub problem: Option<String>,
+    calculated: Option<calc::Answer>,
 }
 
 #[derive(Debug, Clone)]
@@ -146,6 +148,7 @@ pub enum Message {
     Apps(Arc<Apps>),
     Files(Arc<Index>, Vec<PathBuf>),
     TwoGpus(bool),
+    Calculated(calc::Answer),
     Go(Do, Option<String>),
     Started(Result<(), String>),
     Acp(acp::Event),
@@ -181,6 +184,7 @@ impl Launcher {
             recent: &self.recent,
             usage: &self.usage,
             chat: self.chat.as_ref().map(|c| (c.question.as_str(), c.permission.is_some())),
+            calculated: self.calculated.as_ref(),
         };
         self.items = match &self.mode {
             Mode::Search => search::search(&self.input, &sources),
@@ -268,7 +272,15 @@ impl Launcher {
         if news && let Some(chat) = &mut self.chat {
             chat.unseen = false;
         }
-        Task::batch([list, self.open(), text_input::move_cursor_to_end(self.input_id.clone())])
+        Task::batch([list, self.open(), self.calculate(), text_input::move_cursor_to_end(self.input_id.clone())])
+    }
+
+    /// Units, currencies and the like, which ai-calc knows.
+    fn calculate(&self) -> app::Task<Message> {
+        if cfg!(test) || !calc::is_for_ai_calc(&self.input) {
+            return Task::none();
+        }
+        Task::future(calc::ask(self.input.clone())).and_then_done(Message::Calculated)
     }
 
     fn hide(&mut self) -> app::Task<Message> {
@@ -504,6 +516,7 @@ impl cosmic::Application for Launcher {
             two_gpus: false,
             chat: None,
             problem: None,
+            calculated: None,
         };
         let read = launcher.read_again();
         let gpus = Task::perform(start::gpus(), |g| cosmic::Action::App(Message::TwoGpus(g.len() > 1)));
@@ -530,7 +543,7 @@ impl cosmic::Application for Launcher {
                 self.input = text;
                 self.problem = None;
                 if matches!(self.mode, Mode::Search) {
-                    return self.show_list(Mode::Search);
+                    return Task::batch([self.show_list(Mode::Search), self.calculate()]);
                 }
             }
             Message::Submit => match self.mode {
@@ -604,6 +617,18 @@ impl cosmic::Application for Launcher {
                 }
             }
             Message::TwoGpus(two) => self.two_gpus = two,
+            Message::Calculated(answer) => {
+                // It comes first in the list, but what has been chosen meanwhile stays chosen.
+                if answer.query == self.input && self.calculated.as_ref() != Some(&answer) {
+                    self.calculated = Some(answer);
+                    if self.visible() && matches!(self.mode, Mode::Search) {
+                        if self.chosen > 0 {
+                            self.chosen += 1;
+                        }
+                        self.refresh();
+                    }
+                }
+            }
             Message::Go(act, token) => {
                 let work = match act {
                     Do::Start { app, action, other_gpu } => {
@@ -858,5 +883,24 @@ mod tests {
         let _ = l.on_order(Order::Open);
         update(&mut l, Message::Link("file:///usr/bin/x".into()));
         assert!(l.visible());
+    }
+
+    #[test]
+    fn units_come_first_when_they_are_calculated() {
+        let answer = |query: &str| calc::Answer { query: query.into(), text: "50 km".into(), plain: "50".into(), about: String::new() };
+        let mut l = launcher();
+        let _ = l.on_order(Order::Input("5 mil i km".into()));
+        let before = l.items.len();
+        // The answer to something typed before is not for this.
+        update(&mut l, Message::Calculated(answer("5 mil i k")));
+        assert_eq!(l.items.len(), before);
+        update(&mut l, Message::Move(Way::Down));
+        let chosen = l.items[l.chosen].title.clone();
+        update(&mut l, Message::Calculated(answer("5 mil i km")));
+        assert_eq!(l.items[0].title, "50 km");
+        assert!(matches!(&l.items[0].act, Do::Copy(a) if a == "50"));
+        assert_eq!(l.items[l.chosen].title, chosen);
+        update(&mut l, Message::Input("5 mil i kma".into()));
+        assert!(!l.items.iter().any(|i| i.title == "50 km"));
     }
 }

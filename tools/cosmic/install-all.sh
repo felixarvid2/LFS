@@ -3,8 +3,9 @@
 # every component cosmic-desktop depends on, then cosmic-desktop itself, and
 # last the desktop's own programs (the launcher ai-launcher, the AI agent's
 # panel applet, the system panel ai-monitor, the file manager Hylla, the
-# terminal ai-terminal and Kladd, with Swedish and English spelling
-# dictionaries), and the app store ai-store when Flatpak is installed.
+# terminal ai-terminal, Kladd with Swedish and English spelling dictionaries,
+# and lfs-programs: calculator, pictures, screenshots, clipboard history and
+# music), and the app store ai-store when Flatpak is installed.
 # Already installed packages at the recipe's version are skipped, so the
 # script can be rerun after a failure.
 #
@@ -53,7 +54,7 @@ store=""
 launcher=ai-launcher
 [ -n "$(installed_version cosmic-launcher)" ] && launcher=""
 
-for pkg in just greetd $components cosmic-desktop $launcher cosmic-applet-ai ai-monitor hylla ai-terminal kladd hunspell-dicts $store; do
+for pkg in just greetd $components cosmic-desktop $launcher cosmic-applet-ai ai-monitor hylla ai-terminal kladd hunspell-dicts leptonica tesseract lfs-programs $store; do
     if [ "$(installed_version "$pkg")" = "$(recipe_version "$pkg")" ]; then
         echo "== $pkg: already installed"
         continue

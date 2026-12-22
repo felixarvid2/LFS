@@ -110,6 +110,8 @@ pub struct Sources<'a> {
     /// The question of a conversation that can be gone on with, and whether
     /// the agent waits for an approval in it.
     pub chat: Option<(&'a str, bool)>,
+    /// What ai-calc has answered, maybe to something typed before this.
+    pub calculated: Option<&'a calc::Answer>,
 }
 
 // --- one of each ------------------------------------------------------------------
@@ -237,6 +239,9 @@ pub fn search(query: &str, s: &Sources) -> Vec<Item> {
     if let Some(sum) = calc::answer(query) {
         let about = tr("Enter kopierar svaret", "Enter copies the answer");
         let item = Item::new(Do::Copy(sum.clone()), calc::grouped(&sum), about, Icon::Tile("accessories-calculator-symbolic"), Section::Sum);
+        sections.push(vec![item.scored(200)]);
+    } else if let Some(a) = s.calculated.filter(|a| a.query == query) {
+        let item = Item::new(Do::Copy(a.plain.clone()), &a.text, &a.about, Icon::Tile("accessories-calculator-symbolic"), Section::Sum);
         sections.push(vec![item.scored(200)]);
     }
     if let Some(url) = address(query) {
@@ -401,7 +406,7 @@ mod tests {
 
     fn find(query: &str, windows: &[Window], usage: &Usage) -> Vec<Item> {
         let (apps, files) = (all(), Index::default());
-        search(query, &Sources { apps: &apps, windows, files: &files, recent: &[], usage, chat: None })
+        search(query, &Sources { apps: &apps, windows, files: &files, recent: &[], usage, chat: None, calculated: None })
     }
 
     fn titles(items: &[Item]) -> Vec<&str> {

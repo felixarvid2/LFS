@@ -636,6 +636,14 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] filväljaren går via portalen
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)
   - [ ] stavningskontrollen finns för Svenska och English (US), och "dokumnet" stryks under med förslaget "dokument" (`hunspell-dicts`)
+- [ ] Skrivbordsprogrammen (`lfs-programs`, installerade av `install-all.sh`, se [cosmic.md](cosmic.md#skrivbordsprogrammen)):
+  - [ ] PrintScreen öppnar `ai-screenshot`. Bilden blir skarp med skärmens skala, och med en extra skärm inkopplad går det att välja på båda
+  - [ ] *Hitta känsligt* och *Läs text* fungerar (`tesseract --list-langs` visar `eng` och `swe`)
+  - [ ] Super+V öppnar urklippshistoriken, och `systemctl --user status ai-clipboard` är igång efter inloggningen
+  - [ ] ett lösenord som kopieras ur din lösenordshanterare syns inte i historiken
+  - [ ] en bild öppnas i `ai-viewer` och en `.flac` i `ai-music` vid dubbelklick. En film öppnas i COSMIC Player
+  - [ ] ljudet går utan knäppar, och mediatangenterna styr `ai-music` och webbläsaren
+  - [ ] `5 mil i km` och `20 usd` i startprogrammet ger svar, och Enter kopierar
 - [ ] Bluetooth-hörlurar: parkoppla i COSMIC:s inställningar, ljud spelas, och mikrofonen fungerar i ett samtal (`wpctl status` visar dem)
 - [ ] Emoji syns i färg i `ai-terminal` och i en webbläsare (`fc-match emoji` ger Noto Color Emoji)
 - [ ] Ett USB-minne (FAT, exFAT eller NTFS) syns i COSMIC Files sidopanel, monteras med ett klick utan lösenord och kan matas ut. `gio mount -l` listar det
