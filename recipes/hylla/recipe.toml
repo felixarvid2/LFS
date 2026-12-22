@@ -10,7 +10,7 @@ description = "File manager for COSMIC with split view, columns, disk map and a 
 
 [[source]]
 git = "https://github.com/felixarvid2/Linux-file-manager"
-commit = "16ffed608beb93ef167e720720e081481819a0f1"
+commit = "ec1276d20b72444c62dbb3cdac622330f23b9c08"
 
 [depends]
 # libxkbcommon: the only BLFS library it links to (readelf NEEDED).
