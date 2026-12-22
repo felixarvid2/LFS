@@ -41,9 +41,33 @@ flatpak uninstall --unused             # ta bort runtimes som inget program anv�
 
 Programmen syns i COSMIC:s startprogram efter nästa inloggning. Flatpaks miljögenerator lägger till `/var/lib/flatpak/exports/share` i `XDG_DATA_DIRS`.
 
-**COSMIC Store** (`cosmic-store`) är COSMIC:s grafiska butik för Flathub. Den byggs mot libflatpak och installeras av `tools/cosmic/install-all.sh` när Flatpak finns. Provbyggd med lpkg i en container mot receptens libostree och flatpak (2026-12-11).
-
 Installera program för hela systemet, alltså inte med `--user`. Program i `~/.local/share/flatpak` hamnar i varje snapshot av `/home` och i säkerhetskopian, och agenten ser dem inte.
+
+## Programbutiken
+
+![Utforska: veckans val överst och kort för program som är på väg upp](bilder/ai-store.png)
+
+*Bygge i en weston-kompositor utan skärm, med Flathubs riktiga katalog. Inte laptopen.*
+
+`ai-store` är den grafiska butiken (*Programbutik* i menyn, eller *App Store* på engelska) och ersätter COSMIC Store. Den byggs med lpkg (`recipes/ai-store`) och installeras av `tools/cosmic/install-all.sh` när Flatpak finns.
+
+| Sida | Visar |
+|---|---|
+| Utforska | Veckans val, det som är på väg upp, populärt, nytt och alla avdelningar |
+| Avdelningarna | Skapa, Arbeta, Lyssna och titta, Spela, Internet, Utveckla, Lära och Verktyg, med underkategorier och sortering |
+| Appletar | Småprogram till COSMIC-panelen. De finns i System76:s egen källa (`apt.pop-os.org/cosmic`), som butiken lägger till först när du säger ja |
+| Ett program | Bilder, beskrivning, nyheter, tillägg, hur mycket som ska hämtas och *Vad det kommer åt* |
+| Installerade | Dina program, vad de tar på disken, och delar som inget program längre behöver |
+| Uppdateringar | Det som väntar, ett i taget eller allt. Systemet självt uppdateras med `lpkg` |
+
+- **Vad det kommer åt** är Flatpaks behörigheter i klartext, till exempel "Alla dina filer" eller "Kamera, USB-enheter och handkontroller". *Fråga agenten* öppnar en terminal med `ai -i` och en fråga om programmet.
+- **Storleken** är den som Flatpak räknar fram för just din dator, med de runtimes som saknas.
+- **Avinstallera** behåller programmets filer i `~/.var/app` om du inte kryssar i att de också ska bort.
+- **Lösenord:** butiken kör som du. Är du med i `wheel` installerar Flatpaks polkit-regel utan att fråga.
+- **Nätet:** katalogen och bilderna hämtas från Flathub, och topplistorna en gång om dagen. Butiken frågar aldrig Flathubs webbplats om ett enskilt program, men bilderna på en programsida hämtas när du öppnar den. De sparas i `~/.cache/ai-store` och städas efter en månad.
+- **NVIDIA-kortet får sova:** butiken ritas av processorn.
+- **Filer och länkar:** `.flatpakref`, `.flatpakrepo` och `appstream:`-länkar öppnas i butiken, som frågar innan något från en ny källa installeras. `ai-store updates`, `ai-store play` och `ai-store org.gimp.GIMP` öppnar en viss sida. Ctrl+F går till sökfältet.
+- **Finns i COSMIC Store men inte här:** placera en applet på panelen direkt efter installationen (gör det i COSMIC:s inställningar), installation av videokodekar genom PackageKit, och spärren som hindrar datorn från att somna under en installation. Receptet `cosmic-store` finns kvar för den som vill ha båda: `lpkg install cosmic-store`.
 
 ## NVIDIA
 
@@ -60,6 +84,6 @@ Flathub hade 2026-12-11 tilläggen för både 620.73.04 (receptets version) och 
 ## Agenten
 
 - **`flatpak_apps`** (servern `packages`) visar programmen och runtimes som är installerade för hela systemet. Den visar också om NVIDIA-tillägget stämmer med drivrutinen, och vilka uppdateringar som väntar.
-- **Uppdateringar:** `ai-flatpak-updates.timer` frågar Flathub en gång om dagen, som användaren `ai` och utan root (`flatpak remote-ls --updates`). Resultatet hamnar i `/var/cache/ai-flatpak/updates.json`. Hälsokollen visar ett info-fynd, till exempel "2 Flatpak updates", och du installerar dem med `flatpak update` eller i COSMIC Store. `ai-flatpak-updates` kör kollen direkt.
+- **Uppdateringar:** `ai-flatpak-updates.timer` frågar Flathub en gång om dagen, som användaren `ai` och utan root (`flatpak remote-ls --updates`). Resultatet hamnar i `/var/cache/ai-flatpak/updates.json`. Hälsokollen visar ett info-fynd, till exempel "2 Flatpak updates", och du installerar dem med `flatpak update` eller i [Programbutiken](#programbutiken). `ai-flatpak-updates` kör kollen direkt.
 - **Läser bara.** Verktyget läser `/var/lib/flatpak` och resultatet av den dagliga kollen direkt, utan nät och utan kommandot `flatpak`.
 - **Kan inte installera eller uppdatera** något. Agenten har inget skrivande verktyg för Flatpak, och användaren `ai` är inte med i `wheel`.

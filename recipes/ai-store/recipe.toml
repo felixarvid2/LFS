@@ -1,0 +1,34 @@
+# The app store: programs and COSMIC panel applets from Flathub and other
+# Flatpak sources, with a button that asks the AI agent. It takes the place
+# of cosmic-store, which cosmic-desktop leaves out. The source is in this
+# repository (agent/ai-store), like ai-monitor's, so there is no [[source]].
+# Keep the version equal to agent/ai-store/Cargo.toml.
+
+[package]
+name = "ai-store"
+version = "0.1.0"
+description = "App store: programs and panel applets from Flathub (Flatpak), with the AI agent"
+
+[depends]
+# libflatpak and GLib at build time; Wayland is opened at run time. curl
+# fetches Flathub's lists and the screenshots.
+build = ["rustc", "flatpak", "libxkbcommon"]
+run = ["flatpak", "curl", "cosmic-session"]
+
+[build]
+script = '''
+tar -C "$RECIPE_DIR/../../agent/ai-store" --exclude=./target -cf - . | tar -xf -
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/ai-store "$PKG/usr/bin/ai-store"
+install -Dm644 data/lfs.ainative.Store.desktop \
+    "$PKG/usr/share/applications/lfs.ainative.Store.desktop"
+install -Dm644 data/lfs.ainative.Store.svg \
+    "$PKG/usr/share/icons/hicolor/scalable/apps/lfs.ainative.Store.svg"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -qtf "$LPKG_ROOT/usr/share/icons/hicolor" || true
+'''

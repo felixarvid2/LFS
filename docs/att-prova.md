@@ -599,6 +599,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] *Tjänster*: starta om `cups`. polkit-dialogen kommer upp, och tjänsten är igång efteråt. *Logg* visar rader
   - [ ] *Hälsa*: *Fråga agenten* öppnar COSMIC Terminal med `ai` och frågan. *Kontrollera nu* ger en ny tid
   - [ ] *Värme och batteri* stämmer med `sensors` och COSMIC:s batteriapplet
+  - [ ] *Program* med *Processer* rullar mjukt i helskärm, med hundratals rader (Programbutiken gjorde det inte först, se `style` i `agent/ai-store/src/app.rs`)
   - [ ] NVIDIA-kortet somnar med panelen öppen på *Översikt*: `runtime_status` blir `suspended`. Med *Grafik* öppen och inga program på kortet somnar det också, inom några minuter
   - [ ] `prime-run glxgears`: *Grafik* visar kortets belastning och `glxgears` bland programmen som håller det vaket
 - [ ] Kladd (installerad av `install-all.sh`):
@@ -636,7 +637,18 @@ Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
   ```
   Öppna en `.doc` i Kladd. Kladd lägger profilen och resultatet i en katalog under `/tmp`, och Flatpak-sandlådan har annars en egen `/tmp`, därav `--filesystem=/tmp` (Flatpak tillåter det, se `dont_export_in` i flatpak-exports.c). Själva dokumentet når LibreOffice ändå, eftersom Flatpaken har `--filesystem=host`. Fungerar det inte, skriv felet här.
 - [ ] ett spel startar på NVIDIA med `prime-run %command%` (MangoHud eller `nvidia-smi` visar processen)
-- [ ] COSMIC Store startar, listar Flathub och kan installera och ta bort ett program
+- [ ] Programbutiken (`ai-store`, installerad av `install-all.sh`, se [flatpak.md](flatpak.md#programbutiken)):
+  - [ ] syns i startprogrammet med ikon, och COSMIC Store finns inte där
+  - [ ] första starten hämtar katalogen och visar *Utforska* med bilder
+  - [ ] installerar ett program utan lösenord (du är med i `wheel`), med förlopp. Därefter fungerar *Öppna* och *Avinstallera*
+  - [ ] storleken på programmets sida stämmer ungefär med det som hämtas
+  - [ ] *Avbryt* mitt i en installation: `flatpak list` visar inte programmet
+  - [ ] *Uppdateringar* visar samma program som `flatpak remote-ls --updates`, och *Uppdatera allt* går igenom
+  - [ ] *Appletar*: *Lägg till källan*, installera en applet, och lägg den på panelen i COSMIC:s inställningar
+  - [ ] *Fråga agenten* öppnar COSMIC Terminal med `ai` och frågan
+  - [ ] rullning och bilder känns mjuka i skala 150–200 % på laptopens skärm, i ljust och mörkt läge
+  - [ ] NVIDIA-kortet somnar med butiken öppen (`runtime_status` blir `suspended`)
+  - [ ] en `.flatpakref` från webbläsaren öppnas i butiken, som frågar först
 - [ ] be agenten "vilka flatpak-program har jag?": den använder `flatpak_apps`
 - [ ] `systemctl start ai-flatpak-updates` går igenom (som `ai`, i sandlådan), och `cat /var/cache/ai-flatpak/updates.json` visar `"updates"`. Väntar en uppdatering syns den i `ai-health` som info
 - [ ] hälsokollens varning efter en uppgradering av drivrutinen: byt till en annan `nvidia-*`-version, starta om och kör `ai-health check` före och efter `flatpak update`

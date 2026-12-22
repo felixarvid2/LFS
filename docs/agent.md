@@ -33,6 +33,7 @@
 | Launcher | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC:s launcher öppnar frågan i en terminal med `ai` |
 | Panel-applet | `cosmic-applet-ai` (`agent/cosmic-applet-ai`, Rust och libcosmic) | Samtal med agenten och knappar för godkännanden i COSMIC-panelen, via ACP |
 | Systempanelen | `ai-monitor` (`agent/ai-monitor`, Rust och libcosmic) | Hälsokollens fynd, program, tjänster och resurser i ett fönster, i stället för COSMIC Monitor |
+| Programbutiken | `ai-store` (`agent/ai-store`, Rust och libcosmic) | Program från Flathub, i stället för COSMIC Store. *Fråga agenten* om ett program innan du installerar det. Se [flatpak.md](flatpak.md#programbutiken) |
 
 ## Installation
 

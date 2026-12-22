@@ -35,7 +35,7 @@ Hälsokollen samlar det som behöver dig: trasiga tjänster, en nästan full dis
 | När hälsokollen säger till | Fråga agenten. *Ask the agent* i notisen öppnar frågan i en terminal | `ai vad betyder varningen om …?` |
 | När säkerhetsmeddelanden eller nya recept dyker upp | Uppgradera paketen. Snapshoten före gör det ofarligt | `sudo lpkg upgrade` |
 | Efter en uppgradering | Starta om det som kör gamla filer, eller hela datorn efter en ny kernel | `ai-restarts` |
-| Ungefär varje vecka | Flatpak-programmen. COSMIC Store visar dem också | `flatpak update` |
+| Ungefär varje vecka | Flatpak-programmen | *Uppdateringar* i Programbutiken, eller `flatpak update` |
 | Ungefär varje vecka | Koppla in backupdisken | `ai-backup` visar när den senaste kopian togs |
 | Några gånger om året, eller när disken blir full | Rensa lpkg:s cache från gamla versioner | `sudo lpkg clean` |
 | När hälsokollen säger att det finns en ny BIOS | Läs vad den rättar (fråga agenten) och uppdatera om det behövs | Se [Firmware](#firmware) nedan |

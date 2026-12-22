@@ -1,5 +1,5 @@
 # Flatpak: desktop programs in sandboxes from Flathub, without building them
-# here (Steam, Discord, Spotify …), and the store cosmic-store needs. Not in
+# here (Steam, Discord, Spotify …), and what the store (ai-store) needs. Not in
 # BLFS. The tarball's SHA-512 matches Fedora's (rpms/flatpak, f44,
 # 2026-12-11). flathub.flatpakrepo was fetched from dl.flathub.org and
 # matches Arch's checksum (BLAKE2b c094461a…).

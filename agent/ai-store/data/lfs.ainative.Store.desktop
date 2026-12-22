@@ -1,0 +1,22 @@
+[Desktop Entry]
+Name=App Store
+Name[sv]=Programbutik
+GenericName=Software
+GenericName[sv]=Programvara
+Comment=Find, install and update programs and panel applets
+Comment[sv]=Hitta, installera och uppdatera program och panelappletar
+Type=Application
+Exec=ai-store %u
+Terminal=false
+Categories=COSMIC;System;PackageManager;
+Keywords=Store;Software;App;Install;Uninstall;Update;Flatpak;Flathub;Applet;
+Keywords[sv]=Butik;Program;Programvara;App;Installera;Avinstallera;Uppdatera;Flatpak;Flathub;Applet;
+Icon=lfs.ainative.Store
+MimeType=application/vnd.flatpak.ref;application/vnd.flatpak.repo;x-scheme-handler/appstream;x-scheme-handler/mime;
+StartupNotify=true
+Actions=updates;
+
+[Desktop Action updates]
+Name=Updates
+Name[sv]=Uppdateringar
+Exec=ai-store updates
