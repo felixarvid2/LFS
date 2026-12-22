@@ -13,7 +13,7 @@ description = "File manager with columns, split view, quick look, tags and undo"
 
 [[source]]
 git = "https://github.com/felixarvid2/linux-file-manager"
-commit = "8f2c5578f92f99b01d3c2de8a522f904d6b22519"
+commit = "f0a78cba7dbd590a58f76c532a90ee98c74171c6"
 
 [depends]
 # Wayland, Vulkan and OpenGL are opened at run time (phase 4).
