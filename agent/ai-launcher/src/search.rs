@@ -298,12 +298,20 @@ pub const TILES: usize = 7;
 /// Before anything is typed.
 fn start(s: &Sources) -> Vec<Item> {
     // For someone who has not opened anything yet.
-    const FIRST: [&str; 9] = [
-        "org.mozilla.firefox", "firefox", "com.system76.CosmicFiles", "com.system76.CosmicTerm",
-        "com.system76.CosmicSettings", "lfs.ainative.Store", "com.system76.CosmicEdit", "kladd", "lfs.ainative.Monitor",
+    // Of those on one line only the first that is installed.
+    const FIRST: [&[&str]; 8] = [
+        &["org.mozilla.firefox", "firefox"],
+        &["se.hylla.Hylla", "com.system76.CosmicFiles"],
+        &["lfs.ainative.Terminal", "com.system76.CosmicTerm"],
+        &["com.system76.CosmicSettings"],
+        &["lfs.ainative.Store"],
+        &["kladd", "com.system76.CosmicEdit"],
+        &["lfs.ainative.Monitor"],
+        &["com.system76.CosmicEdit"],
     ];
+    let first = FIRST.iter().filter_map(|ids| ids.iter().copied().find(|id| s.apps.get(id).is_some()));
     let mut tiles: Vec<Item> = Vec::new();
-    for id in s.usage.often().into_iter().chain(FIRST) {
+    for id in s.usage.often().into_iter().chain(first) {
         let Some(a) = s.apps.get(id).filter(|a| a.page.is_none()) else { continue };
         if tiles.len() < TILES && !tiles.iter().any(|t| matches!(&t.act, Do::Start { app, .. } if app.id == a.id)) {
             tiles.push(Item { section: Section::Often, ..app(a) });

@@ -11,7 +11,7 @@ use tokio::sync::OnceCell;
 use crate::{search::Power, words::tr};
 
 /// The terminals `ai`'s other callers use (agent/src/ai_agent/launcher_plugin.py), in the same order.
-const TERMINALS: [&str; 5] = ["cosmic-term -e", "foot", "alacritty -e", "kitty", "xterm -e"];
+const TERMINALS: [&str; 6] = ["ai-terminal -e", "cosmic-term -e", "foot", "alacritty -e", "kitty", "xterm -e"];
 
 async fn bus() -> Result<&'static zbus::Connection, String> {
     static BUS: OnceCell<zbus::Connection> = OnceCell::const_new();

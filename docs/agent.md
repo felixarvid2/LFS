@@ -33,6 +33,7 @@
 | Startprogrammet | `ai-launcher` (`agent/ai-launcher`, Rust och libcosmic) | Super och Alt+Tab: program, fönster, inställningar, filer och agenten i en sökning, i stället för COSMIC Launcher. Se [Startprogrammet](#startprogrammet) |
 | Plugin för Pop!_OS | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC Launcher öppnar frågan i en terminal med `ai`. Behövs bara där COSMIC Launcher finns kvar |
 | Panel-applet | `cosmic-applet-ai` (`agent/cosmic-applet-ai`, Rust och libcosmic) | Samtal med agenten och knappar för godkännanden i COSMIC-panelen, via ACP |
+| Terminalen | `ai-terminal` ([eget repo](https://github.com/felixarvid2/terminal), Rust och wgpu) | Förklarar kommandon som misslyckas och föreslår nya, via ACP. Se [Terminalen](#terminalen) |
 | Systempanelen | `ai-monitor` (`agent/ai-monitor`, Rust och libcosmic) | Hälsokollens fynd, program, tjänster och resurser i ett fönster, i stället för COSMIC Monitor |
 | Sele | `sele` (`recipes/sele`, [eget repo](https://github.com/felixarvid2/rust-harness), Rust och libcosmic) | Ett fönster för att låta en AI-modell arbeta i en mapp. Använder systemagenten och den lokala modellen, och Claude, ChatGPT, Google och API-nycklar. Se [Sele](#sele) |
 | Programbutiken | `ai-store` (`agent/ai-store`, Rust och libcosmic) | Program från Flathub, i stället för COSMIC Store. *Fråga agenten* om ett program innan du installerar det. Se [flatpak.md](flatpak.md#programbutiken) |
@@ -85,7 +86,7 @@ ai -i varför går fläkten hela tiden?  # fråga och fortsätt samtalet
   - Finns varken terminal eller notis nekas alla anrop som skulle ha frågat. Det gäller till exempel när stdin är en pipe och ingen grafisk session finns.
 - **Ctrl-C** avbryter svaret som pågår. I väntan på en ny fråga avslutar det `ai`.
 - **Startprogrammet:** tryck Super, skriv frågan och tryck Enter. Svaret kommer i samma ruta, se [Startprogrammet](#startprogrammet).
-- **COSMIC Launcher** (på Pop!_OS): skriv `ai <fråga>` och tryck Enter. Frågan öppnas i en terminal med `ai -i`, så att du kan godkänna verktyg och fortsätta samtalet där. Pluginet kontaktar inte agenten medan du skriver, och det har aldrig hemligheten. Terminalen är `cosmic-term`, eller det du anger i `AI_TERMINAL` (till exempel `foot`).
+- **COSMIC Launcher** (på Pop!_OS): skriv `ai <fråga>` och tryck Enter. Frågan öppnas i en terminal med `ai -i`, så att du kan godkänna verktyg och fortsätta samtalet där. Pluginet kontaktar inte agenten medan du skriver, och det har aldrig hemligheten. Terminalen är `ai-terminal`, annars `cosmic-term`, eller det du anger i `AI_TERMINAL` (till exempel `foot`).
 - Klienten säger i `initialize` att den varken ger agenten filåtkomst eller terminal (`fs`, `terminal`). Agenten når bara datorn genom sina MCP-servrar.
 
 ### Stående godkännanden
@@ -174,6 +175,17 @@ sudo ai-approvals reset                    # ta bort alla stående val
 **Filerna** läses in som en lista med namn i minnet, inte innehållet, och inget sparas på disk. Listan läses om när du öppnar rutan och den är äldre än två minuter. Dolda filer, cachar, `node_modules` och nätverksdiskar är inte med, och högst 400 000 namn. Hur ofta du startar program sparas i `~/.local/state/ai-launcher/usage.json`.
 
 **Finns i COSMIC Launcher men inte här:** egna plugin och skript för pop-launcher, enhetsomvandling i kalkylatorn (`qalc`) och sökning med `find` utanför hemkatalogen.
+
+## Terminalen
+
+I `ai-terminal` förklarar agenten fel och föreslår kommandon. Hur den används i stället för COSMIC Terminal står i [cosmic.md](cosmic.md#filhanteraren-och-terminalen).
+
+- **Förklara** visas när ett kommando misslyckas (eller Ctrl+Shift+E). Agenten får kommandot, felkoden och utskriften, och svarar i en panel i fönstret. Ctrl+Shift+A öppnar panelen för egna frågor.
+- **Infoga** lägger ett föreslaget kommando på prompten. Det körs först när du trycker Enter.
+- **Inget skickas förrän du ber om det.** Lösenord och nycklar som matchar reglerna i `[privacy]` i `agent.toml` stryks först, och *Visa det som skickades* visar vad agenten fick.
+- **Verktyg** godkänns i panelen, som i startprogrammet.
+
+`ai-terminal --check "hej"` provar förbindelsen med agenten.
 
 ## Systempanelen
 
