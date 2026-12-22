@@ -610,11 +610,16 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] *Program* visar Firefox och COSMIC-programmen med sina riktiga namn och ikoner, och en rad per program
   - [ ] *Avsluta* stänger ett program du har startat
   - [ ] *Tjänster*: starta om `cups`. polkit-dialogen kommer upp, och tjänsten är igång efteråt. *Logg* visar rader
-  - [ ] *Hälsa*: *Fråga agenten* öppnar COSMIC Terminal med `ai` och frågan. *Kontrollera nu* ger en ny tid
+  - [ ] *Hälsa*: *Fråga agenten* öppnar `ai-terminal` med `ai` och frågan. *Kontrollera nu* ger en ny tid
   - [ ] *Värme och batteri* stämmer med `sensors` och COSMIC:s batteriapplet
   - [ ] *Program* med *Processer* rullar mjukt i helskärm, med hundratals rader (Programbutiken gjorde det inte först, se `style` i `agent/ai-store/src/app.rs`)
   - [ ] NVIDIA-kortet somnar med panelen öppen på *Översikt*: `runtime_status` blir `suspended`. Med *Grafik* öppen och inga program på kortet somnar det också, inom några minuter
   - [ ] `prime-run glxgears`: *Grafik* visar kortets belastning och `glxgears` bland programmen som håller det vaket
+- [ ] Terminalen (`ai-terminal`, installerad av `install-all.sh`, se [agent.md](agent.md#terminalen)):
+  - [ ] syns i startprogrammet med ikon, och `t: htop` öppnas i den
+  - [ ] `ai-terminal --check "hej"` får svar från agenten
+  - [ ] `ls /finns/inte` erbjuder *Förklara*, och svaret kommer i panelen. *Infoga* lägger förslaget på prompten utan att köra det
+  - [ ] *Kortkommandon* i menyn visar AMD-kortet nederst, och NVIDIA-kortet somnar med terminalen öppen (`runtime_status` blir `suspended`)
 - [ ] Kladd (installerad av `install-all.sh`):
   - [ ] syns i startprogrammet med ikon
   - [ ] öppnar en `.md`, en `.docx` och en `.pdf` vid dubbelklick i filhanteraren (standardprogram via `/etc/xdg/mimeapps.list`)
@@ -624,7 +629,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)
   - [ ] stavningskontrollen finns för Svenska och English (US), och "dokumnet" stryks under med förslaget "dokument" (`hunspell-dicts`)
 - [ ] Bluetooth-hörlurar: parkoppla i COSMIC:s inställningar, ljud spelas, och mikrofonen fungerar i ett samtal (`wpctl status` visar dem)
-- [ ] Emoji syns i färg i COSMIC Terminal och i en webbläsare (`fc-match emoji` ger Noto Color Emoji)
+- [ ] Emoji syns i färg i `ai-terminal` och i en webbläsare (`fc-match emoji` ger Noto Color Emoji)
 - [ ] Ett USB-minne (FAT, exFAT eller NTFS) syns i filhanterarens sidopanel, monteras med ett klick utan lösenord och kan matas ut. `gio mount -l` listar det
 - [ ] Ett krypterat USB-minne (LUKS) frågar efter lösenordet och monteras
 - [ ] Säkerhetskopiedisken (`ai-backup`) monteras inte av filhanteraren när den kopplas in
@@ -658,7 +663,7 @@ Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
   - [ ] *Avbryt* mitt i en installation: `flatpak list` visar inte programmet
   - [ ] *Uppdateringar* visar samma program som `flatpak remote-ls --updates`, och *Uppdatera allt* går igenom
   - [ ] *Appletar*: *Lägg till källan*, installera en applet, och lägg den på panelen i COSMIC:s inställningar
-  - [ ] *Fråga agenten* öppnar COSMIC Terminal med `ai` och frågan
+  - [ ] *Fråga agenten* öppnar `ai-terminal` med `ai` och frågan
   - [ ] rullning och bilder känns mjuka i skala 150–200 % på laptopens skärm, i ljust och mörkt läge
   - [ ] NVIDIA-kortet somnar med butiken öppen (`runtime_status` blir `suspended`)
   - [ ] en `.flatpakref` från webbläsaren öppnas i butiken, som frågar först
