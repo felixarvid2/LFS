@@ -1,0 +1,42 @@
+# The launcher (Super) and window switcher (Alt+Tab): programs, windows,
+# settings, files and the AI agent in one search. It takes the place of
+# cosmic-launcher and pop-launcher, which cosmic-desktop leaves out: COSMIC's
+# session, its shortcuts and the panel button start "cosmic-launcher" and
+# com.system76.CosmicLauncher.desktop, so both names are installed here and
+# nothing else needs to change. It cannot be installed beside cosmic-launcher
+# for the same reason: lpkg remove cosmic-launcher first.
+# The source is in this repository (agent/ai-launcher), like ai-monitor's, so
+# there is no [[source]]. The connection to goose is shared with the panel
+# applet (agent/cosmic-applet-ai/src/acp.rs and config.rs).
+# Keep the version equal to agent/ai-launcher/Cargo.toml.
+
+[package]
+name = "ai-launcher"
+version = "0.1.0"
+description = "Launcher: programs, windows, settings, files and the AI agent in one search"
+
+[depends]
+# Wayland is opened at run time. Files and web pages are opened with xdg-open
+# (xdg-utils), and libnotify says when the agent has answered.
+build = ["rustc", "libxkbcommon"]
+run = ["cosmic-session"]
+
+[build]
+script = '''
+tar -C "$RECIPE_DIR/../../agent" --exclude=target -cf - ai-launcher cosmic-applet-ai | tar -xf -
+cd ai-launcher
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/ai-launcher "$PKG/usr/bin/ai-launcher"
+ln -s ai-launcher "$PKG/usr/bin/cosmic-launcher"
+install -Dm644 data/com.system76.CosmicLauncher.desktop \
+    "$PKG/usr/share/applications/com.system76.CosmicLauncher.desktop"
+install -Dm644 data/lfs.ainative.Launcher.svg \
+    "$PKG/usr/share/icons/hicolor/scalable/apps/lfs.ainative.Launcher.svg"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -qtf "$LPKG_ROOT/usr/share/icons/hicolor" || true
+'''

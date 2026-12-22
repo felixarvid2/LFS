@@ -3,7 +3,7 @@
 [COSMIC](https://github.com/pop-os/cosmic-epoch) är System76:s skrivbordsmiljö för Wayland, skriven i Rust. Den består av drygt 30 separata repon:
 
 - kompositorn `cosmic-comp`
-- panelen, launchern och inloggningsskärmen
+- panelen, startprogrammet och inloggningsskärmen
 - egna program som terminal, filhanterare och texteditor
 
 COSMIC finns inte i BLFS, så alla komponenterna byggs med lpkg. Biblioteken under kommer från BLFS, enligt [fas 6 i bygglistan](bygglista.md#fas-6--skrivbord-cosmic-på-wayland).
@@ -20,9 +20,10 @@ Skriptet läser varje submoduls URL och commit och skriver `recipes/<komponent>/
 
 - **Ändra i generatorn, inte i recepten.** Byggsteg som skiljer sig från standarden (`just build-release --locked` följt av `just … install`) finns i tabellen `BUILD` i `gen-recipes.py`.
 - `--locked` gör att Rust-beroendena tas exakt enligt `Cargo.lock` i varje repo.
-- **Tre komponenter ingår inte i `cosmic-desktop`.** Deras recept skapas ändå.
+- **Fem komponenter ingår inte i `cosmic-desktop`.** Deras recept skapas ändå.
   - `cosmic-store` ersätts av Programbutiken (`ai-store`, se [flatpak.md](flatpak.md#programbutiken)). `install-all.sh` bygger den när `flatpak` är installerat.
   - `cosmic-monitor` ersätts av Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)).
+  - `cosmic-launcher` ersätts av startprogrammet `ai-launcher` (se [agent.md](agent.md#startprogrammet)). De har samma filnamn och kan inte vara installerade samtidigt. `pop-launcher` används bara av `cosmic-launcher`.
   - `cosmic-initial-setup` är en välkomstguide för färdiga distributioner.
 - `just` och `greetd` har egna, handskrivna recept. `just` byggs från crates.io. `greetd` byggs från git.sr.ht, låst till commiten för 0.10.3.
 

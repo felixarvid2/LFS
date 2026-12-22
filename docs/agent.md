@@ -30,7 +30,8 @@
 | Maskering | `agent/src/ai_agent/redact.py` | Ersätter lösenord, wifi-nycklar, tokens och privata nycklar med `[REDACTED]` innan något skickas till modellen |
 | Konfiguration | `/etc/ai/agent.toml` | Leverantör, modell, goose-läge och sekretessregler |
 | Klient | `ai` (`agent/src/ai_agent/cli.py`) | Frågar agenten från en terminal via ACP och frågar dig innan verktyg körs |
-| Launcher | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC:s launcher öppnar frågan i en terminal med `ai` |
+| Startprogrammet | `ai-launcher` (`agent/ai-launcher`, Rust och libcosmic) | Super och Alt+Tab: program, fönster, inställningar, filer och agenten i en sökning, i stället för COSMIC Launcher. Se [Startprogrammet](#startprogrammet) |
+| Plugin för Pop!_OS | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC Launcher öppnar frågan i en terminal med `ai`. Behövs bara där COSMIC Launcher finns kvar |
 | Panel-applet | `cosmic-applet-ai` (`agent/cosmic-applet-ai`, Rust och libcosmic) | Samtal med agenten och knappar för godkännanden i COSMIC-panelen, via ACP |
 | Systempanelen | `ai-monitor` (`agent/ai-monitor`, Rust och libcosmic) | Hälsokollens fynd, program, tjänster och resurser i ett fönster, i stället för COSMIC Monitor |
 | Programbutiken | `ai-store` (`agent/ai-store`, Rust och libcosmic) | Program från Flathub, i stället för COSMIC Store. *Fråga agenten* om ett program innan du installerar det. Se [flatpak.md](flatpak.md#programbutiken) |
@@ -60,7 +61,7 @@ Skriptet `install-agent.sh` gör följande:
 
 **Avinstallera:** `sudo system/uninstall-agent.sh` stänger av och tar bort program, enheter och polkit-regler. Inställningarna i `/etc/ai` (med API-nyckeln), ändringsloggen, agentens tillstånd, den lokala modellen och användarna `ai`, `ai-llm` och gruppen `ai-users` blir kvar, så att `install-agent.sh` kan fortsätta där den slutade. Med `--purge` försvinner också de. Skriptet visar först agentens ändringar i `/etc`, eftersom `ai-changes undo` inte finns kvar efteråt. Snapshots, säkerhetskopior, `/etc/battery-charge.conf` och paket från lpkg rörs aldrig.
 
-## Fråga agenten: `ai` och launchern
+## Fråga agenten: `ai` och startprogrammet
 
 Lägg först till din vanliga användare i gruppen `ai-users` och logga ut och in:
 
@@ -82,7 +83,8 @@ ai -i varför går fläkten hela tiden?  # fråga och fortsätt samtalet
   - **Notis med knappar:** samma fråga visas också som en skrivbordsnotis med knapparna *Allow once*, *Always allow* och *Deny*. Det första svaret gäller, i notisen eller i terminalen, och den andra frågan stängs. Notisen kräver `notify-send` (libnotify), en grafisk session och en notisserver som visar knappar, som COSMIC:s. `AI_NOTIFY=0` stänger av den.
   - Finns varken terminal eller notis nekas alla anrop som skulle ha frågat. Det gäller till exempel när stdin är en pipe och ingen grafisk session finns.
 - **Ctrl-C** avbryter svaret som pågår. I väntan på en ny fråga avslutar det `ai`.
-- **Launchern:** skriv `ai <fråga>` i COSMIC:s launcher (Super) och tryck Enter. Frågan öppnas i en terminal med `ai -i`, så att du kan godkänna verktyg och fortsätta samtalet där. Pluginet kontaktar inte agenten medan du skriver, och det har aldrig hemligheten. Terminalen är `cosmic-term`, eller det du anger i `AI_TERMINAL` (till exempel `foot`).
+- **Startprogrammet:** tryck Super, skriv frågan och tryck Enter. Svaret kommer i samma ruta, se [Startprogrammet](#startprogrammet).
+- **COSMIC Launcher** (på Pop!_OS): skriv `ai <fråga>` och tryck Enter. Frågan öppnas i en terminal med `ai -i`, så att du kan godkänna verktyg och fortsätta samtalet där. Pluginet kontaktar inte agenten medan du skriver, och det har aldrig hemligheten. Terminalen är `cosmic-term`, eller det du anger i `AI_TERMINAL` (till exempel `foot`).
 - Klienten säger i `initialize` att den varken ger agenten filåtkomst eller terminal (`fs`, `terminal`). Agenten når bara datorn genom sina MCP-servrar.
 
 ### Stående godkännanden
@@ -137,6 +139,41 @@ sudo ai-approvals reset                    # ta bort alla stående val
   - Loggning: `RUST_LOG=debug`.
 - Appleten är en separat ACP-klient. Den ser bara sina egna sessioner, inte samtal i `ai`.
 
+## Startprogrammet
+
+![Till vänster en sökning på "rapport": filer, ett program och agenten i samma lista. Till höger ett svar från agenten som ber om godkännande](bilder/ai-launcher.png)
+
+`ai-launcher` öppnas med Super och söker på ett ställe. Det ersätter COSMIC Launcher och byggs av `tools/cosmic/install-all.sh`.
+
+| Skriv | Få |
+|---|---|
+| inget | programmen du använder mest, öppna fönster, ett pågående samtal med agenten och senaste filerna |
+| `fire`, `lw` | program, på namn, initialer (LibreOffice Writer), nyckelord eller med ett stavfel (`fierfox`) |
+| `ljud`, `skärm` | sidan i COSMIC:s inställningar |
+| `rapport höst` | filer och mappar i hemkatalogen, på namnet. Orden får stå i vilken ordning som helst |
+| `12,5*48`, `15% av 320`, `sqrt(2)` | svaret. Enter kopierar det |
+| `stäng av`, `lås`, `vila` | datorn. Starta om, stäng av och logga ut frågar först |
+| `lwn.net` | webbsidan |
+| `t:htop` | kommandot i en terminal |
+| `varför går fläkten?` | agenten. En fråga hamnar överst av sig själv, och `ai <något>` går alltid till agenten |
+
+**Tangenter:** pilarna väljer, Enter öppnar och Ctrl+1–9 öppnar en rad direkt. Tab (eller högerklick) visar vad mer som går att göra: programmets egna åtgärder, köra på det andra grafikkortet, öppna mappen en fil ligger i, stänga ett fönster. Esc rensar och stänger sedan.
+
+**Agenten** svarar i samma ruta, och du kan fråga vidare där.
+
+- När agenten vill köra ett verktyg som kräver godkännande visas verktyget och argumenten med *Tillåt en gång* (Ctrl+Y), *Tillåt alltid* och *Neka* (Ctrl+D). Enter svarar aldrig på den frågan, så att ett tryck för mycket inte godkänner något. *Tillåt alltid* är ett [stående godkännande](#stående-godkännanden).
+- Du kan stänga rutan medan agenten arbetar. En notis säger till när svaret eller en fråga om godkännande har kommit. Samtalet finns kvar i 30 minuter.
+- Inget skickas till agenten medan du skriver, bara när du väljer *Fråga agenten*. Sökningen på webben (DuckDuckGo) öppnas också först när du väljer den.
+- Anslutningen till goose är samma kod som i panel-appleten, och kräver att du är med i `ai-users`.
+
+**Alt+Tab** visar fönstren med det senast använda först. Ett snabbt tryck byter direkt mellan de två senaste.
+
+**Så passar det in i COSMIC:** sessionen, kortkommandona och panelknappen startar `cosmic-launcher` och `com.system76.CosmicLauncher.desktop`. Paketet installerar båda namnen, så inget annat behöver ändras. Därför kan det inte ligga bredvid paketet `cosmic-launcher`. För att gå tillbaka: `lpkg remove ai-launcher` och `lpkg install pop-launcher cosmic-launcher`.
+
+**Filerna** läses in som en lista med namn i minnet, inte innehållet, och inget sparas på disk. Listan läses om när du öppnar rutan och den är äldre än två minuter. Dolda filer, cachar, `node_modules` och nätverksdiskar är inte med, och högst 400 000 namn. Hur ofta du startar program sparas i `~/.local/state/ai-launcher/usage.json`.
+
+**Finns i COSMIC Launcher men inte här:** egna plugin och skript för pop-launcher, enhetsomvandling i kalkylatorn (`qalc`) och sökning med `find` utanför hemkatalogen.
+
 ## Systempanelen
 
 ![Översikten: två fynd från hälsokollen och kort för processor, minne, grafik, disk, nätverk och batteri](bilder/ai-monitor.png)
@@ -154,7 +191,7 @@ sudo ai-approvals reset                    # ta bort alla stående val
 | Processor, Minne, Grafik, Disk, Nätverk | De senaste två minuterna, och fakta. Håll pekaren över kurvan för ett värde |
 | Värme och batteri | Batteriets laddning, slitage och effekt, temperaturer och fläktar |
 
-- **Fråga agenten** öppnar en terminal med `ai -i` och frågan, som hälsokollens notiser. Terminalen väljs på samma sätt som i launchern (`AI_TERMINAL`). Frågan om ett program har med namnet, processorn och minnet, men aldrig kommandoraden, eftersom den kan innehålla lösenord.
+- **Fråga agenten** öppnar en terminal med `ai -i` och frågan, som hälsokollens notiser. Terminalen väljs på samma sätt som i startprogrammet (`AI_TERMINAL`). Frågan om ett program har med namnet, processorn och minnet, men aldrig kommandoraden, eftersom den kan innehålla lösenord.
 - **Rättigheter:** panelen kör som du och har inga egna rättigheter. Du kan bara avsluta dina egna program. Ändringar av systemets tjänster går genom `systemctl`, och polkit frågar efter lösenordet. Panelen frågar alltid innan den avslutar, stoppar eller startar om något, och varnar när det skulle logga ut dig.
 - **NVIDIA-kortet får sova:** ett kort som vilar mäts aldrig, och panelen ritas av processorn. Ett vaket kort frågas (med `nvidia-smi`) bara när sidan *Grafik* är öppen, och bara var 30:e sekund när det är sysslolöst. Sidan visar också vilka av dina program som håller kortet vaket.
 - **En viss sida** öppnas med till exempel `ai-monitor health` eller `ai-monitor gpu`. Ctrl+F går till sökfältet.

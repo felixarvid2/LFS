@@ -31,6 +31,8 @@ OPTIONAL = {
     "cosmic-store": "replaced by ai-store (recipes/ai-store)",
     "cosmic-initial-setup": "first-run wizard; the LFS install already did its job",
     "cosmic-monitor": "replaced by ai-monitor (recipes/ai-monitor)",
+    "cosmic-launcher": "replaced by ai-launcher (recipes/ai-launcher)",
+    "pop-launcher": "only cosmic-launcher uses it",
 }
 
 DESCRIPTIONS = {

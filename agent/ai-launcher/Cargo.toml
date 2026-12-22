@@ -1,0 +1,38 @@
+[package]
+name = "ai-launcher"
+version = "0.1.0"
+edition = "2024"
+description = "Launcher for AI-native LFS: programs, windows, settings, files and the AI agent in one search"
+publish = false
+
+[dependencies]
+futures = "0.3"
+memchr = "2"
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+# With what the agent's applet uses: its connection to goose is shared
+# (../cosmic-applet-ai/src/acp.rs and config.rs).
+tokio-tungstenite = "0.30"
+toml = "1"
+zbus = { version = "6", default-features = false, features = ["tokio"] }
+
+# Starts programs as COSMIC's own components do: each in a systemd unit of its own.
+[dependencies.cosmic-launch]
+git = "https://github.com/pop-os/libcosmic"
+rev = "be7937d5c2495d002311709d0e68c3f8f845265a"
+default-features = false
+features = ["systemd", "tokio"]
+
+# The same libcosmic as cosmic-applet-ai and recipes/cosmic-applets (epoch 1.12.0).
+# Without the wgpu feature on purpose: the launcher is drawn by the CPU, so
+# opening it never wakes the NVIDIA card.
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic"
+rev = "be7937d5c2495d002311709d0e68c3f8f845265a"
+default-features = false
+features = ["autosize", "dbus-config", "desktop", "markdown", "multi-window", "single-instance", "tokio", "wayland", "winit"]
+
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = "thin"

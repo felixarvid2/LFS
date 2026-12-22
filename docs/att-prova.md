@@ -589,7 +589,20 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Panelens applets (nät, ljud, Bluetooth, batteri, ljusstyrka)
 - [ ] Skärmlåset, och skärmen släcks efter inaktivitet
 - [ ] Skärmdump, filhanteraren och inställningar
-- [ ] Startprogrammet med `ai` som i A6, men från `/usr/lib/pop-launcher/plugins/ai`
+- [ ] Startprogrammet (`ai-launcher`, installerat av `install-all.sh`, se [agent.md](agent.md#startprogrammet)):
+  - [ ] Super öppnar och stänger det, och knappen i panelen eller dockan gör det också
+  - [ ] det går att skriva direkt efter Super, utan att de första bokstäverna försvinner
+  - [ ] program startar, och `systemctl --user list-units 'app-*'` visar dem som egna enheter
+  - [ ] `ljud` öppnar rätt sida i inställningarna, och en fil i `~/Dokument` öppnas i rätt program
+  - [ ] `12,5*48`, Enter och Ctrl+V i ett annat program ger `600`
+  - [ ] en fråga till agenten får svar i rutan. Ett verktyg som kräver godkännande visar knapparna, och Enter godkänner det inte
+  - [ ] stäng rutan medan agenten arbetar: notisen kommer, och Super visar svaret
+  - [ ] Alt+Tab med tre fönster, och ett snabbt tryck som byter till det förra
+  - [ ] Tab på ett program: *Kör på det diskreta grafikkortet* startar det på NVIDIA
+  - [ ] `lås` låser skärmen, `vila` söver datorn, och `stäng av` frågar först
+  - [ ] två skärmar: det öppnas på den du arbetar på
+  - [ ] det känns snabbt i skala 150–200 %, i ljust och mörkt läge
+  - [ ] NVIDIA-kortet somnar som vanligt (`runtime_status` blir `suspended`)
 - [ ] Panel-appleten "AI agent" finns i panelen från början, före notiserna, och fungerar som i A8
 - [ ] `ai-health-notify` startar i COSMIC-sessionen (`systemctl --user status ai-health-notify.path`), och notiserna fungerar som i A9
 - [ ] Systempanelen (`ai-monitor`, installerad av `install-all.sh`, se [agent.md](agent.md#systempanelen)):

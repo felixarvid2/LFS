@@ -6,7 +6,7 @@ Agenten ska kunna felsöka, konfigurera och administrera datorn, men **aldrig sj
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ Gränssnitt   ai ✓ · COSMIC-launcher ✓ · panel-applet ✓       │
+│ Gränssnitt   ai ✓ · startprogram ✓ · panel-applet ✓          │
 │              notiser ✓ · hälsokoll varje timme ✓             │
 │              säkerhetsmeddelanden från LFS/BLFS ✓            │
 ├──────────────────────────────────────────────────────────────┤
