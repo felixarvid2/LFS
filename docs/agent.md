@@ -174,7 +174,9 @@ sudo ai-approvals reset                    # ta bort alla stående val
 
 **Filerna** läses in som en lista med namn i minnet, inte innehållet, och inget sparas på disk. Listan läses om när du öppnar rutan och den är äldre än två minuter. Dolda filer, cachar, `node_modules` och nätverksdiskar är inte med, och högst 400 000 namn. Hur ofta du startar program sparas i `~/.local/state/ai-launcher/usage.json`.
 
-**Finns i COSMIC Launcher men inte här:** egna plugin och skript för pop-launcher, enhetsomvandling i kalkylatorn (`qalc`) och sökning med `find` utanför hemkatalogen.
+**Räkna:** vanliga tal räknar startprogrammet själv. Enheter, valutor och annat (`5 mil i km`, `20 usd`, `1299 kr - 30 %`) frågar det miniräknaren `ai-calc` om, när den är installerad (se [cosmic.md](cosmic.md#skrivbordsprogrammen)). Dagens första fråga om en valuta hämtar kurserna från Europeiska centralbanken.
+
+**Finns i COSMIC Launcher men inte här:** egna plugin och skript för pop-launcher, och sökning med `find` utanför hemkatalogen.
 
 ## Terminalen
 

@@ -1,6 +1,73 @@
 //! Sums typed into the search: "12,5*4", "15% av 320", "sqrt(2)", "2^10".
+//! What else can be calculated, as "5 mil i km" and "20 usd", is answered by
+//! the calculator ai-calc (recipes/lfs-programs) when it is installed.
 
-use crate::words::sv;
+use std::{
+    process::{Command, Stdio},
+    sync::{OnceLock, mpsc},
+};
+
+use tokio::sync::oneshot;
+
+use crate::words::{sv, tr};
+
+/// ai-calc's answer.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Answer {
+    pub query: String,
+    /// To show: "210,58 kr".
+    pub text: String,
+    /// To copy: "210,58".
+    pub plain: String,
+    pub about: String,
+}
+
+/// Something for ai-calc: there is a number in it, and more than a number.
+pub fn is_for_ai_calc(query: &str) -> bool {
+    query.len() <= 200
+        && query.chars().any(|c| c.is_ascii_digit())
+        && query.chars().any(|c| !c.is_ascii_digit() && !c.is_whitespace())
+        && answer(query).is_none()
+}
+
+/// Asks ai-calc in a thread of its own: the day's first question about money
+/// fetches the exchange rates. Only what was typed last is asked about, and
+/// nothing comes for the rest.
+pub fn ask(query: String) -> oneshot::Receiver<Answer> {
+    static ASK: OnceLock<mpsc::Sender<(String, oneshot::Sender<Answer>)>> = OnceLock::new();
+    let (tx, rx) = oneshot::channel();
+    let ask = ASK.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<(String, oneshot::Sender<Answer>)>();
+        std::thread::spawn(move || {
+            while let Ok(first) = rx.recv() {
+                let (query, answer) = rx.try_iter().last().unwrap_or(first);
+                if let Some(a) = ai_calc(&query) {
+                    let _ = answer.send(a);
+                }
+            }
+        });
+        tx
+    });
+    let _ = ask.send((query, tx));
+    rx
+}
+
+fn ai_calc(query: &str) -> Option<Answer> {
+    let out = Command::new("ai-calc").arg("--launcher").arg(query).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+    out.status.success().then(|| read(query, &String::from_utf8_lossy(&out.stdout)))?
+}
+
+/// Three lines: to show, to copy and the day of the exchange rates.
+fn read(query: &str, out: &str) -> Option<Answer> {
+    let mut lines = out.lines();
+    let (text, plain) = (lines.next()?.to_string(), lines.next()?.to_string());
+    let copies = tr("Enter kopierar svaret", "Enter copies the answer");
+    let about = match lines.next().filter(|day| !day.is_empty()) {
+        Some(day) => format!("{copies} · {} {day}", tr("ECB:s kurser", "ECB rates")),
+        None => copies.to_string(),
+    };
+    (!text.is_empty() && !plain.is_empty()).then(|| Answer { query: query.to_string(), text, plain, about })
+}
 
 /// The answer, if this is a sum: numbers and at least one thing to do.
 pub fn answer(text: &str) -> Option<String> {
@@ -206,5 +273,28 @@ mod tests {
         assert_eq!(grouped("1234567,5"), "1\u{a0}234\u{a0}567,5");
         assert_eq!(grouped("-1234"), "−1234");
         assert_eq!(grouped("1,25e-7"), "1,25e-7");
+    }
+
+    #[test]
+    fn what_ai_calc_is_asked() {
+        for q in ["5 mil i km", "20 usd", "1200 kr - 25%"] {
+            assert!(is_for_ai_calc(q), "{q}");
+        }
+        // Sums are answered here, and a number alone is nothing to calculate.
+        for q in ["2+2", "15% av 320", "2024", "firefox", ""] {
+            assert!(!is_for_ai_calc(q), "{q}");
+        }
+    }
+
+    #[test]
+    fn what_ai_calc_says() {
+        let a = read("20 usd", "210,58 kr\n210,58\n2026-12-22\n").unwrap();
+        assert_eq!((a.text.as_str(), a.plain.as_str()), ("210,58 kr", "210,58"));
+        assert!(a.about.ends_with("2026-12-22"));
+        let a = read("5 mil i km", "50 km\n50\n\n").unwrap();
+        assert!(!a.about.contains('·'));
+        assert_eq!(read("x", ""), None);
+        // An ai-calc from before --launcher.
+        assert_eq!(read("x", "50 km\n"), None);
     }
 }
