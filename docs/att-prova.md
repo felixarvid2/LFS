@@ -610,11 +610,24 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] *Program* visar Firefox och COSMIC-programmen med sina riktiga namn och ikoner, och en rad per program
   - [ ] *Avsluta* stänger ett program du har startat
   - [ ] *Tjänster*: starta om `cups`. polkit-dialogen kommer upp, och tjänsten är igång efteråt. *Logg* visar rader
-  - [ ] *Hälsa*: *Fråga agenten* öppnar COSMIC Terminal med `ai` och frågan. *Kontrollera nu* ger en ny tid
+  - [ ] *Hälsa*: *Fråga agenten* öppnar terminalen med `ai` och frågan. *Kontrollera nu* ger en ny tid
   - [ ] *Värme och batteri* stämmer med `sensors` och COSMIC:s batteriapplet
   - [ ] *Program* med *Processer* rullar mjukt i helskärm, med hundratals rader (Programbutiken gjorde det inte först, se `style` i `agent/ai-store/src/app.rs`)
   - [ ] NVIDIA-kortet somnar med panelen öppen på *Översikt*: `runtime_status` blir `suspended`. Med *Grafik* öppen och inga program på kortet somnar det också, inom några minuter
   - [ ] `prime-run glxgears`: *Grafik* visar kortets belastning och `glxgears` bland programmen som håller det vaket
+- [ ] Hylla (installerad av `install-all.sh`, se [cosmic.md](cosmic.md#filhanteraren-och-terminalen)):
+  - [ ] syns i startprogrammet och i dockan med ikon, och *Öppna mapp* i Firefox eller Kladd öppnar den. `xdg-mime query default inode/directory` svarar `se.hylla.Hylla.desktop`
+  - [ ] F4 öppnar `ai-terminal` i mappen
+  - [ ] ett USB-minne syns, monteras med ett klick utan lösenord och matas ut. Ett krypterat frågar efter lösenordet
+  - [ ] säkerhetskopiedisken monteras inte av sig själv
+  - [ ] dra en fil till skrivbordet, till Firefox och till en mapp på en annan disk. Ctrl+Z ångrar
+  - [ ] kopiera en stor fil på btrfs går på ett ögonblick (reflink)
+  - [ ] det känns mjukt i skala 150–200 %, och NVIDIA-kortet somnar med Hylla öppen (`runtime_status` blir `suspended`)
+- [ ] Terminalen `ai-terminal` (installerad av `install-all.sh`):
+  - [ ] Super+T öppnar den, och den är vald under *Standardprogram* i inställningarna
+  - [ ] `ls /finns/inte` erbjuder *Förklara*, och agenten svarar i panelen. *Infoga* lägger förslaget på prompten utan att köra det
+  - [ ] `nvim`, `htop` och `less` ser rätt ut, och Ctrl+Shift+C och Ctrl+Shift+V fungerar mot andra program
+  - [ ] *Kortkommandon* i menyn visar AMD-kortet nederst, och NVIDIA-kortet somnar med terminalen öppen (`runtime_status` blir `suspended`)
 - [ ] Kladd (installerad av `install-all.sh`):
   - [ ] syns i startprogrammet med ikon
   - [ ] öppnar en `.md`, en `.docx` och en `.pdf` vid dubbelklick i filhanteraren (standardprogram via `/etc/xdg/mimeapps.list`)
@@ -624,12 +637,12 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)
   - [ ] stavningskontrollen finns för Svenska och English (US), och "dokumnet" stryks under med förslaget "dokument" (`hunspell-dicts`)
 - [ ] Bluetooth-hörlurar: parkoppla i COSMIC:s inställningar, ljud spelas, och mikrofonen fungerar i ett samtal (`wpctl status` visar dem)
-- [ ] Emoji syns i färg i COSMIC Terminal och i en webbläsare (`fc-match emoji` ger Noto Color Emoji)
-- [ ] Ett USB-minne (FAT, exFAT eller NTFS) syns i filhanterarens sidopanel, monteras med ett klick utan lösenord och kan matas ut. `gio mount -l` listar det
+- [ ] Emoji syns i färg i `ai-terminal` och i en webbläsare (`fc-match emoji` ger Noto Color Emoji)
+- [ ] Ett USB-minne (FAT, exFAT eller NTFS) syns i COSMIC Files sidopanel, monteras med ett klick utan lösenord och kan matas ut. `gio mount -l` listar det
 - [ ] Ett krypterat USB-minne (LUKS) frågar efter lösenordet och monteras
 - [ ] Säkerhetskopiedisken (`ai-backup`) monteras inte av filhanteraren när den kopplas in
-- [ ] `sftp://användare@dator/` i filhanterarens adressfält öppnar en mapp på en annan dator
-- [ ] En Android-telefon med USB-läget "Filöverföring" syns i filhanteraren, och en fil kan kopieras åt båda hållen (`libmtp`, gvfs med `mtp`). `mtp-detect` hittar den utan sudo
+- [ ] `sftp://användare@dator/` i COSMIC Files adressfält öppnar en mapp på en annan dator, och Hylla visar den sedan
+- [ ] En Android-telefon med USB-läget "Filöverföring" syns i COSMIC Files, och en fil kan kopieras åt båda hållen (`libmtp`, gvfs med `mtp`). `mtp-detect` hittar den utan sudo
 
 ### B7. Flatpak
 
@@ -658,7 +671,7 @@ Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
   - [ ] *Avbryt* mitt i en installation: `flatpak list` visar inte programmet
   - [ ] *Uppdateringar* visar samma program som `flatpak remote-ls --updates`, och *Uppdatera allt* går igenom
   - [ ] *Appletar*: *Lägg till källan*, installera en applet, och lägg den på panelen i COSMIC:s inställningar
-  - [ ] *Fråga agenten* öppnar COSMIC Terminal med `ai` och frågan
+  - [ ] *Fråga agenten* öppnar terminalen med `ai` och frågan
   - [ ] rullning och bilder känns mjuka i skala 150–200 % på laptopens skärm, i ljust och mörkt läge
   - [ ] NVIDIA-kortet somnar med butiken öppen (`runtime_status` blir `suspended`)
   - [ ] en `.flatpakref` från webbläsaren öppnas i butiken, som frågar först

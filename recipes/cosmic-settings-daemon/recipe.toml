@@ -17,4 +17,7 @@ build = ["rustc", "just", "pipewire"]
 script = '''
 just build-release --locked
 just rootdir="$PKG" prefix=/usr install
+actions="$PKG/usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/system_actions"
+sed -i 's/Terminal: "cosmic-term"/Terminal: "command -v ai-terminal >\/dev\/null \&\& exec ai-terminal; exec cosmic-term"/' "$actions"
+grep -q 'Terminal: "command -v ai-terminal >/dev/null && exec ai-terminal; exec cosmic-term"' "$actions"
 '''

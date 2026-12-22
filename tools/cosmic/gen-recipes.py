@@ -94,6 +94,29 @@ wings="$PKG/usr/share/cosmic/com.system76.CosmicPanel.Panel/v1/plugins_wings"
 sed -i 's/"com.system76.CosmicAppletNotifications"/"lfs.ainative.CosmicAppletAi", &/' "$wings"
 grep -q '"lfs.ainative.CosmicAppletAi", "com.system76.CosmicAppletNotifications"' "$wings"
 """,
+    # Our own programs before COSMIC's, which stay as the fallback: Hylla
+    # (recipes/hylla) for folders, ai-terminal (recipes/ai-terminal) for
+    # Super+T and as the terminal in Settings. The dock has no fallback: a
+    # program that is not installed is an empty icon there, as COSMIC Store
+    # already was. install-all.sh installs both, and the store with Flatpak.
+    # What the user chooses in Settings comes before all of it.
+    "cosmic-session": JUST_RUST + """\
+list="$PKG/usr/share/applications/cosmic-mimeapps.list"
+sed -i -E 's/^(inode\\/(directory|mount-point))=/&se.hylla.Hylla.desktop;/' "$list"
+sed -i '/^inode\\/directory=/i x-scheme-handler/terminal=lfs.ainative.Terminal.desktop;com.system76.CosmicTerm.desktop' "$list"
+[ "$(grep -c -e '^inode/.*=se.hylla.Hylla.desktop;com' -e '^x-scheme-handler/terminal=lfs' "$list")" = 3 ]
+""",
+    "cosmic-settings-daemon": JUST_RUST + """\
+actions="$PKG/usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/system_actions"
+sed -i 's/Terminal: "cosmic-term"/Terminal: "command -v ai-terminal >\\/dev\\/null \\&\\& exec ai-terminal; exec cosmic-term"/' "$actions"
+grep -q 'Terminal: "command -v ai-terminal >/dev/null && exec ai-terminal; exec cosmic-term"' "$actions"
+""",
+    "cosmic-applets": JUST_RUST + """\
+dock="$PKG/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites"
+sed -i -e 's/com.system76.CosmicFiles/se.hylla.Hylla/' -e 's/com.system76.CosmicTerm/lfs.ainative.Terminal/' \\
+    -e 's/com.system76.CosmicStore/lfs.ainative.Store/' "$dock"
+[ "$(grep -c -e se.hylla.Hylla -e lfs.ainative.Terminal -e lfs.ainative.Store "$dock")" = 3 ]
+""",
     "pop-launcher": """\
 just build-release --locked
 just rootdir="$PKG" install

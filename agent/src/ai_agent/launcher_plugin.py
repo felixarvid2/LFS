@@ -13,8 +13,8 @@ the answer streams there, tool approvals are asked there, and the
 conversation can go on. The plugin never holds the ACP secret itself.
 
 The terminal is $AI_TERMINAL (a command line ending in its "run this" flag,
-e.g. "foot" or "kitty"), else the first of cosmic-term, foot, alacritty,
-kitty and xterm that is installed.
+e.g. "foot" or "kitty"), else the first of ai-terminal, cosmic-term, foot,
+alacritty, kitty and xterm that is installed.
 """
 
 from __future__ import annotations
@@ -30,7 +30,8 @@ from collections.abc import Callable
 from typing import Any, TextIO
 
 PREFIX = re.compile(r"^\s*ai\s+", re.IGNORECASE)
-TERMINALS = [["cosmic-term", "-e"], ["foot"], ["alacritty", "-e"], ["kitty"], ["xterm", "-e"]]
+TERMINALS = [["ai-terminal", "-e"], ["cosmic-term", "-e"], ["foot"], ["alacritty", "-e"], ["kitty"],
+             ["xterm", "-e"]]
 AI_COMMAND = "ai"
 
 
@@ -94,7 +95,7 @@ class Plugin:
         term = self.terminal()
         if term is None:
             self.send({"Append": {"id": 0, "name": "No terminal found",
-                                  "description": "Install cosmic-term or set AI_TERMINAL",
+                                  "description": "Install ai-terminal or set AI_TERMINAL",
                                   "icon": {"Name": "dialog-error"}}})
             self.send("Finished")
             return
