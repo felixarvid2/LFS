@@ -1,0 +1,35 @@
+# The system panel: the health check's findings, programs, services and
+# resource use, with a button that asks the AI agent. It takes the place of
+# cosmic-monitor, which cosmic-desktop leaves out. The source is in this
+# repository (agent/ai-monitor), like cosmic-applet-ai's, so there is no
+# [[source]]. Keep the version equal to agent/ai-monitor/Cargo.toml.
+
+[package]
+name = "ai-monitor"
+version = "0.1.0"
+description = "System panel: health, programs, services and resource use, with the AI agent"
+
+[depends]
+# The same libraries as cosmic-applet-ai: libxkbcommon at build time,
+# Wayland opened at run time. nvidia-smi (nvidia-utils), smartctl's report
+# and the agent are used when they are there.
+build = ["rustc", "libxkbcommon"]
+run = ["cosmic-session"]
+
+[build]
+script = '''
+tar -C "$RECIPE_DIR/../../agent/ai-monitor" --exclude=./target -cf - . | tar -xf -
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/ai-monitor "$PKG/usr/bin/ai-monitor"
+install -Dm644 data/lfs.ainative.Monitor.desktop \
+    "$PKG/usr/share/applications/lfs.ainative.Monitor.desktop"
+install -Dm644 data/lfs.ainative.Monitor.svg \
+    "$PKG/usr/share/icons/hicolor/scalable/apps/lfs.ainative.Monitor.svg"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -qtf "$LPKG_ROOT/usr/share/icons/hicolor" || true
+'''

@@ -1,0 +1,29 @@
+[package]
+name = "ai-monitor"
+version = "0.1.0"
+edition = "2024"
+description = "System panel for AI-native LFS: health, programs, services and resource use, with the AI agent one button away"
+publish = false
+
+[dependencies]
+rustix = { version = "1", features = ["fs", "param", "process"] }
+serde_json = "1"
+tokio = { version = "1", features = ["process", "rt", "time"] }
+
+# The same libcosmic as cosmic-applet-ai and recipes/cosmic-applets (epoch 1.12.0).
+# Without the wgpu feature on purpose: windows are drawn by the CPU, so the
+# panel never wakes the NVIDIA card it is there to watch.
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic"
+rev = "be7937d5c2495d002311709d0e68c3f8f845265a"
+default-features = false
+features = ["dbus-config", "tokio", "wayland", "winit"]
+
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = "thin"
+
+[features]
+# Only for screenshots in a test compositor (AI_MONITOR_DEMO). Never in the package.
+demo = []

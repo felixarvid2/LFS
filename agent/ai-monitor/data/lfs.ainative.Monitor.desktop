@@ -1,0 +1,15 @@
+[Desktop Entry]
+Name=System Panel
+Name[sv]=Systempanel
+GenericName=System Monitor
+GenericName[sv]=Systemövervakare
+Comment=The system's health, programs, services and resource use
+Comment[sv]=Systemets hälsa, program, tjänster och resurser
+Type=Application
+Exec=ai-monitor
+Terminal=false
+Categories=COSMIC;System;Monitor;
+Keywords=Monitor;System;Process;Task;Manager;CPU;Memory;GPU;Disk;Network;Service;Health;Temperature;
+Keywords[sv]=Övervakare;System;Process;Aktivitetshanterare;Processor;Minne;Grafik;Disk;Nätverk;Tjänst;Hälsa;Temperatur;
+Icon=lfs.ainative.Monitor
+StartupNotify=true

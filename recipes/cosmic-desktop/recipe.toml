@@ -2,6 +2,7 @@
 # Meta package: depends on every COSMIC component of the epoch except
 #   cosmic-store: needs flatpak (lpkg install flatpak, see docs/flatpak.md)
 #   cosmic-initial-setup: first-run wizard; the LFS install already did its job
+#   cosmic-monitor: replaced by ai-monitor (recipes/ai-monitor)
 # Install the components first: tools/cosmic/install-all.sh
 
 [package]
@@ -21,7 +22,6 @@ run = [
     "cosmic-icons",
     "cosmic-idle",
     "cosmic-launcher",
-    "cosmic-monitor",
     "cosmic-notifications",
     "cosmic-osd",
     "cosmic-osk",

@@ -31,6 +31,7 @@ OPTIONAL = {
     # install-all.sh installs it when flatpak is installed (docs/flatpak.md)
     "cosmic-store": "needs flatpak (lpkg install flatpak, see docs/flatpak.md)",
     "cosmic-initial-setup": "first-run wizard; the LFS install already did its job",
+    "cosmic-monitor": "replaced by ai-monitor (recipes/ai-monitor)",
 }
 
 DESCRIPTIONS = {
