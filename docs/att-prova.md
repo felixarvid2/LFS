@@ -615,6 +615,15 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] *Program* med *Processer* rullar mjukt i helskärm, med hundratals rader (Programbutiken gjorde det inte först, se `style` i `agent/ai-store/src/app.rs`)
   - [ ] NVIDIA-kortet somnar med panelen öppen på *Översikt*: `runtime_status` blir `suspended`. Med *Grafik* öppen och inga program på kortet somnar det också, inom några minuter
   - [ ] `prime-run glxgears`: *Grafik* visar kortets belastning och `glxgears` bland programmen som håller det vaket
+- [ ] Sele (`sele`, installerad av `install-all.sh`, se [agent.md](agent.md#sele)):
+  - [ ] syns i startprogrammet med ikon och startar direkt
+  - [ ] *Datorns egen AI*: systemagenten är ansluten. Fråga "vilka tjänster har fallerat?", och svara på en fråga om ett verktyg i fönstret
+  - [ ] `sudo ai-local on`: den lokala modellen svarar, och kan läsa en fil i mappen
+  - [ ] *Låt alla modeller titta på systemet*: en modell kan svara på vilka paket som är installerade
+  - [ ] *Konton*: Claude, ChatGPT och Google installeras, webbläsaren öppnas, och kontot syns som inloggat efteråt
+  - [ ] en API-nyckel sparas och modellerna listas
+  - [ ] *Bläddra…* öppnar filväljaren via portalen
+  - [ ] det känns snabbt i skala 150–200 % medan ett långt svar skrivs, och NVIDIA-kortet sover
 - [ ] Kladd (installerad av `install-all.sh`):
   - [ ] syns i startprogrammet med ikon
   - [ ] öppnar en `.md`, en `.docx` och en `.pdf` vid dubbelklick i filhanteraren (standardprogram via `/etc/xdg/mimeapps.list`)

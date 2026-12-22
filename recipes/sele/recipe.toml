@@ -1,0 +1,43 @@
+# Sele: the AI harness, a window for working with an AI model in a folder.
+# Signs in with Claude, ChatGPT or Google in the browser, takes API keys, and
+# uses this system's own agent (goose) and local model (ai-local) as they are.
+# https://github.com/felixarvid2/rust-harness
+# To upgrade: new version and commit here, then `lpkg install sele`.
+
+[package]
+name = "sele"
+version = "0.1.0"
+description = "AI harness: Claude, Codex, Gemini, API keys, the system agent and the local model in one app"
+
+[[source]]
+git = "https://github.com/felixarvid2/rust-harness"
+commit = "74d307b63268c8cd9ee3dccf2363057cb1f35932"
+
+[depends]
+# The same libraries as ai-monitor: libxkbcommon at build time, Wayland
+# opened at run time. Used when they are there: the makers' own programs for
+# signing in (claude, codex, agy; the app offers to install them for the
+# user), git, and xdg-desktop-portal-cosmic for choosing a folder.
+build = ["rustc", "libxkbcommon"]
+run = ["cosmic-session"]
+
+[build]
+script = '''
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/sele "$PKG/usr/bin/sele"
+install -Dm644 crates/app/data/se.sele.Sele.desktop \
+    "$PKG/usr/share/applications/se.sele.Sele.desktop"
+install -Dm644 crates/app/data/se.sele.Sele.metainfo.xml \
+    "$PKG/usr/share/metainfo/se.sele.Sele.metainfo.xml"
+install -Dm644 crates/app/data/se.sele.Sele.svg \
+    "$PKG/usr/share/icons/hicolor/scalable/apps/se.sele.Sele.svg"
+install -Dm644 README.md "$PKG/usr/share/doc/sele/README.md"
+install -Dm644 LICENSE "$PKG/usr/share/doc/sele/LICENSE"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -qtf "$LPKG_ROOT/usr/share/icons/hicolor" || true
+'''
