@@ -36,6 +36,8 @@
 | Terminalen | `ai-terminal` ([eget repo](https://github.com/felixarvid2/terminal), Rust och wgpu) | Förklarar kommandon som misslyckas och föreslår nya, via ACP. Se [Terminalen](#terminalen) |
 | Filhanteraren | `hylla` ([eget repo](https://github.com/felixarvid2/Linux-file-manager), Rust och libcosmic) | Svarar på frågor om filerna du ser och föreslår ändringar som du godkänner, via ACP. Se [Filhanteraren](#filhanteraren) |
 | Systempanelen | `ai-monitor` (`agent/ai-monitor`, Rust och libcosmic) | Hälsokollens fynd, program, tjänster och resurser i ett fönster, i stället för COSMIC Monitor |
+| Agentens logg | `ai-log` (`agent/ai-log`, Rust och libcosmic), med `ai-log-admin` för det som kräver root | Allt agenten har ändrat, med ångra, vilka verktyg den använt och vad den får göra utan att fråga. Se [Agentens logg](#agentens-logg) |
+| Tidigare versioner | `ai-historyd` (`agent/src/ai_agent/history.py`), `ai-history.socket` | Ger filhanteraren dina egna filer ur ögonblicksbilderna av `/home`. Se [Tidigare versioner](#tidigare-versioner-av-dina-filer) |
 | Loriner | `loriner` (`recipes/loriner`, [eget repo](https://github.com/felixarvid2/rust-harness), Rust och libcosmic) | Ett fönster för att låta en AI-modell arbeta i en mapp. Använder systemagenten och den lokala modellen, och Claude, ChatGPT, Google och API-nycklar. Har också självständiga agenter. Se [Loriner](#loriner) |
 | Programbutiken | `ai-store` (`agent/ai-store`, Rust och libcosmic) | Program från Flathub, i stället för COSMIC Store. *Fråga agenten* om ett program innan du installerar det. Se [flatpak.md](flatpak.md#programbutiken) |
 
@@ -92,7 +94,7 @@ ai -i varför går fläkten hela tiden?  # fråga och fortsätt samtalet
 
 ### Stående godkännanden
 
-Ett stående godkännande gäller ett verktyg, till exempel att agenten alltid får starta om tjänster. Det ändrar bara om goose frågar dig. Vad verktyget får göra bestäms fortfarande av polkit och MCP-servern. Valen sparas i gooses egen fil `/var/lib/ai/.config/goose/permission.yaml` och gäller i både `approve` och `smart_approve`.
+Ett stående godkännande gäller ett verktyg, till exempel att agenten alltid får starta om tjänster. Det ändrar bara om goose frågar dig. Vad verktyget får göra bestäms fortfarande av polkit och MCP-servern. Du ställer in dem i [Agentens logg](#agentens-logg) eller med kommandot nedan. Valen sparas i gooses egen fil `/var/lib/ai/.config/goose/permission.yaml` och gäller i både `approve` och `smart_approve`.
 
 ```bash
 sudo ai-approvals                          # alla verktyg: läser eller ändrar, och om goose frågar
@@ -225,6 +227,26 @@ goose kan inte läsa hemkatalogen (`ProtectHome=yes`), och så är det fortfaran
 - **NVIDIA-kortet får sova:** ett kort som vilar mäts aldrig, och panelen ritas av processorn. Ett vaket kort frågas (med `nvidia-smi`) bara när sidan *Grafik* är öppen, och bara var 30:e sekund när det är sysslolöst. Sidan visar också vilka av dina program som håller kortet vaket.
 - **En viss sida** öppnas med till exempel `ai-monitor health` eller `ai-monitor gpu`. Ctrl+F går till sökfältet.
 - **Finns i COSMIC Monitor men inte här:** grafikkortets användning per process, och kolumnen med processens prioritet.
+
+## Agentens logg
+
+![Ändringar: en inställningsfil med raderna som är borta och nya, och knappen Ångra](bilder/ai-log.png)
+
+`ai-log` är ett eget program i menyn (*Agentens logg*, eller *Agent Log* på engelska). Det byggs med lpkg (`recipes/ai-log`) och installeras av `install-all.sh`. Det har tre sidor:
+
+- **Ändringar** (`ai-log changes`): varje fil i `/etc` som agenten har ändrat via [`changes`](#mcp-servern-changes), med skäl, tid och vad som skiljer. *Ångra…* lägger tillbaka filen, och även det går att ångra. Har filen ändrats igen sedan dess säger programmet det i stället. Ett program som läser filen kan behöva startas om. Installerade paket ångras inte här, utan med [ögonblicksbilden](#snapshots) som togs innan.
+- **Verktyg den använt** (`ai-log calls`): vad agenten har bett sina verktyg om den senaste månaden, ur systemets logg. Där syns att den frågade, inte om det gick bra. Du behöver vara med i gruppen `wheel`, `adm` eller `systemd-journal` för att läsa loggen.
+- **Godkännanden** (`ai-log approvals`): [stående godkännanden](#stående-godkännanden) för varje verktyg: *Fråga*, *Tillåt alltid* eller *Aldrig*. Du gör alla val först och sparar dem tillsammans. Då startar goose om, och ett svar som pågår avbryts.
+
+Programmet körs som du. Det som kräver root går genom `/usr/libexec/ai-log-admin`, som startas med `pkexec`. Varje åtgärd har en egen regel i `lfs.ainative.log.policy`:
+
+| Åtgärd | Lösenord |
+|---|---|
+| Se godkännandena | nej, vid datorn |
+| Ångra en ändring, eller se skillnaden i en fil som inte alla får läsa | ja, sedan inte igen på några minuter |
+| Ändra godkännanden | ja, varje gång |
+
+Agenten kan inte använda något av det: användaren `ai` nekas av `99-ai-deny.rules`, och regeln gäller bara den som sitter vid datorn.
 
 ## Loriner
 
@@ -586,7 +608,7 @@ Det är filer som bara ställer in något. En fil som kan peka ut ett program at
 4. Hjälparen frågar polkit (`pkcheck`) om åtgärden `lfs.ainative.changes.edit-file` med sökvägen som detalj. **polkit avgör.** Regeln säger ja bara för användaren `ai` och tillåtna filer. Andra användare får den vanliga lösenordsfrågan.
 5. En btrfs-snapshot tas. Gör agenten flera ändringar inom en minut delar de på samma snapshot, som då är från före alla. Går det inte att ta en snapshot görs ingen ändring, om du inte har satt `require_snapshot = false` (se nedan).
 6. Filen skrivs atomärt, med samma ägare och rättigheter som förut. Nya filer får root och 0644.
-7. Ändringen sparas i `/var/lib/ai-changes/<id>/`: `info.json` (läsbar), samt den gamla filen och diffen (bara för root). De 200 senaste sparas.
+7. Ändringen sparas i `/var/lib/ai-changes/<id>/`: `info.json` (läsbar), samt den gamla filen (bara för root) och diffen (läsbar för alla om filen själv är det, annars bara för root). De 200 senaste sparas.
 8. Agenten får tillbaka diffen, maskerad. Hjälparen loggar varje anrop: `journalctl -u 'ai-changes@*'`.
 
 **Ändringar görs genom att byta ut text**, inte genom att skriva hela filer. `read_config` maskerar hemligheter, och en hel fil som skrevs tillbaka skulle ersätta dem med `[REDACTED]`. Med `edit_config` rörs bara raderna som byts ut. Agenten är instruerad att hellre skapa en drop-in än att ändra en fil som distributionen äger.
@@ -730,12 +752,30 @@ Snapshots av `/` skyddar systemet mot dåliga ändringar. De skyddar inte dina f
   mv ~/.cache ~/.cache.old && btrfs subvolume create ~/.cache && cp -a ~/.cache.old/. ~/.cache/ && rm -rf ~/.cache.old
   ```
 - **Bara root:** `/.snapshots/home` har läget 0700. Agentens tjänster döljer `/home` (`ProtectHome=`), och en läsbar kopia skulle ta bort det skyddet. `ai-goose.service` har dessutom `InaccessiblePaths=/.snapshots/home`.
-- **Hämta tillbaka en fil:** kopian hamnar bredvid originalet, med ägare och rättigheter. Ingenting skrivs över. Root kopierar först till en egen katalog i `/home` och flyttar sedan in kopian i en katalog som öppnats utan att följa symlänkar. En sökväg genom en symlänk vägras, så ge den riktiga sökvägen.
+- **Hämta tillbaka en fil:** enklast i [Hylla](#tidigare-versioner-av-dina-filer). Med `ai-backup restore` hamnar kopian bredvid originalet, med ägare och rättigheter. Ingenting skrivs över. Root kopierar först till en egen katalog i `/home` och flyttar sedan in kopian i en katalog som öppnats utan att följa symlänkar. En sökväg genom en symlänk vägras, så ge den riktiga sökvägen.
   ```bash
   sudo ai-backup list                                       # snapshots av /home
   sudo ai-backup restore 20261211-090000 ~/Dokument/plan.txt
   # → /home/du/Dokument/plan.txt.restored-20261211-090000
   ```
+
+### Tidigare versioner av dina filer
+
+I filhanteraren Hylla visar *Tidigare versioner…* (högerklick eller Ctrl+Shift+H) en fil eller mapp som den var i ögonblicksbilderna av `/home`, vad som skiljer från idag, och en knapp som återställer. Filen som finns idag hamnar i papperskorgen, och Ctrl+Z ångrar.
+
+`/.snapshots/home` är fortfarande stängd för alla utom root. En liten hjälpare öppnar bara det som är ditt:
+
+1. Hylla ansluter till `/run/ai-history.sock`. systemd startar `ai-historyd` för just den anslutningen.
+2. Hjälparen frågar kärnan vem som ansluter. Användaren `ai` och systemkonton nekas.
+3. Den byter till den användaren och släpper sina rättigheter. Först därefter öppnar den hemkatalogen i varje ögonblicksbild, så att vanliga filrättigheter gäller.
+4. Den lämnar över katalogerna, öppnade och skrivskyddade, och avslutas.
+
+Hylla får alltså läsa samma filer som du själv kunde läsa då. Inget lösenord behövs, för det är dina egna filer.
+
+```bash
+systemctl status ai-history.socket        # ska vara aktiv (listening)
+journalctl -t ai-historyd                 # vem som har frågat, och antalet ögonblicksbilder
+```
 
 ### Kopior till en extern disk
 

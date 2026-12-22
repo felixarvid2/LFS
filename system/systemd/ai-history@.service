@@ -1,0 +1,37 @@
+[Unit]
+Description=People's own files in the snapshots of /home (one request)
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+RequiresMountsFor=/.snapshots
+
+[Service]
+Type=oneshot
+# Root only until the snapshots are found: /.snapshots/home is 0700. Then it
+# becomes the user who asks, before it opens anything of theirs.
+ExecStart=/opt/ai/venv/bin/ai-historyd
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutStartSec=30
+
+# Sandbox. It writes nothing anywhere.
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

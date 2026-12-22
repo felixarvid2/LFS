@@ -1,0 +1,8 @@
+#!/opt/ai/venv/bin/python3 -I
+# What the program "Agentens logg" (ai-log) needs root for, run by pkexec:
+# agent/src/ai_agent/log_admin.py, lfs.ainative.log.policy.
+import sys
+
+from ai_agent.log_admin import main
+
+sys.exit(main())

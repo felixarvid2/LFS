@@ -99,7 +99,8 @@ def _write(ctx: Context, path: str, before: str | None, after: str, st, reason: 
         (ctx.root / path.lstrip("/")).unlink()
     else:
         changes.write_file(path, after, ctx.root, changes.owner_of(st))
-    info = changes.record(path, before, after, reason, st, "agent", snap, undoes, ctx.store)
+    info = changes.record(path, before, after, reason, st, "agent", snap, undoes, ctx.store,
+                          root=ctx.root)
     return {"change": changes.public(info), "diff": changes.make_diff(path, before, after)}
 
 

@@ -11,13 +11,14 @@ Every change is recorded in /var/lib/ai-changes/<id>/:
 
     info.json   id, time, path, reason, the snapshot taken first, checksums
     before      the file as it was (absent if the change created it), 0600
-    diff        unified diff of the change, 0600
+    diff        unified diff of the change: 0644 if every user may read the
+                file itself, otherwise 0600
 
 so that it can be undone (undo), as long as nobody has changed the file
 since.
 
     ai-changes                  list the changes, newest last
-    ai-changes show <id>        the diff (needs root)
+    ai-changes show <id>        the diff (needs root if the file is not for all to read)
     ai-changes undo <id>        put the file back (needs root)
 """
 
@@ -239,9 +240,26 @@ def clean_reason(reason: str) -> str:
     return reason
 
 
+def anyone_may_read(path: str, mode: int | None, root: Path) -> bool:
+    """Whether every user may read the file: then its diff is no secret
+    either. Without a mode it is a new file, written 0644 (write_file)."""
+    if mode is not None and not mode & 0o004:
+        return False
+    for d in Path(path).parents:
+        try:
+            if not _inside(root, str(d)).stat().st_mode & 0o001:
+                return False
+        except OSError:
+            return False
+    return True
+
+
 def record(path: str, before: str | None, after: str | None, reason: str,
            before_stat: os.stat_result | None, by: str, snapshot: str | None,
-           undoes: str | None = None, store: Path | None = None) -> dict:
+           undoes: str | None = None, store: Path | None = None,
+           root: Path | None = None, mode_after: int | None = None) -> dict:
+    """`mode_after` is for a file that did not exist and got another mode
+    than 0644 (undoing a removal)."""
     store = store or STORE
     store.mkdir(mode=0o755, parents=True, exist_ok=True)
     base = _now().strftime("%Y%m%d-%H%M%S")
@@ -263,11 +281,17 @@ def record(path: str, before: str | None, after: str | None, reason: str,
         "gid": before_stat.st_gid if before_stat else None,
         "sha256_before": sha256(before), "sha256_after": sha256(after),
     }
-    for name, text in (("before", before), ("diff", make_diff(path, before, after))):
+    # The diff can be read by all if the file could (the log program shows it
+    # without asking for a password); what undo needs is root's alone.
+    seen = stat.S_IMODE(before_stat.st_mode) if before_stat else mode_after
+    diff_mode = 0o644 if anyone_may_read(path, seen, root or ROOT) else 0o600
+    for name, text, mode in (("before", before, 0o600),
+                             ("diff", make_diff(path, before, after), diff_mode)):
         if text is not None:
             fd = os.open(d / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(text)
+                os.fchmod(f.fileno(), mode)
     tmp = d / "info.json.tmp"
     tmp.write_text(json.dumps(info, indent=2) + "\n")
     os.chmod(tmp, 0o644)
@@ -332,6 +356,18 @@ def apply_undo(info: dict, text: str | None, root: Path = Path("/")) -> None:
     write_file(info["path"], text, root, owner)
 
 
+def undo(change_id: str, user: str, root: Path | None = None,
+         store: Path | None = None) -> tuple[dict, dict]:
+    """A person undoes a change: (the change, the new one that undid it)."""
+    root = root or ROOT
+    info, text = undo_plan(change_id, root, store)
+    st = check_target(info["path"], root)       # None if the change removed it
+    before = read_text(info["path"], root) if st else None
+    apply_undo(info, text, root)
+    return info, record(info["path"], before, text, f"undo of {change_id}", st, user, None,
+                        undoes=change_id, store=store, root=root, mode_after=info["mode"])
+
+
 def public(info: dict) -> dict:
     keys = ("id", "time", "path", "reason", "by", "snapshot", "undoes", "created", "removed")
     return {k: info.get(k) for k in keys}
@@ -344,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
                                 description="Changes the AI agent made to files in /etc.")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("list", help="all recorded changes (default)")
-    s = sub.add_parser("show", help="the diff of a change (root)")
+    s = sub.add_parser("show", help="the diff of a change (root, if the file is secret)")
     s.add_argument("id")
     s = sub.add_parser("undo", help="put the file back as it was before a change (root)")
     s.add_argument("id")
@@ -367,13 +403,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if os.geteuid() != 0:
             raise ChangeError("undo needs root: sudo ai-changes undo " + args.id)
-        info, text = undo_plan(args.id, ROOT)
-        user = os.environ.get("SUDO_USER") or "root"
-        st = check_target(info["path"], ROOT, must_exist=True)
-        before = read_text(info["path"], ROOT)
-        apply_undo(info, text, ROOT)
-        rec = record(info["path"], before, text, f"undo of {args.id}", st, user, None,
-                     undoes=args.id)
+        info, rec = undo(args.id, os.environ.get("SUDO_USER") or "root")
         print(f"{info['path']} is back as before {args.id} (recorded as {rec['id']})")
         return 0
     except PermissionError as exc:

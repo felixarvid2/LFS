@@ -74,7 +74,7 @@ install -Dm644 "$sys/polkit/lfs.ainative.snapshot.policy" \
 install -Dm644 "$sys/polkit/50-ai-snapshot.rules" /etc/polkit-1/rules.d/50-ai-snapshot.rules
 install -Dm644 "$sys/systemd/ai-snapshot.socket" /usr/lib/systemd/system/ai-snapshot.socket
 install -Dm644 "$sys/systemd/ai-snapshot@.service" /usr/lib/systemd/system/ai-snapshot@.service
-snap_timers="ai-home-snapshot.timer ai-backup.timer"
+snap_units="ai-home-snapshot.timer ai-backup.timer ai-history.socket"
 if [ "$booted" = no ]; then
     snap_layout=yes     # ai-install makes the layout on the disk it installs on
 elif ai-snapshot check; then
@@ -82,7 +82,7 @@ elif ai-snapshot check; then
 else
     snap_layout=no
     echo "    WARNING: snapshots will fail until /.snapshots is set up (docs/agent.md)"
-    echo "    $snap_timers stay off; run this script again once the layout is there"
+    echo "    $snap_units stay off; run this script again once the layout is there"
 fi
 
 echo "==> actions: polkit rule for restarting services and network connections"
@@ -103,6 +103,11 @@ install -Dm644 "$sys/systemd/ai-changes@.service" /usr/lib/systemd/system/ai-cha
 if ! cmp -s /etc/polkit-1/rules.d/50-ai-changes.rules /usr/share/ai/50-ai-changes.rules; then
     echo "    WARNING: the two copies of 50-ai-changes.rules differ"
 fi
+
+echo "==> the program Agentens logg (ai-log): its root helper and polkit actions"
+install -Dm755 "$sys/bin/ai-log-admin" /usr/libexec/ai-log-admin
+install -Dm644 "$sys/polkit/lfs.ainative.log.policy" \
+    /usr/share/polkit-1/actions/lfs.ainative.log.policy
 
 echo "==> polkit: refuse \"ai\" every action the rules above do not handle"
 install -Dm644 "$sys/polkit/99-ai-deny.rules" /etc/polkit-1/rules.d/99-ai-deny.rules
@@ -142,7 +147,9 @@ install -Dm644 "$sys/systemd/ai-flatpak-updates.timer" /usr/lib/systemd/system/a
 echo "==> home snapshots and backups: ai-backup, hourly /home snapshots, disk labelled ai-backup"
 ln -sf "$venv/bin/ai-backup" /usr/bin/ai-backup
 install -d -m755 /var/lib/ai-backup
-for u in ai-home-snapshot.service ai-home-snapshot.timer ai-backup.service ai-backup.timer; do
+# ai-history: people's own files in those snapshots ("Earlier versions" in Hylla).
+for u in ai-home-snapshot.service ai-home-snapshot.timer ai-backup.service ai-backup.timer \
+         ai-history.socket ai-history@.service; do
     install -Dm644 "$sys/systemd/$u" "/usr/lib/systemd/system/$u"
 done
 install -Dm644 "$sys/udev/90-ai-backup.rules" /usr/lib/udev/rules.d/90-ai-backup.rules
@@ -178,9 +185,9 @@ systemctl enable $now ai-snapshot.socket ai-changes.socket ai-health.timer \
 # would fail every hour and turn up in the health check.
 # shellcheck disable=SC2086
 if [ "$snap_layout" = yes ]; then
-    systemctl enable $now $snap_timers
+    systemctl enable $now $snap_units
 else
-    systemctl disable $now $snap_timers 2>/dev/null || true
+    systemctl disable $now $snap_units 2>/dev/null || true
 fi
 # Does nothing until /etc/battery-charge.conf exists.
 systemctl enable battery-charge.service

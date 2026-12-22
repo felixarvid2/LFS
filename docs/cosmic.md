@@ -34,7 +34,7 @@ sudo tools/cosmic/install-all.sh
 sudo systemctl enable cosmic-greeter
 ```
 
-`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)), AI-appen Loriner (`loriner`, se [agent.md](agent.md#loriner)), filhanteraren Hylla, terminalen `ai-terminal`, Kladd, [skrivbordsprogrammen](#skrivbordsprogrammen) (`lfs-programs`) och, om Flatpak finns, Programbutiken (`ai-store`). Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
+`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)), Agentens logg (`ai-log`, se [agent.md](agent.md#agentens-logg)), AI-appen Loriner (`loriner`, se [agent.md](agent.md#loriner)), filhanteraren Hylla, terminalen `ai-terminal`, Kladd, [skrivbordsprogrammen](#skrivbordsprogrammen) (`lfs-programs`) och, om Flatpak finns, Programbutiken (`ai-store`). Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
 
 Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämtar sina crates från crates.io.
 
@@ -42,7 +42,7 @@ Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämt
 
 Två egna program med egna repon används i stället för COSMIC Files och COSMIC Terminal:
 
-- **[Hylla](https://github.com/felixarvid2/Linux-file-manager)** (`recipes/hylla`): filhanterare med kolumner, delad vy, snabbtitt, etiketter, ångra och en karta över vad som tar plats. Ctrl+J frågar agenten om filerna du ser, se [agent.md](agent.md#filhanteraren). F1 visar kortkommandona.
+- **[Hylla](https://github.com/felixarvid2/Linux-file-manager)** (`recipes/hylla`): filhanterare med kolumner, delad vy, snabbtitt, etiketter, ångra och en karta över vad som tar plats. Ctrl+J frågar agenten om filerna du ser, se [agent.md](agent.md#filhanteraren). Ctrl+Shift+H visar tidigare versioner av en fil eller mapp ur ögonblicksbilderna av `/home`, se [agent.md](agent.md#tidigare-versioner-av-dina-filer). F1 visar kortkommandona.
 - **[ai-terminal](https://github.com/felixarvid2/terminal)** (`recipes/ai-terminal`): terminal där agenten förklarar fel (Ctrl+Shift+E) och svarar på frågor (Ctrl+Shift+A). Den använder samma agent som resten av systemet och kräver att du är med i `ai-users`.
 
 | Var | Används | Ändras i |

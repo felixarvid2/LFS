@@ -33,6 +33,9 @@ CASES = [
     ("org.bluez.Agent1", "ai", {}, "no"),
     ("org.freedesktop.Flatpak.app-install", "ai", {}, "no"),
     ("org.freedesktop.timedate1.set-time", "ai", {}, "no"),
+    ("lfs.ainative.log.approvals", "ai", {}, "no"),
+    ("lfs.ainative.log.approve", "ai", {}, "no"),
+    ("lfs.ainative.log.undo", "ai", {}, "no"),
     # left to their defaults, for ai-flatpak-updates
     ("org.freedesktop.Flatpak.appstream-update", "ai", {}, None),
     ("org.freedesktop.Flatpak.metadata-update", "ai", {}, None),
@@ -41,6 +44,7 @@ CASES = [
     ("org.freedesktop.systemd1.manage-units", "felix", {"unit": "cups.service", "verb": "restart"}, None),
     ("lfs.ainative.snapshot.create", "felix", {}, None),
     ("lfs.ainative.changes.edit-file", "felix", {"path": "/etc/locale.conf"}, None),
+    ("lfs.ainative.log.approve", "felix", {}, None),
     ("org.freedesktop.login1.power-off", "root", {}, None),
 ]
 

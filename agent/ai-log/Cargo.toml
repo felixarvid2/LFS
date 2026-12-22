@@ -1,0 +1,30 @@
+[package]
+name = "ai-log"
+version = "0.1.0"
+edition = "2024"
+description = "What the AI agent has done on AI-native LFS: every change with its diff and an undo button, its tool calls, and which tools run without asking"
+publish = false
+
+[dependencies]
+jiff = "0.2"
+serde_json = "1"
+sha2 = "0.11"
+tokio = { version = "1", features = ["process", "rt", "time"] }
+
+# The same libcosmic as cosmic-applet-ai and recipes/cosmic-applets (epoch 1.12.0).
+# Without the wgpu feature on purpose: windows are drawn by the CPU, so the
+# program never wakes the NVIDIA card.
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic"
+rev = "be7937d5c2495d002311709d0e68c3f8f845265a"
+default-features = false
+features = ["dbus-config", "tokio", "wayland", "winit"]
+
+[features]
+# Only for screenshots in a test compositor: AI_LOG_DEMO unfolds a change.
+demo = []
+
+[profile.release]
+opt-level = 3
+panic = "abort"
+lto = "thin"

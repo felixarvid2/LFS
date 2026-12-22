@@ -23,7 +23,7 @@ def _installed() -> set[str]:
     assert loop, "the loop over the backup units moved"
     if "/usr/lib/systemd/system/$u" in paths:
         paths.discard("/usr/lib/systemd/system/$u")
-        paths |= {f"/usr/lib/systemd/system/{u}" for u in loop.group(1).split()}
+        paths |= {f"/usr/lib/systemd/system/{u}" for u in loop.group(1).replace("\\", " ").split()}
     return {p for p in paths if p not in NOT_INSTALLED and not p.startswith("/etc/ai")}
 
 
@@ -39,7 +39,7 @@ def test_every_enabled_unit_is_disabled():
     enabled = set()
     for block in re.findall(r'systemctl enable(?: --now)?((?:[^\n]*\\\n)*[^\n]*)', INSTALL):
         enabled |= {w for w in block.replace("\\", " ").split() if "." in w}
-    enabled |= set(re.search(r'snap_timers="([^"]+)"', INSTALL).group(1).split())
+    enabled |= set(re.search(r'snap_units="([^"]+)"', INSTALL).group(1).split())
     assert enabled, "found no systemctl enable in install-agent.sh"
     missing = sorted(u for u in enabled if u not in UNINSTALL)
     assert not missing, f"uninstall-agent.sh does not disable: {missing}"

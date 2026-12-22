@@ -36,7 +36,7 @@ echo "==> stopping and disabling the units"
 units="ai-goose.service ai-llm.service ai-snapshot.socket ai-changes.socket
     ai-health.timer ai-advisories.timer ai-firmware.timer ai-home-snapshot.timer ai-backup.timer
     ai-upstream.timer ai-flatpak-updates.timer ai-disk-health.timer
-    battery-charge.service ai-firstboot.service"
+    ai-history.socket battery-charge.service ai-firstboot.service"
 # shellcheck disable=SC2086
 systemctl disable --now $units 2>/dev/null || true
 systemctl --global disable ai-health-notify.path ai-health-notify.service 2>/dev/null || true
@@ -48,7 +48,8 @@ rm -f -- \
     /etc/polkit-1/rules.d/50-ai-changes.rules \
     /etc/polkit-1/rules.d/99-ai-deny.rules \
     /usr/share/polkit-1/actions/lfs.ainative.snapshot.policy \
-    /usr/share/polkit-1/actions/lfs.ainative.changes.policy
+    /usr/share/polkit-1/actions/lfs.ainative.changes.policy \
+    /usr/share/polkit-1/actions/lfs.ainative.log.policy
 rm -rf -- /usr/share/ai
 
 echo "==> systemd units and udev rules"
@@ -72,6 +73,8 @@ rm -f -- \
     /usr/lib/systemd/system/ai-flatpak-updates.timer \
     /usr/lib/systemd/system/ai-home-snapshot.service \
     /usr/lib/systemd/system/ai-home-snapshot.timer \
+    /usr/lib/systemd/system/ai-history.socket \
+    /usr/lib/systemd/system/ai-history@.service \
     /usr/lib/systemd/system/ai-backup.service \
     /usr/lib/systemd/system/ai-backup.timer \
     /usr/lib/systemd/system/ai-disk-health.service \
@@ -91,7 +94,7 @@ rm -f -- \
     /usr/bin/ai-changes /usr/bin/ai-health /usr/bin/ai-restarts \
     /usr/bin/ai-advisories /usr/bin/ai-firmware /usr/bin/ai-flatpak-updates /usr/bin/ai-backup \
     /usr/bin/ai-disk-health /usr/bin/ai-battery-charge /usr/bin/ai-local \
-    /usr/libexec/ai-firstboot
+    /usr/libexec/ai-firstboot /usr/libexec/ai-log-admin
 rm -rf -- /usr/lib/pop-launcher/plugins/ai /opt/ai/venv
 rmdir /opt/ai 2>/dev/null || true
 

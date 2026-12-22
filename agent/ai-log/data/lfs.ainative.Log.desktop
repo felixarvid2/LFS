@@ -1,0 +1,15 @@
+[Desktop Entry]
+Name=Agent Log
+Name[sv]=Agentens logg
+GenericName=What the AI agent has done
+GenericName[sv]=Vad AI-agenten har gjort
+Comment=See and undo the agent's changes, and choose what it may do without asking
+Comment[sv]=Se och ångra agentens ändringar, och välj vad den får göra utan att fråga
+Type=Application
+Exec=ai-log
+Terminal=false
+Categories=COSMIC;System;Settings;
+Keywords=AI;Agent;Log;Changes;Undo;History;Approvals;Permissions;
+Keywords[sv]=AI;Agent;Logg;Ändringar;Ångra;Historik;Godkännanden;Behörigheter;
+Icon=lfs.ainative.Log
+StartupNotify=true

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Installed to /usr/share/polkit-1/actions/ by system/install-agent.sh.
+     The program "Agentens logg" (ai-log) runs /usr/libexec/ai-log-admin with
+     pkexec; the first argument decides which action it is. The agent (user
+     "ai") is refused all of them by 99-ai-deny.rules. -->
+<policyconfig>
+  <vendor>AI-native LFS</vendor>
+  <action id="lfs.ainative.log.approvals">
+    <description>See which of the AI agent's tools run without asking</description>
+    <description xml:lang="sv">Se vilka av agentens verktyg som körs utan att fråga</description>
+    <message>Authentication is required to see the agent's standing approvals</message>
+    <message xml:lang="sv">Lösenordet behövs för att visa agentens godkännanden</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/ai-log-admin</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">approvals</annotate>
+  </action>
+  <action id="lfs.ainative.log.diff">
+    <description>See what the AI agent changed in a file that is not for everyone</description>
+    <description xml:lang="sv">Se vad agenten ändrat i en fil som inte alla får läsa</description>
+    <message>Authentication is required to see this change: not everyone may read the file</message>
+    <message xml:lang="sv">Lösenordet behövs för att visa ändringen: alla får inte läsa filen</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/ai-log-admin</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">diff</annotate>
+  </action>
+  <action id="lfs.ainative.log.undo">
+    <description>Undo a change the AI agent made</description>
+    <description xml:lang="sv">Ångra en ändring som agenten gjort</description>
+    <message>Authentication is required to undo the agent's change</message>
+    <message xml:lang="sv">Lösenordet behövs för att ångra agentens ändring</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/ai-log-admin</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">undo</annotate>
+  </action>
+  <action id="lfs.ainative.log.approve">
+    <description>Choose which of the AI agent's tools run without asking</description>
+    <description xml:lang="sv">Välj vilka av agentens verktyg som körs utan att fråga</description>
+    <message>Authentication is required to change what the agent may do without asking</message>
+    <message xml:lang="sv">Lösenordet behövs för att ändra vad agenten får göra utan att fråga</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/ai-log-admin</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">approve</annotate>
+  </action>
+</policyconfig>

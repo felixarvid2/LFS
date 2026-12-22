@@ -615,6 +615,14 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] *Program* med *Processer* rullar mjukt i helskärm, med hundratals rader (Programbutiken gjorde det inte först, se `style` i `agent/ai-store/src/app.rs`)
   - [ ] NVIDIA-kortet somnar med panelen öppen på *Översikt*: `runtime_status` blir `suspended`. Med *Grafik* öppen och inga program på kortet somnar det också, inom några minuter
   - [ ] `prime-run glxgears`: *Grafik* visar kortets belastning och `glxgears` bland programmen som håller det vaket
+- [ ] Agentens logg (`ai-log`, installerad av `install-all.sh`, se [agent.md](agent.md#agentens-logg)):
+  - [ ] syns i startprogrammet med ikon, även när du söker på "ångra"
+  - [ ] be agenten ändra en rad i en fil den får ändra. Ändringen syns under *Ändringar* inom några sekunder, med rätt skillnad
+  - [ ] *Ångra…* frågar efter ditt lösenord, filen är tillbaka och raden står som *Ångrad*. Avbryt i lösenordsrutan ger inget felmeddelande
+  - [ ] ändra filen för hand efteråt: då står det *Ändrad sedan dess*, utan ångra-knapp
+  - [ ] *Verktyg den använt* visar det agenten nyss gjorde
+  - [ ] *Godkännanden* visas utan lösenord. Sätt *Starta om en tjänst* till *Tillåt alltid* och spara: agenten startar om `cups` utan att fråga. Sätt tillbaka
+  - [ ] `sudo -u ai pkexec /usr/libexec/ai-log-admin approvals` nekas
 - [ ] Loriner (`loriner`, installerad av `install-all.sh`, se [agent.md](agent.md#loriner)):
   - [ ] syns i startprogrammet med ikon och startar direkt
   - [ ] *Datorns egen AI*: systemagenten är ansluten. Fråga "vilka tjänster har fallerat?", och svara på en fråga om ett verktyg i fönstret
@@ -636,6 +644,9 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] *Föreslå en ordning i mappen* i en mapp med skräp ger ett kort med rader att kryssa ur. *Gör det*, sedan Ctrl+Z, och mappen är som förut
   - [ ] *Sammanfatta den här* med en markerad pdf svarar på innehållet, och *Hitta filmer större än 1 GB* öppnar en sökning
   - [ ] förslagen är begripliga även med den lokala modellen
+  - [ ] *Tidigare versioner…* (Ctrl+Shift+H) på en textfil som du ändrat och sparat, efter `sudo systemctl start ai-home-snapshot` före ändringen: skillnaden stämmer, *Återställ* lägger tillbaka den, och Ctrl+Z ångrar
+  - [ ] samma sak på en mapp där du tagit bort en fil: den står överst som *borttagen* och går att återställa
+  - [ ] en annan användares filer syns inte, och `sudo -u ai python3 -c "import socket; s=socket.socket(socket.AF_UNIX); s.connect('/run/ai-history.sock'); print(s.recv(200))"` nekas
   - [ ] följer COSMIC:s tema och accentfärg när de ändras
   - [ ] kopiera och klistra in filer mellan Hylla och COSMIC Files, och papperskorgen är gemensam
   - [ ] ett USB-minne syns, monteras med ett klick utan lösenord och matas ut. Ett krypterat frågar efter lösenordet

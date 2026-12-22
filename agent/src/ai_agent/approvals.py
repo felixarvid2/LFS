@@ -36,6 +36,7 @@ from .config import ConfigError, load_config
 
 PERMISSIONS = Path(os.environ.get("AI_GOOSE_PERMISSIONS",
                                   "/var/lib/ai/.config/goose/permission.yaml"))
+UNIT = "ai-goose.service"
 USER = "user"            # goose's section for the user's own choices
 LISTS = ("always_allow", "ask_before", "never_allow")
 SERVERS = ("systemd", "packages", "network", "hardware", "snapshot", "actions", "changes")
@@ -145,15 +146,18 @@ def _ai_ids() -> tuple[int, int] | None:
     return pw.pw_uid, pw.pw_gid
 
 
+def asks(tool: Tool, mode: str) -> bool:
+    """Whether goose asks before the tool, without a standing choice."""
+    return not (mode == "auto" or (mode == "smart_approve" and tool.read_only))
+
+
 def _default(tool: Tool, mode: str) -> str:
-    if mode == "auto":
-        return "runs (mode auto)"
-    if mode == "smart_approve" and tool.read_only:
-        return "runs (reads only)"
-    return "asks"
+    if asks(tool, mode):
+        return "asks"
+    return "runs (mode auto)" if mode == "auto" else "runs (reads only)"
 
 
-def _mode() -> str:
+def current_mode() -> str:
     try:
         return load_config().goose.mode
     except ConfigError:
@@ -162,7 +166,7 @@ def _mode() -> str:
 
 def show(tools: list[Tool], data: dict, out=None) -> None:
     out = out or sys.stdout
-    mode = _mode()
+    mode = current_mode()
     choices = standing(data)
     label = {"always_allow": "ALWAYS ALLOWED", "never_allow": "NEVER ALLOWED",
              "ask_before": "asks (set)"}
@@ -181,7 +185,7 @@ def _restart(no_restart: bool) -> None:
     if no_restart:
         print("ai-goose.service not restarted: the change applies from its next start")
         return
-    subprocess.run(["systemctl", "try-restart", "ai-goose.service"], check=False)
+    subprocess.run(["systemctl", "try-restart", UNIT], check=False)
     print("ai-goose.service restarted (if it was running)")
 
 

@@ -1,0 +1,34 @@
+# The agent's log: every change it has made with its diff and an undo button,
+# the calls to its tools, and which tools it may use without asking. The
+# source is in this repository (agent/ai-log), like ai-monitor's, so there is
+# no [[source]]. Keep the version equal to agent/ai-log/Cargo.toml.
+
+[package]
+name = "ai-log"
+version = "0.1.0"
+description = "What the AI agent has changed and done, with undo, and its standing approvals"
+
+[depends]
+# The same libraries as ai-monitor: libxkbcommon at build time, Wayland
+# opened at run time. polkit (pkexec) and /usr/libexec/ai-log-admin
+# (install-agent.sh) are used at run time.
+build = ["rustc", "libxkbcommon"]
+run = ["cosmic-session"]
+
+[build]
+script = '''
+tar -C "$RECIPE_DIR/../../agent/ai-log" --exclude=./target -cf - . | tar -xf -
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/ai-log "$PKG/usr/bin/ai-log"
+install -Dm644 data/lfs.ainative.Log.desktop \
+    "$PKG/usr/share/applications/lfs.ainative.Log.desktop"
+install -Dm644 data/lfs.ainative.Log.svg \
+    "$PKG/usr/share/icons/hicolor/scalable/apps/lfs.ainative.Log.svg"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -qtf "$LPKG_ROOT/usr/share/icons/hicolor" || true
+'''

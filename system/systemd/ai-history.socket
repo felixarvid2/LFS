@@ -1,0 +1,15 @@
+[Unit]
+Description=People's own files in the snapshots of /home (socket)
+Documentation=file:///usr/share/doc/ai-native-lfs/agent.md
+
+[Socket]
+ListenStream=/run/ai-history.sock
+# Anyone may connect: ai-historyd asks the kernel who it is, gives people
+# their own home directory and refuses everyone else, the agent included.
+SocketMode=0666
+Accept=yes
+MaxConnections=16
+MaxConnectionsPerSource=4
+
+[Install]
+WantedBy=sockets.target
