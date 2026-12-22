@@ -31,6 +31,8 @@ pub struct Apps {
     pub list: Vec<Arc<App>>,
     pub locales: Arc<[String]>,
     all: Vec<Arc<DesktopEntry>>,
+    /// Names that programs have as they are.
+    taken: HashSet<String>,
 }
 
 /// More words that people use for a page than its own keywords.
@@ -60,9 +62,10 @@ fn also_called(page: &str) -> &'static [&'static str] {
     }
 }
 
-/// "COSMIC Filer" is called Filer here: there is no other.
-fn short(name: &str) -> &str {
-    name.trim().strip_prefix("COSMIC ").unwrap_or(name.trim())
+/// "COSMIC Filer" is called Filer here, unless another program has that name.
+fn short<'a>(name: &'a str, taken: &HashSet<String>) -> &'a str {
+    let name = name.trim();
+    name.strip_prefix("COSMIC ").filter(|n| !taken.contains(*n)).unwrap_or(name)
 }
 
 fn page(entry: &DesktopEntry) -> Option<String> {
@@ -102,8 +105,12 @@ impl Apps {
             if !seen.insert(entry.appid.clone()) || entry.hidden() || entry.type_() != Some("Application") {
                 continue;
             }
-            let entry = Arc::new(entry);
-            apps.all.push(entry.clone());
+            if !entry.no_display() && let Some(name) = entry.name(&apps.locales) {
+                apps.taken.insert(name.trim().to_string());
+            }
+            apps.all.push(Arc::new(entry));
+        }
+        for entry in apps.all.clone() {
             let page = page(&entry);
             if (entry.no_display() && page.is_none())
                 || !here(&entry, desktops)
@@ -112,7 +119,7 @@ impl Apps {
             {
                 continue;
             }
-            apps.list.push(Arc::new(App::new(entry, page, &apps.locales)));
+            apps.list.push(Arc::new(App::new(entry, page, &apps.locales, &apps.taken)));
         }
         apps.list.sort_by_cached_key(|a| fold(&a.name));
         apps
@@ -144,7 +151,7 @@ impl Apps {
             });
         match entry {
             Some(e) => (
-                e.name(&self.locales).map_or_else(|| app_id.to_string(), |n| short(&n).to_string()),
+                e.name(&self.locales).map_or_else(|| app_id.to_string(), |n| short(&n, &self.taken).to_string()),
                 e.icon().unwrap_or(app_id).to_string(),
             ),
             None => (app_id.rsplit('.').next().unwrap_or(app_id).to_string(), app_id.to_string()),
@@ -153,10 +160,10 @@ impl Apps {
 }
 
 impl App {
-    fn new(entry: Arc<DesktopEntry>, page: Option<String>, locales: &[String]) -> Self {
+    fn new(entry: Arc<DesktopEntry>, page: Option<String>, locales: &[String], taken: &HashSet<String>) -> Self {
         let id = entry.appid.clone();
         let full = entry.name(locales).map_or_else(|| id.clone(), |n| n.trim().to_string());
-        let name = short(&full).to_string();
+        let name = short(&full, taken).to_string();
         let generic = entry.generic_name(locales).unwrap_or_default().trim().to_string();
         let comment = entry.comment(locales).unwrap_or_default().trim().to_string();
         let mut also: Vec<String> = vec![fold(&generic), fold(&full)];
@@ -227,6 +234,17 @@ pub mod tests {
         let hit = |i: usize, q: &str| a.list[i].found.score(&words(q)).is_some();
         assert!(hit(0, "katalog") && hit(0, "files") && hit(0, "filer"));
         assert!(hit(1, "upplösning") && hit(1, "skarm") && !hit(1, "cosmic"));
+    }
+
+    #[test]
+    fn cosmic_only_where_it_tells_them_apart() {
+        let a = apps(&[
+            ("com.system76.CosmicTerm", "Name=COSMIC Terminal\nExec=cosmic-term"),
+            ("com.system76.CosmicFiles", "Name=COSMIC Files\nExec=cosmic-files"),
+            ("lfs.ainative.Terminal", "Name=Terminal\nExec=ai-terminal"),
+        ]);
+        assert_eq!(a.list.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["COSMIC Terminal", "Files", "Terminal"]);
+        assert_eq!(a.of_window("com.system76.CosmicTerm").0, "COSMIC Terminal");
     }
 
     #[test]

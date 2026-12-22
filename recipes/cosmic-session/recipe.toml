@@ -17,4 +17,8 @@ build = ["rustc", "just"]
 script = '''
 just build-release --locked
 just rootdir="$PKG" prefix=/usr install
+list="$PKG/usr/share/applications/cosmic-mimeapps.list"
+sed -i -E 's/^(inode\/(directory|mount-point))=/&se.hylla.Hylla.desktop;/' "$list"
+sed -i '/^inode\/directory=/i x-scheme-handler/terminal=lfs.ainative.Terminal.desktop;com.system76.CosmicTerm.desktop' "$list"
+[ "$(grep -c -e '^inode/.*=se.hylla.Hylla.desktop;com' -e '^x-scheme-handler/terminal=lfs' "$list")" = 3 ]
 '''

@@ -33,7 +33,7 @@
 | Startprogrammet | `ai-launcher` (`agent/ai-launcher`, Rust och libcosmic) | Super och Alt+Tab: program, fönster, inställningar, filer och agenten i en sökning, i stället för COSMIC Launcher. Se [Startprogrammet](#startprogrammet) |
 | Plugin för Pop!_OS | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC Launcher öppnar frågan i en terminal med `ai`. Behövs bara där COSMIC Launcher finns kvar |
 | Panel-applet | `cosmic-applet-ai` (`agent/cosmic-applet-ai`, Rust och libcosmic) | Samtal med agenten och knappar för godkännanden i COSMIC-panelen, via ACP |
-| Terminalen | `ai-terminal` ([eget repo](https://github.com/felixarvid2/terminal), Rust och alacritty_terminal) | Agenten förklarar fel och föreslår kommandon i terminalen. Se [Terminalen](#terminalen) |
+| Terminalen | `ai-terminal` ([eget repo](https://github.com/felixarvid2/terminal), Rust och wgpu) | Förklarar kommandon som misslyckas och föreslår nya, via ACP. Se [Terminalen](#terminalen) |
 | Systempanelen | `ai-monitor` (`agent/ai-monitor`, Rust och libcosmic) | Hälsokollens fynd, program, tjänster och resurser i ett fönster, i stället för COSMIC Monitor |
 | Programbutiken | `ai-store` (`agent/ai-store`, Rust och libcosmic) | Program från Flathub, i stället för COSMIC Store. *Fråga agenten* om ett program innan du installerar det. Se [flatpak.md](flatpak.md#programbutiken) |
 
@@ -177,14 +177,14 @@ sudo ai-approvals reset                    # ta bort alla stående val
 
 ## Terminalen
 
-`ai-terminal` är en terminal där agenten förklarar fel och föreslår kommandon. Den ritas av grafikkortet, på kortet som skärmen sitter på. Källkoden ligger i ett eget repo, [felixarvid2/terminal](https://github.com/felixarvid2/terminal), och receptet är låst till en commit därifrån. `tools/cosmic/install-all.sh` installerar den. COSMIC Terminal finns kvar bredvid.
+I `ai-terminal` förklarar agenten fel och föreslår kommandon. Hur den används i stället för COSMIC Terminal står i [cosmic.md](cosmic.md#filhanteraren-och-terminalen).
 
 - **Förklara** visas när ett kommando misslyckas (eller Ctrl+Shift+E). Agenten får kommandot, felkoden och utskriften, och svarar i en panel i fönstret. Ctrl+Shift+A öppnar panelen för egna frågor.
 - **Infoga** lägger ett föreslaget kommando på prompten. Det körs först när du trycker Enter.
 - **Inget skickas förrän du ber om det.** Lösenord och nycklar som matchar reglerna i `[privacy]` i `agent.toml` stryks först, och *Visa det som skickades* visar vad agenten fick.
 - **Verktyg** godkänns i panelen, som i startprogrammet.
 
-Startprogrammet, Systempanelen, Programbutiken och hälsokollens notiser öppnar sina frågor i `ai-terminal` när den är installerad. `AI_TERMINAL` väljer en annan. `ai-terminal --check "hej"` provar förbindelsen med agenten.
+`ai-terminal --check "hej"` provar förbindelsen med agenten.
 
 ## Systempanelen
 
