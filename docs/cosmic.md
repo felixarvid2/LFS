@@ -32,7 +32,7 @@ sudo tools/cosmic/install-all.sh
 sudo systemctl enable cosmic-greeter
 ```
 
-`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)) och Kladd. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
+`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)) och Kladd. Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
 
 Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämtar sina crates från crates.io.
 

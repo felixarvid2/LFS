@@ -592,6 +592,15 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Startprogrammet med `ai` som i A6, men från `/usr/lib/pop-launcher/plugins/ai`
 - [ ] Panel-appleten "AI agent" finns i panelen från början, före notiserna, och fungerar som i A8
 - [ ] `ai-health-notify` startar i COSMIC-sessionen (`systemctl --user status ai-health-notify.path`), och notiserna fungerar som i A9
+- [ ] Systempanelen (`ai-monitor`, installerad av `install-all.sh`, se [agent.md](agent.md#systempanelen)):
+  - [ ] syns i startprogrammet med ikon, också när du söker på "process" eller "minne", och COSMIC Monitor finns inte där
+  - [ ] *Program* visar Firefox och COSMIC-programmen med sina riktiga namn och ikoner, och en rad per program
+  - [ ] *Avsluta* stänger ett program du har startat
+  - [ ] *Tjänster*: starta om `cups`. polkit-dialogen kommer upp, och tjänsten är igång efteråt. *Logg* visar rader
+  - [ ] *Hälsa*: *Fråga agenten* öppnar COSMIC Terminal med `ai` och frågan. *Kontrollera nu* ger en ny tid
+  - [ ] *Värme och batteri* stämmer med `sensors` och COSMIC:s batteriapplet
+  - [ ] NVIDIA-kortet somnar med panelen öppen på *Översikt*: `runtime_status` blir `suspended`. Med *Grafik* öppen och inga program på kortet somnar det också, inom några minuter
+  - [ ] `prime-run glxgears`: *Grafik* visar kortets belastning och `glxgears` bland programmen som håller det vaket
 - [ ] Kladd (installerad av `install-all.sh`):
   - [ ] syns i startprogrammet med ikon
   - [ ] öppnar en `.md`, en `.docx` och en `.pdf` vid dubbelklick i filhanteraren (standardprogram via `/etc/xdg/mimeapps.list`)

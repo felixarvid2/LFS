@@ -32,6 +32,7 @@
 | Klient | `ai` (`agent/src/ai_agent/cli.py`) | Frågar agenten från en terminal via ACP och frågar dig innan verktyg körs |
 | Launcher | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC:s launcher öppnar frågan i en terminal med `ai` |
 | Panel-applet | `cosmic-applet-ai` (`agent/cosmic-applet-ai`, Rust och libcosmic) | Samtal med agenten och knappar för godkännanden i COSMIC-panelen, via ACP |
+| Systempanelen | `ai-monitor` (`agent/ai-monitor`, Rust och libcosmic) | Hälsokollens fynd, program, tjänster och resurser i ett fönster, i stället för COSMIC Monitor |
 
 ## Installation
 
@@ -134,6 +135,29 @@ sudo ai-approvals reset                    # ta bort alla stående val
   - `cosmic-applet-ai --check "fråga"` skriver också ut svaret. Godkännanden nekas alltid i det läget.
   - Loggning: `RUST_LOG=debug`.
 - Appleten är en separat ACP-klient. Den ser bara sina egna sessioner, inte samtal i `ai`.
+
+## Systempanelen
+
+![Översikten: två fynd från hälsokollen och kort för processor, minne, grafik, disk, nätverk och batteri](bilder/ai-monitor.png)
+
+*Demobygge i en weston-kompositor utan skärm. Hälsofynden, grafiken, diskens hastighet, nätverket, temperaturen och batteriet är påhittade, och resten är containerns. Alltså inte laptopen.*
+
+`ai-monitor` är ett eget program i menyn (*Systempanel*, eller *System Panel* på engelska) och ersätter COSMIC Monitor. Det byggs med lpkg (`recipes/ai-monitor`) och installeras av `tools/cosmic/install-all.sh`.
+
+| Sida | Visar |
+|---|---|
+| Översikt | Hälsokollens läge och ett kort per resurs. Ett klick på kortet öppnar sidan |
+| Hälsa | Alla fynd i `/var/lib/ai-health/report.json`, allvarligast först, med *Fråga agenten*. *Kontrollera nu* startar `ai-health.service` |
+| Program | Allt som körs, ett program per rad: en webbläsare med fyrtio processer är en rad med summan. *Processer* visar dem en och en. Sök, sortera, *Avsluta* och *Tvinga* |
+| Tjänster | systemds tjänster, de trasiga först: starta, stoppa, starta om och läs loggen. Både systemets och dina egna |
+| Processor, Minne, Grafik, Disk, Nätverk | De senaste två minuterna, och fakta. Håll pekaren över kurvan för ett värde |
+| Värme och batteri | Batteriets laddning, slitage och effekt, temperaturer och fläktar |
+
+- **Fråga agenten** öppnar en terminal med `ai -i` och frågan, som hälsokollens notiser. Terminalen väljs på samma sätt som i launchern (`AI_TERMINAL`). Frågan om ett program har med namnet, processorn och minnet, men aldrig kommandoraden, eftersom den kan innehålla lösenord.
+- **Rättigheter:** panelen kör som du och har inga egna rättigheter. Du kan bara avsluta dina egna program. Ändringar av systemets tjänster går genom `systemctl`, och polkit frågar efter lösenordet. Panelen frågar alltid innan den avslutar, stoppar eller startar om något, och varnar när det skulle logga ut dig.
+- **NVIDIA-kortet får sova:** ett kort som vilar mäts aldrig, och panelen ritas av processorn. Ett vaket kort frågas (med `nvidia-smi`) bara när sidan *Grafik* är öppen, och bara var 30:e sekund när det är sysslolöst. Sidan visar också vilka av dina program som håller kortet vaket.
+- **En viss sida** öppnas med till exempel `ai-monitor health` eller `ai-monitor gpu`. Ctrl+F går till sökfältet.
+- **Finns i COSMIC Monitor men inte här:** grafikkortets användning per process, och kolumnen med processens prioritet.
 
 ## Hälsokollen
 
