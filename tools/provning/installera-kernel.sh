@@ -1,16 +1,16 @@
 #!/usr/bin/bash
-# Install the lpkg-built kernel 7.3.8-ai next to Pop!_OS as a ONE-TIME boot
+# Install the lpkg-built kernel (KV below) next to Pop!_OS as a ONE-TIME boot
 # entry. The default boot entry is not changed: only the next boot uses it.
 #
 #   sudo bash /home/felix/lfs-provning/installera-kernel.sh
-#   sudo reboot            # boots 7.3.8-ai once, the test runs by itself
+#   sudo reboot            # boots it once, the test runs by itself
 #   (reboot again to get back to the normal Pop!_OS kernel)
 #
 # Remove everything again:  sudo bash /home/felix/lfs-provning/ta-bort-kernel.sh
 set -euo pipefail
 D=/home/felix/lfs-provning
-KV=7.3.8-ai
-PKG=${PKG:-$D/linux-7.3.8.tar.xz}
+KV=${KV:-7.3.10-ai}
+PKG=${PKG:-$D/linux-${KV%-ai}.tar.xz}
 ESP=/boot/efi
 ROOT_PARTUUID=$(findmnt -no PARTUUID /)
 

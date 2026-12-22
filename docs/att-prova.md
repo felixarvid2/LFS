@@ -21,6 +21,10 @@ Kör pip-raden igen efter varje `git pull`. Venv:en har en kopia av agenten, och
 
 ### A1. Kernel 7.3.8-ai med den senaste konfigurationen
 
+**Receptet är nu 7.3.10** (2026-12-22), med NAT för containrar och IPv6-routing för VPN tillagt i konfigurationen. Resultaten nedan gäller 7.3.8. Provskripten installerar 7.3.10. En äldre provkernel tas bort med `sudo KV=7.3.8-ai bash ta-bort-kernel.sh`.
+
+- [ ] 7.3.10-ai startar, och wifi, ljud, Bluetooth och `nvidia-smi` fungerar som med 7.3.8
+
 Kerneln startade 2026-12-10 (se [`provbygge.md`](provbygge.md)), men konfigurationen har ändrats sedan dess. Bygg om med `lpkg build linux`, installera med `tools/provning/installera-kernel.sh` och starta om en gång.
 
 - [x] Wifi, Bluetooth och ljudkort hittas som förut (`resultat-kernel.txt` skrivs av sig själv)

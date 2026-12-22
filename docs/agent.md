@@ -728,7 +728,7 @@ En laptop som mest sitter i laddaren håller längre om batteriet inte står på
 | `bus/platform/drivers/ideapad_acpi/*/conservation_mode` | Lenovo med äldre kärnor | `1` är sparläget på |
 | `class/power_supply/BAT0/charge_control_end_threshold` | ThinkPad, ASUS, Framework med flera | Procenten laddningen stannar vid |
 
-Kernel 7.3.8-ai har `CONFIG_IDEAPAD_LAPTOP=m`, så Legion får `charge_types`. Inställningen står i `/etc/battery-charge.conf`:
+Kerneln har `CONFIG_IDEAPAD_LAPTOP=m`, så Legion får `charge_types`. Inställningen står i `/etc/battery-charge.conf`:
 
 ```ini
 mode = long-life     # standard, long-life eller fast

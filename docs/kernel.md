@@ -44,9 +44,14 @@ Receptet bygger konfigurationen i fem steg:
 4. **Fragmentet [`hardware.config`](../recipes/linux/hardware.config)** (om det finns) slås ihop efter `ai-native.config`. Det är framtaget ur `lsmod.txt` och slår på det `defconfig` saknar: Realtek RTL8852BE-wifi (rtw89), MediaTek-Bluetooth, AMD ACP/SOF-ljud med SoundWire, KVM, PSP/TEE och `amd_pmf`, `ideapad_laptop`, NPU:n (`amdxdna`), AES-NI och `ntsync` för Wine/Proton.
 5. **`make olddefconfig`**
 
-Båda fragmenten är validerade mot 7.3.8 genom receptets egna steg: alla 163 + 66 symboler hamnar som det står (senast kontrollerat 2026-12-22, efter raderna för containrar och VPN). Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
+Båda fragmenten är validerade mot 7.3.10 genom receptets egna steg: alla 163 + 66 symboler hamnar som det står (senast kontrollerat 2026-12-22, efter raderna för containrar och VPN). Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
 
-Provbyggt 2026-12-09 med exakt den här konfigurationen (på en annan maskin, inte målet):
+Provbyggt 2026-12-22: 7.3.10 med den här konfigurationen (i en container, inte på laptopen):
+- `lpkg build linux` på 4 vCPU: 35 min, varav 20 min kompilering och resten paketering. Inga fel eller varningar, 266 moduler (63 MB), `bzImage` 16 MB. Ingen mikrokod byggdes in, eftersom byggmaskinen har en Intel-processor.
+- `nvidia-open` 620.73.04 mot samma träd: 94 s, inga fel, vermagic `7.3.10-ai`, inga olösta symboler.
+- Startad i qemu: brandväggens regler och regler som netavarks (NAT, `fib`, `ct mark`) laddas, och `cpu.max` och `pids.max` finns. Utan NAT-modulerna avvisas netavark-reglerna.
+
+Provbyggt 2026-12-09 med 7.3.8 och den dåvarande konfigurationen (på en annan maskin, inte målet):
 - `make -j4` på 4 vCPU (Xeon 2,1 GHz): 14 min, utan varningar. Det blev 200 moduler (58 MB), och `bzImage` blev 16 MB. På laptopens Ryzen 7 med `-j16` blir det troligen 4–6 min.
 - `nvidia-open` 620.73.04 mot samma träd: 61 s, inga fel, vermagic `7.3.8-ai`. NVIDIA-bygget ger tusentals objtool-varningar (`'naked' return found in MITIGATION_RETHUNK build`). De kommer från NVIDIA:s förkompilerade `nv-kernel.o_binary` och är väntade.
 - Objtool behöver libelf-headers (`gelf.h`). På LFS kommer de från elfutils i kapitel 8, som receptet redan kräver.
