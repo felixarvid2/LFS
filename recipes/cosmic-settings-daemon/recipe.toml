@@ -20,4 +20,7 @@ just rootdir="$PKG" prefix=/usr install
 actions="$PKG/usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/system_actions"
 sed -i 's/Terminal: "cosmic-term"/Terminal: "command -v ai-terminal >\/dev\/null \&\& exec ai-terminal; exec cosmic-term"/' "$actions"
 grep -q 'Terminal: "command -v ai-terminal >/dev/null && exec ai-terminal; exec cosmic-term"' "$actions"
+sed -i -e 's/"playerctl \(play-pause\|next\|previous\)"/"ai-music key \1"/' \
+       -e 's/"cosmic-screenshot"/"command -v ai-screenshot >\/dev\/null \&\& exec ai-screenshot; cosmic-screenshot"/' "$actions"
+[ "$(grep -c 'ai-music key\|exec ai-screenshot' "$actions")" = 4 ]
 '''

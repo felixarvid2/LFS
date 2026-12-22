@@ -1,0 +1,55 @@
+# Tesseract reads the text in pictures, for ai-screenshot and ai-viewer
+# (recipes/lfs-programs), with Swedish and English. Not in BLFS. Tag 5.5.6 is
+# an annotated tag; this is its commit:
+#   git ls-remote https://github.com/tesseract-ocr/tesseract 'refs/tags/5.5.6^{}'
+# The language files are the fast ones, from tessdata_fast at its newest
+# commit (2026-12-22). More languages: put them in /usr/share/tessdata.
+
+[package]
+name = "tesseract"
+version = "5.5.6"
+description = "Reads the text in pictures (OCR), with Swedish and English"
+
+[[source]]
+git = "https://github.com/tesseract-ocr/tesseract"
+commit = "fd17c671c51d6f752f5497345b8cd789297042a6"
+
+[[source]]
+url = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/swe.traineddata"
+filename = "{name}-{version}-swe.traineddata"
+sha256 = "f7304988d41f833efebcc2d529df54b1903ecebbc3da1faabd19a0fddd4fe586"
+
+[[source]]
+url = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata"
+filename = "{name}-{version}-eng.traineddata"
+sha256 = "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+
+[upstream]
+git = "https://github.com/tesseract-ocr/tesseract"
+
+[depends]
+build = ["cmake", "leptonica"]
+run = ["leptonica"]
+
+[build]
+# No OpenMP: with it the threads wait for each other on small pictures, and
+# reading takes many times longer.
+# CMake, unlike configure, does not tell it where the languages are.
+script = '''
+cmake -B build -D CMAKE_BUILD_TYPE=Release   \
+               -D CMAKE_CXX_FLAGS="${CXXFLAGS:-} -DTESSDATA_PREFIX=\\\"/usr/share\\\"" \
+               -D CMAKE_INSTALL_PREFIX=/usr  \
+               -D CMAKE_INSTALL_LIBDIR=lib   \
+               -D BUILD_SHARED_LIBS=ON       \
+               -D BUILD_TRAINING_TOOLS=OFF   \
+               -D OPENMP_BUILD=OFF           \
+               -D DISABLE_ARCHIVE=ON         \
+               -D DISABLE_CURL=ON            \
+               -D DISABLE_TIFF=ON
+cmake --build build -j"$(nproc)"
+DESTDIR="$PKG" cmake --install build
+for lang in swe eng; do
+    install -Dm644 "$SRC/$NAME-$VERSION-$lang.traineddata" "$PKG/usr/share/tessdata/$lang.traineddata"
+done
+install -Dm644 LICENSE "$PKG/usr/share/licenses/tesseract/LICENSE"
+'''

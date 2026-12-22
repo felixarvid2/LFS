@@ -1,0 +1,35 @@
+# Leptonica: the picture library Tesseract reads text with. Not in BLFS.
+
+[package]
+name = "leptonica"
+version = "1.87.0"
+description = "Image processing library (for Tesseract)"
+
+[[source]]
+url = "https://github.com/DanBloomberg/leptonica/releases/download/{version}/leptonica-{version}.tar.gz"
+sha256 = "c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7"
+
+[upstream]
+git = "https://github.com/DanBloomberg/leptonica"
+
+[depends]
+# Only what Tesseract needs: ai-screenshot and ai-viewer hand over PNG. The
+# rest (JPEG, TIFF, WebP …) is left out, whatever is installed.
+build = ["libpng"]
+
+[build]
+script = '''
+./configure --prefix=/usr       \
+            --disable-static    \
+            --disable-programs  \
+            --with-libpng       \
+            --without-jpeg      \
+            --without-giflib    \
+            --without-libtiff   \
+            --without-libwebp   \
+            --without-libwebpmux \
+            --without-libopenjpeg
+make
+make DESTDIR="$PKG" install
+install -Dm644 leptonica-license.txt "$PKG/usr/share/licenses/leptonica/leptonica-license.txt"
+'''

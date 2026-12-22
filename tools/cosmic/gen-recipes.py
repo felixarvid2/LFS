@@ -106,10 +106,16 @@ sed -i -E 's/^(inode\\/(directory|mount-point))=/&se.hylla.Hylla.desktop;/' "$li
 sed -i '/^inode\\/directory=/i x-scheme-handler/terminal=lfs.ainative.Terminal.desktop;com.system76.CosmicTerm.desktop' "$list"
 [ "$(grep -c -e '^inode/.*=se.hylla.Hylla.desktop;com' -e '^x-scheme-handler/terminal=lfs' "$list")" = 3 ]
 """,
+    # PrintScreen and the media keys go to our own programs too
+    # (recipes/lfs-programs). playerctl, which COSMIC calls, is not in LFS.
+    # Without ai-screenshot PrintScreen still opens cosmic-screenshot.
     "cosmic-settings-daemon": JUST_RUST + """\
 actions="$PKG/usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/system_actions"
 sed -i 's/Terminal: "cosmic-term"/Terminal: "command -v ai-terminal >\\/dev\\/null \\&\\& exec ai-terminal; exec cosmic-term"/' "$actions"
 grep -q 'Terminal: "command -v ai-terminal >/dev/null && exec ai-terminal; exec cosmic-term"' "$actions"
+sed -i -e 's/"playerctl \\(play-pause\\|next\\|previous\\)"/"ai-music key \\1"/' \\
+       -e 's/"cosmic-screenshot"/"command -v ai-screenshot >\\/dev\\/null \\&\\& exec ai-screenshot; cosmic-screenshot"/' "$actions"
+[ "$(grep -c 'ai-music key\\|exec ai-screenshot' "$actions")" = 4 ]
 """,
     "cosmic-applets": JUST_RUST + """\
 dock="$PKG/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites"
