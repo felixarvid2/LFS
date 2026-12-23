@@ -1,0 +1,45 @@
+# Nätlabb: draw a network, build it for real in this kernel (network
+# namespaces, veth, bridges, VLAN, VXLAN, nftables) and let the AI agent draw,
+# build and test it. https://github.com/felixarvid2/natlabb
+# The commit is 0.8.0 and two changes this system needs: it names lpkg instead
+# of running apt-get, and an IPS works without iptables.
+# To upgrade: new version and commit here, then `lpkg install natlabb`.
+
+[package]
+name = "natlabb"
+version = "0.8.0"
+description = "Virtual network lab: draw a network, build it for real in Linux, with the AI agent's help"
+
+[[source]]
+git = "https://github.com/felixarvid2/natlabb"
+commit = "4c7fea354165cbd73f71be7647bd56bc2e21a607"
+
+[depends]
+# Wayland, libxkbcommon and OpenGL are opened at run time (phase 4). Needs the
+# kernel options under "Nätlabb" in recipes/linux/ai-native.config, and as
+# root (asked for with pkexec) ip, bridge, tc and sysctl from LFS.
+# Used when they are there: the agent (goose), nftables (firewalls and NAT in a
+# lab), podman and many servers that a lab can run (docs/natlabb.md).
+build = ["rustc"]
+
+[build]
+script = '''
+grep -qx "version = \"$VERSION\"" Cargo.toml
+cargo build --release --locked
+install -Dm755 target/release/natlabb "$PKG/usr/bin/natlabb"
+install -Dm644 packaging/natlabb.desktop "$PKG/usr/share/applications/natlabb.desktop"
+install -Dm644 packaging/natlabb.svg "$PKG/usr/share/icons/hicolor/scalable/apps/natlabb.svg"
+# Its window asks for your password and starts /usr/bin/natlabb helper as root.
+# The agent's own user is refused by 99-ai-deny.rules, as for everything else.
+install -Dm644 packaging/se.natlabb.helper.policy \
+    "$PKG/usr/share/polkit-1/actions/se.natlabb.helper.policy"
+install -Dm644 README.md "$PKG/usr/share/doc/natlabb/README.md"
+install -Dm644 CHANGELOG.md "$PKG/usr/share/doc/natlabb/CHANGELOG.md"
+install -Dm644 LICENSE "$PKG/usr/share/doc/natlabb/LICENSE"
+'''
+
+[hooks]
+post_install = '''
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$LPKG_ROOT/usr/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -qtf "$LPKG_ROOT/usr/share/icons/hicolor" || true
+'''
