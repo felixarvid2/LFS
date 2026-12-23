@@ -7,12 +7,12 @@
 
 [package]
 name = "loriner"
-version = "0.1.0"
+version = "0.2.0"
 description = "AI harness: Claude, Codex, Gemini, API keys, the system agent, the local model and standing agents in one app"
 
 [[source]]
 git = "https://github.com/felixarvid2/rust-harness"
-commit = "3e6a37673c948f9cc0f0b5f1ca635ed42a04b8d9"
+commit = "aa3df34eb166a1449b129b3cc130e5c546dd7da1"
 
 [depends]
 # The same libraries as ai-monitor: libxkbcommon at build time, Wayland
