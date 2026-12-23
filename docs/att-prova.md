@@ -637,6 +637,14 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] samma sak med agentens modell satt till Claude, ChatGPT och Google: den kan spara i sitt minne
   - [ ] *Arbeta även när fönstret är stängt*: `systemctl --user status loriner-agents` är igång, en rutin går med fönstret stängt, och tjänsten är tillbaka efter omstart
   - [ ] byt språk till English under *Inställningar → Allmänt* och tillbaka
+- [ ] Nätlabb (`natlabb`, installerad av `install-all.sh`, se [natlabb.md](natlabb.md)). Kräver kerneln med raderna för Nätlabb:
+  - [ ] syns i startprogrammet med ikon, och fönstret är skarpt i skala 150–200 %
+  - [ ] *Arkiv → Mallar* → en mall med VLAN, *Anslut* frågar efter ditt lösenord, *Bygg*: kablarna blir gröna och en ping mellan datorerna går fram
+  - [ ] *AI*: systemagenten är förvald och ansluten. Be om två datorer och en switch: den ritar, frågar innan den bygger och testar med ping
+  - [ ] samma sak med `sudo ai-local on` och den lokala modellen
+  - [ ] *Riv* tar bort allt: `ip netns list` är tom, och wifi har fungerat hela tiden
+  - [ ] *Kontroll av datorn* visar vad som saknas och hur du installerar det, utan att nämna `apt-get`
+  - [ ] `sudo -u ai pkexec /usr/bin/natlabb helper` nekas
 - [ ] Hylla (installerad av `install-all.sh`, se [cosmic.md](cosmic.md#filhanteraren-och-terminalen)):
   - [ ] syns i startprogrammet och i dockan med ikon, och *Öppna mapp* i Firefox eller Kladd öppnar den. `xdg-mime query default inode/directory` svarar `se.hylla.Hylla.desktop`
   - [ ] F4 öppnar `ai-terminal` i mappen

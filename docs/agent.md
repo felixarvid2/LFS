@@ -39,6 +39,7 @@
 | Agentens logg | `ai-log` (`agent/ai-log`, Rust och libcosmic), med `ai-log-admin` för det som kräver root | Allt agenten har ändrat, med ångra, vilka verktyg den använt och vad den får göra utan att fråga. Se [Agentens logg](#agentens-logg) |
 | Tidigare versioner | `ai-historyd` (`agent/src/ai_agent/history.py`), `ai-history.socket` | Ger filhanteraren dina egna filer ur ögonblicksbilderna av `/home`. Se [Tidigare versioner](#tidigare-versioner-av-dina-filer) |
 | Loriner | `loriner` (`recipes/loriner`, [eget repo](https://github.com/felixarvid2/rust-harness), Rust och libcosmic) | Ett fönster för att låta en AI-modell arbeta i en mapp. Använder systemagenten och den lokala modellen, och Claude, ChatGPT, Google och API-nycklar. Har också självständiga agenter. Se [Loriner](#loriner) |
+| Nätlabb | `natlabb` (`recipes/natlabb`, [eget repo](https://github.com/felixarvid2/natlabb), Rust och egui) | Ritar, bygger och felsöker virtuella nät åt dig, via ACP och med egna verktyg för samtalet. Se [natlabb.md](natlabb.md#agenten) |
 | Programbutiken | `ai-store` (`agent/ai-store`, Rust och libcosmic) | Program från Flathub, i stället för COSMIC Store. *Fråga agenten* om ett program innan du installerar det. Se [flatpak.md](flatpak.md#programbutiken) |
 
 ## Installation
