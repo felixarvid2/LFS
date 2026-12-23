@@ -43,7 +43,7 @@ Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämt
 Två egna program med egna repon används i stället för COSMIC Files och COSMIC Terminal:
 
 - **[Hylla](https://github.com/felixarvid2/Linux-file-manager)** (`recipes/hylla`): filhanterare med kolumner, delad vy, snabbtitt, etiketter, ångra och en karta över vad som tar plats. Ctrl+J frågar agenten om filerna du ser, se [agent.md](agent.md#filhanteraren). Ctrl+Shift+H visar tidigare versioner av en fil eller mapp ur ögonblicksbilderna av `/home`, se [agent.md](agent.md#tidigare-versioner-av-dina-filer). F1 visar kortkommandona.
-- **[ai-terminal](https://github.com/felixarvid2/terminal)** (`recipes/ai-terminal`): terminal där agenten förklarar fel (Ctrl+Shift+E) och svarar på frågor (Ctrl+Shift+A). Den använder samma agent som resten av systemet och kräver att du är med i `ai-users`.
+- **[ai-terminal](https://github.com/felixarvid2/terminal)** (`recipes/ai-terminal`): terminal där agenten förklarar fel (Ctrl+Shift+E) och svarar på frågor (Ctrl+Shift+A). Den har delade rutor (Ctrl+Shift+D) och visar bilder, och Ctrl+Shift+P listar alla kommandon. Den använder samma agent som resten av systemet och kräver att du är med i `ai-users`.
 
 | Var | Används | Ändras i |
 |---|---|---|

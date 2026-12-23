@@ -658,6 +658,8 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] Super+T öppnar den, och den är vald under *Standardprogram* i inställningarna
   - [ ] `ls /finns/inte` erbjuder *Förklara*, och agenten svarar i panelen. *Infoga* lägger förslaget på prompten utan att köra det
   - [ ] `nvim`, `htop` och `less` ser rätt ut, och Ctrl+Shift+C och Ctrl+Shift+V fungerar mot andra program
+  - [ ] Ctrl+Shift+D delar fönstret, och det går att dra i kanten mellan rutorna
+  - [ ] `sleep 11` med ett annat fönster över ger en notis när det är klart
   - [ ] *Kortkommandon* i menyn visar AMD-kortet nederst, och NVIDIA-kortet somnar med terminalen öppen (`runtime_status` blir `suspended`)
 - [ ] Kladd (installerad av `install-all.sh`):
   - [ ] syns i startprogrammet med ikon
