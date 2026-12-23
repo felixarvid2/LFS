@@ -4,12 +4,12 @@
 
 [package]
 name = "ai-terminal"
-version = "0.1.0"
+version = "0.2.0"
 description = "Terminal drawn by the GPU, where the AI agent explains errors and suggests commands"
 
 [[source]]
 git = "https://github.com/felixarvid2/terminal"
-commit = "fa2b38a5eb74ae08f836db779791aac129b097ab"
+commit = "34f8a99afdbb3da2821616c67b041e712f30bc5f"
 
 [depends]
 # Wayland, libxkbcommon, Vulkan and OpenGL are opened at run time (phase 4).
@@ -29,6 +29,8 @@ install -Dm644 packaging/lfs.ainative.Terminal.svg \
 d="$PKG/usr/share/doc/ai-terminal"
 install -Dm644 README.md                        "$d/README.md"
 install -Dm644 packaging/config.toml            "$d/config.toml"
+install -Dm644 LICENSE                          "$d/LICENSE"
+install -Dm644 LICENSE-ALACRITTY                "$d/LICENSE-ALACRITTY"
 install -Dm644 assets/fonts/UFL.txt             "$d/UBUNTU-FONT-LICENSE"
 install -Dm644 assets/fonts/DejaVu-LICENSE.txt  "$d/DEJAVU-FONT-LICENSE"
 '''
