@@ -3,7 +3,7 @@
 
 [package]
 name = "cosmic-session"
-version = "1.12.0-2"
+version = "1.12.0-3"
 description = "COSMIC session manager (start-cosmic)"
 
 [[source]]
@@ -18,7 +18,7 @@ script = '''
 just build-release --locked
 just rootdir="$PKG" prefix=/usr install
 list="$PKG/usr/share/applications/cosmic-mimeapps.list"
-sed -i -E 's/^(inode\/(directory|mount-point))=/&se.hylla.Hylla.desktop;/' "$list"
+sed -i -E 's/^(inode\/(directory|mount-point))=/&io.github.felixarvid2.Stowfold.desktop;/' "$list"
 sed -i '/^inode\/directory=/i x-scheme-handler/terminal=lfs.ainative.Terminal.desktop;com.system76.CosmicTerm.desktop' "$list"
-[ "$(grep -c -e '^inode/.*=se.hylla.Hylla.desktop;com' -e '^x-scheme-handler/terminal=lfs' "$list")" = 3 ]
+[ "$(grep -c -e '^inode/.*=io.github.felixarvid2.Stowfold.desktop;com' -e '^x-scheme-handler/terminal=lfs' "$list")" = 3 ]
 '''

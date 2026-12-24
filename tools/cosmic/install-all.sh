@@ -3,7 +3,7 @@
 # every component cosmic-desktop depends on, then cosmic-desktop itself, and
 # last the desktop's own programs (the launcher ai-launcher, the AI agent's
 # panel applet, the system panel ai-monitor, the agent's log ai-log, the AI harness Loriner, the file
-# manager Hylla, the terminal ai-terminal, Kladd with Swedish and English
+# manager Stowfold, the terminal ai-terminal, Kladd with Swedish and English
 # spelling dictionaries, lfs-programs: calculator, pictures, screenshots,
 # clipboard history and music, and the network lab Nätlabb), and the app store ai-store when Flatpak is installed.
 # Already installed packages at the recipe's version are skipped, so the
@@ -54,7 +54,7 @@ store=""
 launcher=ai-launcher
 [ -n "$(installed_version cosmic-launcher)" ] && launcher=""
 
-for pkg in just greetd $components cosmic-desktop $launcher cosmic-applet-ai ai-monitor ai-log loriner hylla ai-terminal kladd hunspell-dicts leptonica tesseract lfs-programs natlabb $store; do
+for pkg in just greetd $components cosmic-desktop $launcher cosmic-applet-ai ai-monitor ai-log loriner stowfold ai-terminal kladd hunspell-dicts leptonica tesseract lfs-programs natlabb $store; do
     if [ "$(installed_version "$pkg")" = "$(recipe_version "$pkg")" ]; then
         echo "== $pkg: already installed"
         continue
@@ -78,6 +78,10 @@ for name in monitor store; do
         echo "cosmic-$name is still installed. ai-$name replaces it: lpkg remove cosmic-$name"
     fi
 done
+if [ -n "$(installed_version hylla)" ]; then
+    echo
+    echo "hylla is still installed. It is called stowfold now: lpkg remove hylla"
+fi
 if [ -z "$launcher" ]; then
     echo
     echo "cosmic-launcher is still installed. ai-launcher replaces it and pop-launcher:"

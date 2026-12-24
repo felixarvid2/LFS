@@ -306,7 +306,7 @@ fn start(s: &Sources) -> Vec<Item> {
     // Of those on one line only the first that is installed.
     const FIRST: [&[&str]; 8] = [
         &["org.mozilla.firefox", "firefox"],
-        &["se.hylla.Hylla", "com.system76.CosmicFiles"],
+        &["io.github.felixarvid2.Stowfold", "com.system76.CosmicFiles"],
         &["lfs.ainative.Terminal", "com.system76.CosmicTerm"],
         &["com.system76.CosmicSettings"],
         &["lfs.ainative.Store"],

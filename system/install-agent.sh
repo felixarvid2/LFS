@@ -147,7 +147,7 @@ install -Dm644 "$sys/systemd/ai-flatpak-updates.timer" /usr/lib/systemd/system/a
 echo "==> home snapshots and backups: ai-backup, hourly /home snapshots, disk labelled ai-backup"
 ln -sf "$venv/bin/ai-backup" /usr/bin/ai-backup
 install -d -m755 /var/lib/ai-backup
-# ai-history: people's own files in those snapshots ("Earlier versions" in Hylla).
+# ai-history: people's own files in those snapshots ("Earlier versions" in Stowfold).
 for u in ai-home-snapshot.service ai-home-snapshot.timer ai-backup.service ai-backup.timer \
          ai-history.socket ai-history@.service; do
     install -Dm644 "$sys/systemd/$u" "/usr/lib/systemd/system/$u"
