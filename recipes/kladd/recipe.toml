@@ -2,7 +2,7 @@
 # PowerPoint, Excel and code, a folder of notes with Ctrl+Shift+A, and the
 # system agent in a panel once it is switched on in the settings).
 # https://github.com/felixarvid2/kladd-text-editor
-# The commit is the one that made main version 2.31.0. Once v2.31.0 is tagged:
+# Tag v2.31.0 is a lightweight tag; this is its commit:
 #   git ls-remote --tags https://github.com/felixarvid2/kladd-text-editor 'refs/tags/v2.31.0*'
 # To upgrade: new version and commit here, then `lpkg install kladd`.
 
@@ -13,7 +13,7 @@ description = "Text editor for notes, Markdown, Word documents, PDF and code"
 
 [[source]]
 git = "https://github.com/felixarvid2/kladd-text-editor"
-commit = "4d3f9654346e0b87f6ac659161ab3ed16e46e8b1"
+commit = "7ca128eb8f6d9aeed79cb00637167b633042d422"
 
 [depends]
 # alsa-lib: sound in slide shows (cpal). Everything else is pure Rust.
