@@ -676,6 +676,8 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] öppnar en `.md`, en `.docx` och en `.pdf` vid dubbelklick i filhanteraren (standardprogram via `/etc/xdg/mimeapps.list`)
   - [ ] en `.html` öppnas inte i Kladd
   - [ ] Ctrl+Skift+A visar anteckningarna, och en ny anteckning finns kvar efter omstart. Högerklick på Kladd i dockan har *Ny anteckning*
+  - [ ] `kladd --ai-check` svarar att anslutningen till agenten fungerar
+  - [ ] *Inställningar → AI-assistent* är av från början. När den är på visar Ctrl+Alt+I panelen, och agenten skriver ett kort brev och frågar innan den sparar det
   - [ ] `xdg-mime query default text/plain` svarar `kladd.desktop`
   - [ ] filväljaren går via portalen
   - [ ] ljud spelas i ett bildspel (ALSA via PipeWire)
