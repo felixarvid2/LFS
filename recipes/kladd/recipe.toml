@@ -1,18 +1,19 @@
 # Kladd: Felix's own text editor (text, Markdown, Word, OpenDocument, PDF,
-# PowerPoint, Excel and code, and a folder of notes with Ctrl+Shift+A).
+# PowerPoint, Excel and code, a folder of notes with Ctrl+Shift+A, and the
+# system agent in a panel once it is switched on in the settings).
 # https://github.com/felixarvid2/kladd-text-editor
-# The commit is the one that made main version 2.30.0. Once v2.30.0 is tagged:
-#   git ls-remote --tags https://github.com/felixarvid2/kladd-text-editor 'refs/tags/v2.30.0*'
+# Tag v2.31.0 is a lightweight tag; this is its commit:
+#   git ls-remote --tags https://github.com/felixarvid2/kladd-text-editor 'refs/tags/v2.31.0*'
 # To upgrade: new version and commit here, then `lpkg install kladd`.
 
 [package]
 name = "kladd"
-version = "2.30.0"
+version = "2.31.0"
 description = "Text editor for notes, Markdown, Word documents, PDF and code"
 
 [[source]]
 git = "https://github.com/felixarvid2/kladd-text-editor"
-commit = "030e98b11d3e95d418ea432f21c9056311038ee3"
+commit = "7ca128eb8f6d9aeed79cb00637167b633042d422"
 
 [depends]
 # alsa-lib: sound in slide shows (cpal). Everything else is pure Rust.
