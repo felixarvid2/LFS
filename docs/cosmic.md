@@ -4,7 +4,7 @@
 
 - kompositorn `cosmic-comp`
 - panelen, startprogrammet och inloggningsskärmen
-- egna program som terminal, filhanterare och texteditor. I det här bygget går Hylla, `ai-terminal` och Kladd före dem, se [Filhanteraren och terminalen](#filhanteraren-och-terminalen)
+- egna program som terminal, filhanterare och texteditor. I det här bygget går Stowfold, `ai-terminal` och Kladd före dem, se [Filhanteraren och terminalen](#filhanteraren-och-terminalen)
 
 COSMIC finns inte i BLFS, så alla komponenterna byggs med lpkg. Biblioteken under kommer från BLFS, enligt [fas 6 i bygglistan](bygglista.md#fas-6--skrivbord-cosmic-på-wayland).
 
@@ -34,7 +34,7 @@ sudo tools/cosmic/install-all.sh
 sudo systemctl enable cosmic-greeter
 ```
 
-`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)), Agentens logg (`ai-log`, se [agent.md](agent.md#agentens-logg)), AI-appen Loriner (`loriner`, se [agent.md](agent.md#loriner)), filhanteraren Hylla, terminalen `ai-terminal`, Kladd, [skrivbordsprogrammen](#skrivbordsprogrammen) (`lfs-programs`), nätlabbet Nätlabb (`natlabb`, se [natlabb.md](natlabb.md)) och, om Flatpak finns, Programbutiken (`ai-store`). Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
+`install-all.sh` bygger först `just` och `greetd`, sedan varje komponent och sedan `cosmic-desktop`. Sist bygger det AI-agentens panel-applet (`cosmic-applet-ai`, se [agent.md](agent.md#appleten-i-cosmic-panelen)), Systempanelen (`ai-monitor`, se [agent.md](agent.md#systempanelen)), Agentens logg (`ai-log`, se [agent.md](agent.md#agentens-logg)), AI-appen Loriner (`loriner`, se [agent.md](agent.md#loriner)), filhanteraren Stowfold, terminalen `ai-terminal`, Kladd, [skrivbordsprogrammen](#skrivbordsprogrammen) (`lfs-programs`), nätlabbet Nätlabb (`natlabb`, se [natlabb.md](natlabb.md)) och, om Flatpak finns, Programbutiken (`ai-store`). Systempanelen ersätter COSMIC Monitor, som därför inte ingår i `cosmic-desktop`. Receptet `cosmic-monitor` finns kvar för den som vill ha båda: `lpkg install cosmic-monitor`. `gen-recipes.py` lägger in appleten i `cosmic-panel`s standardpanel. Panelen hoppar över applets som inte är installerade. Paket som redan är installerade i rätt version hoppas över, så kör om skriptet om något bygge går fel.
 
 Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämtar sina crates från crates.io.
 
@@ -42,25 +42,27 @@ Räkna med några timmar. Det är ungefär 25 Rust-byggen, och varje bygge hämt
 
 Två egna program med egna repon används i stället för COSMIC Files och COSMIC Terminal:
 
-- **[Hylla](https://github.com/felixarvid2/Linux-file-manager)** (`recipes/hylla`): filhanterare med kolumner, delad vy, snabbtitt, etiketter, ångra och en karta över vad som tar plats. Ctrl+J frågar agenten om filerna du ser, se [agent.md](agent.md#filhanteraren). Ctrl+Shift+H visar tidigare versioner av en fil eller mapp ur ögonblicksbilderna av `/home`, se [agent.md](agent.md#tidigare-versioner-av-dina-filer). F1 visar kortkommandona.
+- **[Stowfold](https://github.com/felixarvid2/Linux-file-manager)** (`recipes/stowfold`): filhanterare med kolumner, delad vy, snabbtitt, etiketter, ångra och en karta över vad som tar plats. Ctrl+J frågar agenten om filerna du ser, se [agent.md](agent.md#filhanteraren). Ctrl+Shift+H visar tidigare versioner av en fil eller mapp ur ögonblicksbilderna av `/home`, se [agent.md](agent.md#tidigare-versioner-av-dina-filer). F1 visar kortkommandona.
 - **[ai-terminal](https://github.com/felixarvid2/terminal)** (`recipes/ai-terminal`): terminal där agenten förklarar fel (Ctrl+Shift+E) och svarar på frågor (Ctrl+Shift+A). Den har delade rutor (Ctrl+Shift+D) och visar bilder, och Ctrl+Shift+P listar alla kommandon. Den använder samma agent som resten av systemet och kräver att du är med i `ai-users`.
 
 | Var | Används | Ändras i |
 |---|---|---|
-| Mappar som öppnas från andra program | Hylla | `cosmic-mimeapps.list` (`cosmic-session`) |
+| Mappar som öppnas från andra program | Stowfold | `cosmic-mimeapps.list` (`cosmic-session`) |
 | Super+T, och förvalet i *Standardprogram* i inställningarna | `ai-terminal` | `system_actions` (`cosmic-settings-daemon`) och `cosmic-mimeapps.list` |
-| Dockan för nya användare | Hylla, `ai-terminal` och Programbutiken | `favorites` (`cosmic-applets`) |
+| Dockan för nya användare | Stowfold, `ai-terminal` och Programbutiken | `favorites` (`cosmic-applets`) |
 | *Fråga agenten* och hälsokollens notiser | `ai-terminal` | `AI_TERMINAL` |
-| F4 i Hylla | `ai-terminal`, annars `cosmic-term` | `crates/core/src/apps.rs` i Hylla |
+| F4 i Stowfold | `ai-terminal`, annars `cosmic-term` | `crates/core/src/apps.rs` i Stowfold |
 
 `gen-recipes.py` lägger in de tre första. Det du själv väljer i COSMIC:s inställningar går före, och en docka du redan har ändrat ändras inte. Saknas något av programmen används COSMIC:s eget i stället, utom i dockan, som då visar en tom ikon. Det gäller Programbutiken tills Flatpak är installerat (fas 6 steg 12) och `install-all.sh` har körts igen.
 
 **COSMIC:s egna ligger kvar bredvid:**
 
-- `cosmic-files` ritar ikonerna på skrivbordet (`cosmic-files-applet`, som sessionen startar), så ta inte bort det. Det behövs också för att öppna `sftp://` och ansluta Android-telefoner, som Hylla inte kan själv. När de väl är monterade ligger de under `/run/user/$UID/gvfs`, och då visar Hylla dem.
+- `cosmic-files` ritar ikonerna på skrivbordet (`cosmic-files-applet`, som sessionen startar), så ta inte bort det. Det behövs också för att öppna `sftp://` och ansluta Android-telefoner, som Stowfold inte kan själv. När de väl är monterade ligger de under `/run/user/$UID/gvfs`, och då visar Stowfold dem.
 - `cosmic-term` är reserven om `ai-terminal` inte skulle starta, till exempel efter ett fel i grafikdrivrutinen: `cosmic-term` i startprogrammet, eller en textkonsol med Ctrl+Alt+F3.
 
-För att uppgradera något av dem ändrar du `version` och `commit` i receptet och kör `sudo lpkg install hylla` eller `sudo lpkg install ai-terminal`.
+För att uppgradera något av dem ändrar du `version` och `commit` i receptet och kör `sudo lpkg install stowfold` eller `sudo lpkg install ai-terminal`.
+
+**Stowfold hette Hylla före 0.4.0.** Har du Hylla installerad: kör `sudo lpkg upgrade`, `sudo lpkg install stowfold` och sedan `sudo lpkg remove hylla`. Inställningar, bokmärken och historik följer med första gången Stowfold startar. En docka du själv har ändrat, eller ett eget val i *Standardprogram*, pekar fortfarande på Hylla och får göras om.
 
 ## Skrivbordsprogrammen
 

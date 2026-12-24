@@ -1,19 +1,20 @@
-# Hylla: our own file manager for COSMIC, with libcosmic.
+# Stowfold: our own file manager for COSMIC, with libcosmic.
 # https://github.com/felixarvid2/Linux-file-manager
-# To upgrade: new version and commit here, then `lpkg install hylla`.
+# It was called hylla before 0.4.0: lpkg remove hylla.
+# To upgrade: new version and commit here, then `lpkg install stowfold`.
 #
 # It opens folders by default (cosmic-session's cosmic-mimeapps.list, see
 # tools/cosmic/gen-recipes.py). cosmic-files stays installed: it draws the
 # icons on the desktop.
 
 [package]
-name = "hylla"
-version = "0.3.0"
+name = "stowfold"
+version = "0.4.0"
 description = "File manager with columns, split view, quick look, tags and undo"
 
 [[source]]
 git = "https://github.com/felixarvid2/linux-file-manager"
-commit = "8ae48a3c25e38a44897f85798461e97f58a0e71d"
+commit = "35b22fadfa4a283ebfa3a3b666b7765e3bd33fe9"
 
 [depends]
 # Wayland, Vulkan and OpenGL are opened at run time (phase 4).
@@ -28,15 +29,15 @@ build = ["rustc", "libxkbcommon"]
 script = '''
 grep -qx "version = \"$VERSION\"" Cargo.toml
 cargo build --release --locked
-install -Dm755 target/release/hylla "$PKG/usr/bin/hylla"
-install -Dm644 data/se.hylla.Hylla.desktop "$PKG/usr/share/applications/se.hylla.Hylla.desktop"
-install -Dm644 data/se.hylla.Hylla.metainfo.xml "$PKG/usr/share/metainfo/se.hylla.Hylla.metainfo.xml"
-install -Dm644 data/se.hylla.Hylla.svg \
-    "$PKG/usr/share/icons/hicolor/scalable/apps/se.hylla.Hylla.svg"
-install -Dm644 data/se.hylla.Hylla-symbolic.svg \
-    "$PKG/usr/share/icons/hicolor/symbolic/apps/se.hylla.Hylla-symbolic.svg"
-install -Dm644 README.md "$PKG/usr/share/doc/hylla/README.md"
-install -Dm644 LICENSE   "$PKG/usr/share/doc/hylla/LICENSE"
+install -Dm755 target/release/stowfold "$PKG/usr/bin/stowfold"
+install -Dm644 data/io.github.felixarvid2.Stowfold.desktop "$PKG/usr/share/applications/io.github.felixarvid2.Stowfold.desktop"
+install -Dm644 data/io.github.felixarvid2.Stowfold.metainfo.xml "$PKG/usr/share/metainfo/io.github.felixarvid2.Stowfold.metainfo.xml"
+install -Dm644 data/io.github.felixarvid2.Stowfold.svg \
+    "$PKG/usr/share/icons/hicolor/scalable/apps/io.github.felixarvid2.Stowfold.svg"
+install -Dm644 data/io.github.felixarvid2.Stowfold-symbolic.svg \
+    "$PKG/usr/share/icons/hicolor/symbolic/apps/io.github.felixarvid2.Stowfold-symbolic.svg"
+install -Dm644 README.md "$PKG/usr/share/doc/stowfold/README.md"
+install -Dm644 LICENSE   "$PKG/usr/share/doc/stowfold/LICENSE"
 '''
 
 [hooks]

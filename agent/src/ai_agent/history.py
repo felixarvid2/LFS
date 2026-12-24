@@ -1,5 +1,5 @@
 """ai-historyd: shows people their own files as they were, from the hourly
-snapshots of /home (backup.py). The file manager Hylla uses it for
+snapshots of /home (backup.py). The file manager Stowfold uses it for
 "Earlier versions".
 
 /.snapshots/home is root-only (0700), so that nothing can get around the

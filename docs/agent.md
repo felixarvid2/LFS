@@ -34,7 +34,7 @@
 | Plugin för Pop!_OS | `ai-launcher-plugin` och `/usr/lib/pop-launcher/plugins/ai/plugin.ron` | `ai <fråga>` i COSMIC Launcher öppnar frågan i en terminal med `ai`. Behövs bara där COSMIC Launcher finns kvar |
 | Panel-applet | `cosmic-applet-ai` (`agent/cosmic-applet-ai`, Rust och libcosmic) | Samtal med agenten och knappar för godkännanden i COSMIC-panelen, via ACP |
 | Terminalen | `ai-terminal` ([eget repo](https://github.com/felixarvid2/terminal), Rust och wgpu) | Förklarar kommandon som misslyckas och föreslår nya, via ACP. Se [Terminalen](#terminalen) |
-| Filhanteraren | `hylla` ([eget repo](https://github.com/felixarvid2/Linux-file-manager), Rust och libcosmic) | Svarar på frågor om filerna du ser och föreslår ändringar som du godkänner, via ACP. Se [Filhanteraren](#filhanteraren) |
+| Filhanteraren | `stowfold` ([eget repo](https://github.com/felixarvid2/Linux-file-manager), Rust och libcosmic) | Svarar på frågor om filerna du ser och föreslår ändringar som du godkänner, via ACP. Se [Filhanteraren](#filhanteraren) |
 | Systempanelen | `ai-monitor` (`agent/ai-monitor`, Rust och libcosmic) | Hälsokollens fynd, program, tjänster och resurser i ett fönster, i stället för COSMIC Monitor |
 | Agentens logg | `ai-log` (`agent/ai-log`, Rust och libcosmic), med `ai-log-admin` för det som kräver root | Allt agenten har ändrat, med ångra, vilka verktyg den använt och vad den får göra utan att fråga. Se [Agentens logg](#agentens-logg) |
 | Tidigare versioner | `ai-historyd` (`agent/src/ai_agent/history.py`), `ai-history.socket` | Ger filhanteraren dina egna filer ur ögonblicksbilderna av `/home`. Se [Tidigare versioner](#tidigare-versioner-av-dina-filer) |
@@ -195,16 +195,16 @@ I `ai-terminal` förklarar agenten fel och föreslår kommandon. Hur den använd
 
 ## Filhanteraren
 
-I Hylla öppnar Ctrl+J en panel där du frågar agenten om filerna du ser: *Föreslå en ordning i mappen*, *Sammanfatta den här*, *Döp om efter innehållet*. Panelen finns bara när `/etc/ai/agent.toml` finns.
+I Stowfold öppnar Ctrl+J en panel där du frågar agenten om filerna du ser: *Föreslå en ordning i mappen*, *Sammanfatta den här*, *Döp om efter innehållet*. Panelen finns bara när `/etc/ai/agent.toml` finns.
 
-goose kan inte läsa hemkatalogen (`ProtectHome=yes`), och så är det fortfarande. Hylla skickar med det som behövs i själva frågan och lämnar inte ut några filer eller någon terminal till goose.
+goose kan inte läsa hemkatalogen (`ProtectHome=yes`), och så är det fortfarande. Stowfold skickar med det som behövs i själva frågan och lämnar inte ut några filer eller någon terminal till goose.
 
 - **Det här skickas:** namn, typ, storlek, datum och etiketter på det som syns (högst 300) och texten i filer du har markerat (högst 12, tillsammans högst 24 000 tecken). Det står under fältet, går att klicka bort, och skickas först när du frågar. Vid varje fråga står vad som gick iväg.
-- **Det här skickas inte:** det som `[privacy]` i `agent.toml` tar bort. Lösenord och nycklar stryks med samma regler som i `redact.py`, och det som ligger under `never_read` nämns inte ens. Där kan du lägga till egna mappar, till exempel `"/home/*/Dokument/Privat"`. Hylla förstår också `"~/Dokument/Privat"`, men agentens egna verktyg gör det inte. Kan en regel inte tolkas skickas ingenting.
+- **Det här skickas inte:** det som `[privacy]` i `agent.toml` tar bort. Lösenord och nycklar stryks med samma regler som i `redact.py`, och det som ligger under `never_read` nämns inte ens. Där kan du lägga till egna mappar, till exempel `"/home/*/Dokument/Privat"`. Stowfold förstår också `"~/Dokument/Privat"`, men agentens egna verktyg gör det inte. Kan en regel inte tolkas skickas ingenting.
 - **Förslag** kommer som ett kort med en rad per steg: flytta, byta namn, ny mapp, etikett eller papperskorgen. Du kryssar ur det du inte vill ha och trycker *Gör det*. Ctrl+Z ångrar allt på en gång.
-- **Hylla litar inte på förslaget.** Det får bara röra filer som agenten har fått se. Målen måste ligga i mappen eller i hemkatalogen och får inte vara dolda, inte heller genom en länk. Inget skrivs över och inget raderas. Det som inte går för sig utelämnas, och kortet säger varför.
+- **Stowfold litar inte på förslaget.** Det får bara röra filer som agenten har fått se. Målen måste ligga i mappen eller i hemkatalogen och får inte vara dolda, inte heller genom en länk. Inget skrivs över och inget raderas. Det som inte går för sig utelämnas, och kortet säger varför.
 - **Sökningar och markeringar** görs direkt, eftersom de inte ändrar något.
-- **Verktyg** kan bara tillåtas en gång här. Texten i en fil kan innehålla instruktioner till agenten, så *alltid* finns inte. Ett [stående godkännande](#stående-godkännanden) som du har gett någon annanstans gäller även frågor från Hylla.
+- **Verktyg** kan bara tillåtas en gång här. Texten i en fil kan innehålla instruktioner till agenten, så *alltid* finns inte. Ett [stående godkännande](#stående-godkännanden) som du har gett någon annanstans gäller även frågor från Stowfold.
 
 ## Systempanelen
 
@@ -756,7 +756,7 @@ Snapshots av `/` skyddar systemet mot dåliga ändringar. De skyddar inte dina f
   mv ~/.cache ~/.cache.old && btrfs subvolume create ~/.cache && cp -a ~/.cache.old/. ~/.cache/ && rm -rf ~/.cache.old
   ```
 - **Bara root:** `/.snapshots/home` har läget 0700. Agentens tjänster döljer `/home` (`ProtectHome=`), och en läsbar kopia skulle ta bort det skyddet. `ai-goose.service` har dessutom `InaccessiblePaths=/.snapshots/home`.
-- **Hämta tillbaka en fil:** enklast i [Hylla](#tidigare-versioner-av-dina-filer). Med `ai-backup restore` hamnar kopian bredvid originalet, med ägare och rättigheter. Ingenting skrivs över. Root kopierar först till en egen katalog i `/home` och flyttar sedan in kopian i en katalog som öppnats utan att följa symlänkar. En sökväg genom en symlänk vägras, så ge den riktiga sökvägen.
+- **Hämta tillbaka en fil:** enklast i [Stowfold](#tidigare-versioner-av-dina-filer). Med `ai-backup restore` hamnar kopian bredvid originalet, med ägare och rättigheter. Ingenting skrivs över. Root kopierar först till en egen katalog i `/home` och flyttar sedan in kopian i en katalog som öppnats utan att följa symlänkar. En sökväg genom en symlänk vägras, så ge den riktiga sökvägen.
   ```bash
   sudo ai-backup list                                       # snapshots av /home
   sudo ai-backup restore 20261211-090000 ~/Dokument/plan.txt
@@ -765,16 +765,16 @@ Snapshots av `/` skyddar systemet mot dåliga ändringar. De skyddar inte dina f
 
 ### Tidigare versioner av dina filer
 
-I filhanteraren Hylla visar *Tidigare versioner…* (högerklick eller Ctrl+Shift+H) en fil eller mapp som den var i ögonblicksbilderna av `/home`, vad som skiljer från idag, och en knapp som återställer. Filen som finns idag hamnar i papperskorgen, och Ctrl+Z ångrar.
+I filhanteraren Stowfold visar *Tidigare versioner…* (högerklick eller Ctrl+Shift+H) en fil eller mapp som den var i ögonblicksbilderna av `/home`, vad som skiljer från idag, och en knapp som återställer. Filen som finns idag hamnar i papperskorgen, och Ctrl+Z ångrar.
 
 `/.snapshots/home` är fortfarande stängd för alla utom root. En liten hjälpare öppnar bara det som är ditt:
 
-1. Hylla ansluter till `/run/ai-history.sock`. systemd startar `ai-historyd` för just den anslutningen.
+1. Stowfold ansluter till `/run/ai-history.sock`. systemd startar `ai-historyd` för just den anslutningen.
 2. Hjälparen frågar kärnan vem som ansluter. Användaren `ai` och systemkonton nekas.
 3. Den byter till den användaren och släpper sina rättigheter. Först därefter öppnar den hemkatalogen i varje ögonblicksbild, så att vanliga filrättigheter gäller.
 4. Den lämnar över katalogerna, öppnade och skrivskyddade, och avslutas.
 
-Hylla får alltså läsa samma filer som du själv kunde läsa då. Inget lösenord behövs, för det är dina egna filer.
+Stowfold får alltså läsa samma filer som du själv kunde läsa då. Inget lösenord behövs, för det är dina egna filer.
 
 ```bash
 systemctl status ai-history.socket        # ska vara aktiv (listening)

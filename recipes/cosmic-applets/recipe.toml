@@ -3,7 +3,7 @@
 
 [package]
 name = "cosmic-applets"
-version = "1.12.0-2"
+version = "1.12.0-3"
 description = "COSMIC panel applets: audio, network, bluetooth, battery, time, ..."
 
 [[source]]
@@ -18,7 +18,7 @@ script = '''
 just build-release --locked
 just rootdir="$PKG" prefix=/usr install
 dock="$PKG/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites"
-sed -i -e 's/com.system76.CosmicFiles/se.hylla.Hylla/' -e 's/com.system76.CosmicTerm/lfs.ainative.Terminal/' \
+sed -i -e 's/com.system76.CosmicFiles/io.github.felixarvid2.Stowfold/' -e 's/com.system76.CosmicTerm/lfs.ainative.Terminal/' \
     -e 's/com.system76.CosmicStore/lfs.ainative.Store/' "$dock"
-[ "$(grep -c -e se.hylla.Hylla -e lfs.ainative.Terminal -e lfs.ainative.Store "$dock")" = 3 ]
+[ "$(grep -c -e io.github.felixarvid2.Stowfold -e lfs.ainative.Terminal -e lfs.ainative.Store "$dock")" = 3 ]
 '''
