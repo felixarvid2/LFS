@@ -1,18 +1,16 @@
 # Nätlabb: draw a network, build it for real in this kernel (network
 # namespaces, veth, bridges, VLAN, VXLAN, nftables) and let the AI agent draw,
 # build and test it. https://github.com/felixarvid2/natlabb
-# The commit is 0.8.0 and two changes this system needs: it names lpkg instead
-# of running apt-get, and an IPS works without iptables.
 # To upgrade: new version and commit here, then `lpkg install natlabb`.
 
 [package]
 name = "natlabb"
-version = "0.8.0"
+version = "0.9.0"
 description = "Virtual network lab: draw a network, build it for real in Linux, with the AI agent's help"
 
 [[source]]
 git = "https://github.com/felixarvid2/natlabb"
-commit = "4c7fea354165cbd73f71be7647bd56bc2e21a607"
+commit = "0031a3c41449de7f7a06d113bc917bc6bcee08ba"
 
 [depends]
 # Wayland, libxkbcommon and OpenGL are opened at run time (phase 4). Needs the
