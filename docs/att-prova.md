@@ -636,6 +636,8 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] en fråga om lov går att svara på direkt i notisen
   - [ ] samma sak med agentens modell satt till Claude, ChatGPT och Google: den kan spara i sitt minne
   - [ ] *Arbeta även när fönstret är stängt*: `systemctl --user status loriner-agents` är igång, en rutin går med fönstret stängt, och tjänsten är tillbaka efter omstart
+  - [ ] *Grupper*: skapa en från en mall och lägg till ett ärende. Det hamnar under *Att granska* när det är klart
+  - [ ] *E-post*: Himalaya installeras med knappen, och Gmail ansluts med ett applösenord. En agent läser det senaste, skriver ett utkast som syns i Gmail, och visar hela brevet innan det skickas
   - [ ] byt språk till English under *Inställningar → Allmänt* och tillbaka
 - [ ] Nätlabb (`natlabb`, installerad av `install-all.sh`, se [natlabb.md](natlabb.md)). Kräver kerneln med raderna för Nätlabb:
   - [ ] syns i startprogrammet med ikon, och fönstret är skarpt i skala 150–200 %

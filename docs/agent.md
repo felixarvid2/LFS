@@ -266,6 +266,9 @@ Loriner är till för dina egna projekt, och systemagenten för datorn. De möts
 - **Konton:** inloggningen görs av tillverkarnas egna program (`claude`, `codex` och `agy`), som Loriner erbjuder sig att installera i din hemkatalog. De ingår inte i bygget och uppdaterar sig själva.
 - **NVIDIA-kortet får sova:** fönstret ritas av processorn.
 - **Självständiga agenter:** under *Agenter* skapar du agenter med egna uppgifter, tider och minne, till exempel en som ser efter hur datorn mår varje dag. De kör som du och frågar om det de inte får göra. De är skilda från systemagenten och från [hälsokollen](#hälsokollen), som går av sig själv utan modell. Fönstret behöver vara öppet, om du inte slår på *Arbeta även när fönstret är stängt*: då kör `loriner-agents.service` i din egen systemd. Stäng av den med `loriner agents background off`.
+- **Grupper:** flera agenter kan dela en tavla med ärenden och arbeta samtidigt, och nås från Linear.
+- **Webbläsaren:** agenterna kan använda en egen webbläsare. Den kräver Chromium, Chrome, Brave eller Edge som vanligt program. Ingen av dem ingår i bygget, och Firefox som Flatpak duger inte. Utan en sådan finns verktyget inte.
+- **Gmail:** under *Inställningar → E-post* ansluter du med ett applösenord från Google. Loriner erbjuder sig att installera Himalaya i `~/.local/bin`; det ingår inte i bygget. Applösenordet ligger i `~/.local/share/loriner/keys.json`, läsbart bara för dig. Breven skickas till den modell du har valt och maskeras inte. Systemagenten får inte e-posten.
 - **Terminalen:** `loriner run -m system "Varför är wifi långsamt?"`, och `loriner --help`.
 
 ## Hälsokollen

@@ -7,18 +7,19 @@
 
 [package]
 name = "loriner"
-version = "0.2.0"
+version = "0.4.0"
 description = "AI harness: Claude, Codex, Gemini, API keys, the system agent, the local model and standing agents in one app"
 
 [[source]]
 git = "https://github.com/felixarvid2/rust-harness"
-commit = "aa3df34eb166a1449b129b3cc130e5c546dd7da1"
+commit = "815ad03b564e45f0343c642a175db7fed16cf69e"
 
 [depends]
 # The same libraries as ai-monitor: libxkbcommon at build time, Wayland
 # opened at run time. Used when they are there: the makers' own programs for
-# signing in (claude, codex, agy; the app offers to install them for the
-# user), git, and xdg-desktop-portal-cosmic for choosing a folder.
+# signing in (claude, codex, agy) and Himalaya for the mail (the app offers
+# to install them for the user), git, xdg-desktop-portal-cosmic for choosing
+# a folder, and a Chromium for the agents' browser.
 build = ["rustc", "libxkbcommon"]
 run = ["cosmic-session"]
 
