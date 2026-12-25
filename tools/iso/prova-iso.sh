@@ -4,6 +4,7 @@
 # Kräver qemu-system-x86, qemu-utils och ovmf.
 # Minnet får ett överlägg, så filen ändras inte. Styr maskinen genom uttaget
 # KATALOG/monitor (screendump, sendkey), och läs konsolen i KATALOG/seriell.log.
+# QEMU_MER: fler flaggor till qemu.
 set -euo pipefail
 iso=$(readlink -f "$1"); d=${2:-./iso-prov}
 mkdir -p "$d"; cd "$d"
@@ -23,4 +24,5 @@ exec qemu-system-x86_64 -machine q35 -accel "$acc" -cpu "$cpu" -smp "${CPU:-4}" 
     -drive if=none,id=disk,file=disk.img,format=raw,cache=unsafe \
     -device nvme,drive=disk,serial=prov,bootindex=2 \
     -device virtio-net-pci,netdev=n -netdev user,id=n \
+    ${QEMU_MER:-} \
     -vga std -display none -serial file:seriell.log -monitor unix:monitor,server,nowait
