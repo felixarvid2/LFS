@@ -1,0 +1,8 @@
+# The graphics mode "amd" (gpu-mode): take every part of the NVIDIA card
+# (graphics, sound, USB-C) off the PCI bus before a driver is loaded for it.
+# Its PCIe port is then empty and goes to D3cold, which cuts the power.
+# gpu-mode answers yes only in that mode, and only when another graphics card
+# has a screen; it also records the mode of this start for the other modes.
+# Without MODALIAS 80-drivers.rules has no driver to load.
+# Installed as /usr/lib/udev/rules.d/50-gpu-mode.rules
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", PROGRAM=="/usr/bin/gpu-mode udev $kernel", ENV{MODALIAS}="", ATTR{power/control}="auto", ATTR{remove}="1"

@@ -1,0 +1,6 @@
+#!/bin/sh
+# systemd's user manager runs this at login and gives the variables to the
+# session: cosmic-session passes them on to cosmic-comp and the programs.
+# Installed in /usr/lib/systemd/user-environment-generators.
+[ "$(cat /run/gpu-mode/boot 2>/dev/null)" = nvidia ] || exit 0
+exec /usr/bin/gpu-mode env

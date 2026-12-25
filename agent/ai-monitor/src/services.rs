@@ -128,6 +128,11 @@ pub async fn act(name: String, user: bool, action: Action) -> Result<(), String>
     run("systemctl", &args).await.map(|_| ())
 }
 
+/// logind asks polkit; programs that hold the computer awake can refuse.
+pub async fn restart_computer() -> Result<(), String> {
+    run("systemctl", &["reboot"]).await.map(|_| ())
+}
+
 /// The last lines of the service's log.
 pub async fn log(name: String, user: bool) -> Result<String, String> {
     let unit = format!("--unit={name}");

@@ -6,6 +6,7 @@
 //!     ai-monitor [overview|health|programs|services|cpu|memory|gpu|disk|network|heat]
 
 mod app;
+mod gpu_mode;
 mod graph;
 mod health;
 mod pages;
