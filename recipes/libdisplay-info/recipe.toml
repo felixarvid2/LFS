@@ -1,0 +1,32 @@
+# libdisplay-info: reads EDID, the display's own description of itself.
+# cosmic-comp uses it. BLFS has 0.4.0, but the Rust bindings that smithay
+# (cosmic-comp's compositor library) is locked to refuse 0.4 and newer: build
+# this one instead of the BLFS page. Remove it when cosmic-comp's Cargo.lock
+# has libdisplay-info-sys 0.4 or newer.
+# The tarball's contents were compared with the tag 0.3.0 before the sha256
+# was recorded.
+
+[package]
+name = "libdisplay-info"
+version = "0.3.0"
+description = "EDID and DisplayID library (for cosmic-comp)"
+
+[[source]]
+url = "https://gitlab.freedesktop.org/emersion/libdisplay-info/-/releases/{version}/downloads/libdisplay-info-{version}.tar.xz"
+sha256 = "6ae77cd937f9cf7d1321d35c116062c4911e8447010a6a713ac4286f7a9d5987"
+
+[depends]
+build = ["meson", "ninja", "hwdata"]
+run = []
+
+[upstream]
+git = "https://gitlab.freedesktop.org/emersion/libdisplay-info.git"
+# see above
+ignore = '^0\.([4-9]|\d\d)|^[1-9]'
+
+[build]
+script = '''
+meson setup build --prefix=/usr --libdir=lib --buildtype=release
+ninja -C build
+DESTDIR="$PKG" ninja -C build install
+'''

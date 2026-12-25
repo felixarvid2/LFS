@@ -190,7 +190,7 @@ FAS6 = [
     # 3. Inmatning och session
     S("general/seatd"), S("general/mtdev"),
     S("x/x7driver#libevdev"), S("x/x7driver#libinput", [0, 1]),
-    S("general/libdisplay-info"), S("x/libei", [0, 2]),
+    *recept("libdisplay-info"), S("x/libei", [0, 2]),
     # 4. Gemensamma skrivbordsbibliotek
     S("basicnet/glib-networking", None,
       [("-D libproxy=disabled", "-D libproxy=disabled -D gnome_proxy=disabled")]),
