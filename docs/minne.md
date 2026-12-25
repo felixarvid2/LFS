@@ -2,7 +2,7 @@
 
 Laptopen har 16 GB minne. En webbläsare med många flikar, ett spel och den lokala modellen samtidigt räcker för att det ska ta slut. Utan något som säger ifrån börjar då kerneln flytta sidor fram och tillbaka till disken. Skrivbordet hackar och står till slut still, ibland i flera minuter, innan kernelns OOM-killer tar något, och det kan vara fel program.
 
-Receptet `desktop-defaults` ger tre saker för minnet, en månatlig kontroll av filsystemet och tangentbordslayouten i COSMIC:
+Receptet `desktop-defaults` ger tre saker för minnet, en månatlig kontroll av filsystemet, en räddningskernel och tangentbordslayouten i COSMIC:
 
 | Del | Vad den gör |
 |---|---|
@@ -10,6 +10,7 @@ Receptet `desktop-defaults` ger tre saker för minnet, en månatlig kontroll av 
 | systemd-oomd | Stänger det program som får datorn att gå i sirap, innan skrivbordet fryser |
 | sysctl | `vm.max_map_count` för spel, och swap-inställningar som passar zram |
 | btrfs scrub | En gång i månaden kontrolleras alla checksummor på `/`, se [Diskhälsa i agent.md](agent.md#diskhälsa) |
+| Räddningskernel | Sparar den senaste kerneln som fungerade till GRUB-menyn, se [Räddningskerneln i kernel.md](kernel.md#räddningskerneln) |
 | Tangentbord | Svensk layout i COSMIC och på inloggningsskärmen, se [Tangentbordet](#tangentbordet) |
 
 ```bash

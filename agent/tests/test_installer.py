@@ -100,6 +100,16 @@ def test_fstab_and_grub_use_the_right_identifiers():
     # No initramfs: the kernel only understands PARTUUID (docs/kernel.md).
     assert "root=PARTUUID=RP rootwait rootflags=subvol=@ ro resume=PARTUUID=SP" in g
     assert "root=UUID" not in g
+    # The rescue entry: the last kernel that worked, same root and resume=
+    # (without it a hibernated system would be resumed over a changed disk),
+    # and only when there is such a kernel.
+    first, rescue = g.split("if [ -f /@/boot/vmlinuz-good ]; then")
+    assert "vmlinuz-ai" in first and "vmlinuz-good" not in first
+    assert ("linux /@/boot/vmlinuz-good root=PARTUUID=RP rootwait rootflags=subvol=@ ro "
+            "resume=PARTUUID=SP systemd.unit=multi-user.target") in rescue
+    assert g.isascii()
+    if shutil.which("grub-script-check"):
+        assert subprocess.run(["grub-script-check"], input=g, text=True).returncode == 0
 
 
 def test_live_cleanup_stays_inside_the_new_system(tmp_path):

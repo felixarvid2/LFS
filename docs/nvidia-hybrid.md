@@ -88,6 +88,18 @@ Läget är en rad i `/etc/gpu-mode.conf`. Ingen drivrutin, kernelrad eller annan
 
 **Varför inte Lenovos egen omkopplare?** Kernelns drivrutin `lenovo-wmi-other` har `gpu_mode` och `dgpu_enable`, men vad värdena betyder är inte dokumenterat, och de går bara att ändra i ett särskilt värmeläge. Värdet sparas i så fall i datorn och inte på disken, så en snapshot tar inte tillbaka det. `gpu-mode` rör dem därför inte.
 
+## Dynamic Boost (valfritt)
+
+`nvidia-powerd` flyttar effekt mellan processorn och NVIDIA-kortet efter vad som behövs, så att kortet kan få mer i spel. `nvidia-utils` installerar tjänsten men slår inte på den. Prova när resten av grafiken fungerar:
+
+```bash
+sudo systemctl enable --now nvidia-powerd
+journalctl -b -u nvidia-powerd                              # säger om datorn inte stöds
+cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status  # ska fortfarande bli "suspended" i vila (byt till kortets adress)
+```
+
+Somnar kortet inte längre kostar tjänsten mer batteri än den är värd: `sudo systemctl disable --now nvidia-powerd`. Slå också av den i läget *Bara AMD*, där det inte finns något kort för den.
+
 ## Kända risker att testa tidigt
 
 - **PRIME offload under Wayland:** det finns blandade rapporter. Testa `prime-run` både med Wayland-native program och med X11-program via Xwayland.

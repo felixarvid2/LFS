@@ -6,6 +6,8 @@
 #   - vm.max_map_count for games, and swap settings that suit zram
 #   - a monthly btrfs scrub of / (btrfs-scrub@-.timer): finds damaged data
 #     while the backups still have a good copy (docs/agent.md, Diskhälsa)
+#   - a copy of the last kernel that worked, for the rescue entry in the GRUB
+#     menu (kernel-good.timer; docs/kernel.md)
 #   - Swedish keyboard in COSMIC from the start, also on the login screen
 #     before anyone has chosen a layout: cosmic-comp reads the system default
 #     /usr/share/cosmic/com.system76.CosmicComp/v1/xkb_config when the user
@@ -22,8 +24,8 @@
 
 [package]
 name = "desktop-defaults"
-version = "4"
-description = "Daily-driver defaults: zram swap, systemd-oomd, sysctl, monthly btrfs scrub, keyboard layout"
+version = "5"
+description = "Daily-driver defaults: zram swap, systemd-oomd, sysctl, monthly btrfs scrub, rescue kernel, keyboard layout"
 
 [depends]
 run = ["util-linux"]
@@ -49,6 +51,9 @@ done
 install -Dm644 "$f/50-desktop-defaults.conf" "$PKG/usr/lib/sysctl.d/50-desktop-defaults.conf"
 install -Dm644 "$f/btrfs-scrub@.service" "$PKG/usr/lib/systemd/system/btrfs-scrub@.service"
 install -Dm644 "$f/btrfs-scrub@.timer"   "$PKG/usr/lib/systemd/system/btrfs-scrub@.timer"
+install -Dm755 "$f/kernel-good"         "$PKG/usr/libexec/kernel-good"
+install -Dm644 "$f/kernel-good.service" "$PKG/usr/lib/systemd/system/kernel-good.service"
+install -Dm644 "$f/kernel-good.timer"   "$PKG/usr/lib/systemd/system/kernel-good.timer"
 # Keyboard layout for COSMIC (RON, read by cosmic-config). Only XKB name
 # characters, so nothing else can end up in the file.
 layout=${XKB_LAYOUT-se} variant=${XKB_VARIANT-}
@@ -67,7 +72,7 @@ chmod 644 "$xkb"
 
 [hooks]
 post_install = '''
-units=zram-swap.service
+units="zram-swap.service kernel-good.timer"
 # The scrub timer for / ("-" is / escaped), when / is btrfs.
 [ "$(stat -f -c %T "$LPKG_ROOT/")" = btrfs ] && units="$units btrfs-scrub@-.timer"
 if [ -e "$LPKG_ROOT/usr/lib/systemd/system/systemd-oomd.service" ]; then
@@ -85,8 +90,8 @@ fi
 '''
 pre_remove = '''
 if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
-    systemctl disable --now zram-swap.service btrfs-scrub@-.timer || true
+    systemctl disable --now zram-swap.service kernel-good.timer btrfs-scrub@-.timer || true
 else
-    systemctl --root="$LPKG_ROOT" disable zram-swap.service btrfs-scrub@-.timer || true
+    systemctl --root="$LPKG_ROOT" disable zram-swap.service kernel-good.timer btrfs-scrub@-.timer || true
 fi
 '''

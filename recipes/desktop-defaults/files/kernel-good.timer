@@ -1,0 +1,8 @@
+[Unit]
+Description=Keep a copy of the kernel that works, once per start
+
+[Timer]
+OnBootSec=3min
+
+[Install]
+WantedBy=timers.target

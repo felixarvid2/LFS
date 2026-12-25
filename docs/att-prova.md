@@ -453,6 +453,9 @@ AI_FIRMWARE=/tmp/fw.json /tmp/aivenv/bin/ai-firmware fetch
 - [ ] `systemd-cryptenroll --help` och `/usr/lib/systemd/systemd-cryptsetup` finns (systemd byggdes efter cryptsetup)
 - [ ] `cryptsetup benchmark` visar aes-xts med siffror, inte "N/A" (`CRYPTO_XTS` i kerneln)
 - [ ] `cat /sys/devices/system/cpu/amd_pstate/status` säger `active`, och `cpupower frequency-info` eller `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver` visar `amd-pstate-epp`
+- [ ] Räddningskerneln ([kernel.md](kernel.md#räddningskerneln)): logga in på skrivbordet och vänta tre minuter. `systemctl status kernel-good` är `active (exited)`, och `cmp /boot/vmlinuz-good /boot/vmlinuz-ai` säger ingenting
+- [ ] Starta om och välj *last working kernel, text console* i GRUB: en textkonsol med svenskt tangentbord, inloggning och `ai-snapshot list` fungerar
+- [ ] `iw reg get` visar `country SE` ([kernel.md](kernel.md#wifi-landets-regler)), och wifi på 5 GHz är minst lika snabbt som under Pop!_OS
 
 ### B2. TPM och hemligheter
 
@@ -585,6 +588,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] `lpkg needs-rebuild` påminner om `nvidia-open` efter en kerneluppdatering
 - [ ] Hårdvaruavkodning av video: `ffmpeg -hwaccels` listar `vaapi`, och `ffmpeg -v verbose -init_hw_device vaapi=va:/dev/dri/renderD128` (eller `renderD129`) nämner radeonsi för AMD-grafiken
 - [ ] Firefox: `about:support` visar `HARDWARE_VIDEO_DECODING` som tillgänglig, och en YouTube-video i 1080p ger låg processorlast (`top`)
+- [ ] Frivilligt: `nvidia-powerd` ([nvidia-hybrid.md](nvidia-hybrid.md#dynamic-boost-valfritt)). Den startar utan fel, `nvidia-smi` visar högre effekt i ett spel, och kortet somnar fortfarande i vila
 
 ### B5b. Viloläge
 
@@ -715,6 +719,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Säkerhetskopiedisken (`ai-backup`) monteras inte av filhanteraren när den kopplas in
 - [ ] `sftp://användare@dator/` i COSMIC Files adressfält öppnar en mapp på en annan dator, och Stowfold visar den sedan
 - [ ] En Android-telefon med USB-läget "Filöverföring" syns i COSMIC Files, och en fil kan kopieras åt båda hållen (`libmtp`, gvfs med `mtp`). `mtp-detect` hittar den utan sudo
+- [ ] Efter första inloggningen finns mapparna Hämtningar, Bilder, Dokument och de andra i hemkatalogen, och `xdg-open https://example.org` öppnar webbläsaren
 
 ### B7. Flatpak
 

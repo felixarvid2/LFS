@@ -1,0 +1,41 @@
+#!/bin/sh
+# Set the wifi country from the time zone: /etc/localtime points to
+# Europe/Stockholm, and zone.tab says that it is in SE. Run by udev
+# (85-regdomain.rules) when a wifi card appears.
+#
+#   setregdomain            set it
+#   setregdomain --print    only print the country
+#
+# A country you have chosen yourself wins:
+#   /etc/modprobe.d/regdomain.conf:  options cfg80211 ieee80211_regdom=NO
+# A time zone without a country (UTC) changes nothing.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}
+ROOT="${SETREGDOMAIN_ROOT:-}"        # for the tests
+
+own=$(cat "$ROOT/sys/module/cfg80211/parameters/ieee80211_regdom" 2>/dev/null || true)
+case "$own" in
+'' | 00) ;;
+*)  [ "${1:-}" = --print ] && echo "$own"
+    exit 0 ;;
+esac
+
+zone=$(readlink "$ROOT/etc/localtime" 2>/dev/null || true)
+case "$zone" in
+*/zoneinfo/*) zone=${zone##*/zoneinfo/} ;;
+*) exit 0 ;;
+esac
+zone=${zone#posix/}
+tab="$ROOT/usr/share/zoneinfo/zone.tab"
+[ -r "$tab" ] || exit 0
+country=$(awk -F '\t' -v z="$zone" '$1 !~ /^#/ && $3 == z { print $1; exit }' "$tab")
+case "$country" in
+[A-Z][A-Z]) ;;
+*) exit 0 ;;
+esac
+
+if [ "${1:-}" = --print ]; then
+    echo "$country"
+else
+    iw reg set "$country"
+fi

@@ -67,6 +67,24 @@ Laptopen har Realtek RTL8852BE (wifi), MediaTek-Bluetooth och AMD ACP/SOF-ljud, 
 
 Lenovos WMI-moduler (`lenovo-wmi-gamezone`, `lenovo-wmi-other`, `lenovo-wmi-hotkey-utilities`) och fläktsensorn `yogafan` finns i `hardware.config`. De kräver 7.x och finns inte i 6.18.
 
+### Wifi: landets regler
+
+Vilka kanaler och vilken effekt wifi får använda skiljer sig mellan länder. Kerneln läser reglerna ur `regulatory.db`, som receptet `wireless-regdb` installerar i `/usr/lib/firmware`. Filen är signerad, och kerneln har nyckeln. Utan den gäller bara kernelns inbyggda världsregler:
+
+| | Utan `wireless-regdb` | Med, i Sverige |
+|---|---|---|
+| 5 GHz, kanal 36 | 20 dBm, bara lyssna | 23 dBm |
+| 5 GHz, kanal 100 | 20 dBm, bara lyssna | 26 dBm (med radarkontroll) |
+| 6 GHz (inte laptopens kort) | Avstängt | 23 dBm |
+
+"Bara lyssna" betyder att datorn kan ansluta till ett nät som redan sänder på kanalen, men inte leta aktivt eller dela ut ett eget nät där.
+
+Landet tas från tidszonen varje gång wifi-kortet dyker upp (`/usr/libexec/setregdomain`, samma sätt som Fedora). Kontrollera med `iw reg get`. Vill du välja själv:
+
+```bash
+echo 'options cfg80211 ieee80211_regdom=NO' | sudo tee /etc/modprobe.d/regdomain.conf   # gäller från nästa omstart
+```
+
 ## Firmware
 
 - **AMD-grafiken, wifi och Bluetooth:** `lpkg install linux-firmware`. Det installerar allt, 1–2 GB. Se receptet om du vill banta.
@@ -89,6 +107,11 @@ search --no-floppy --fs-uuid --set=root <rot-UUID>
 menuentry "AI-native LFS" {
     linux /@/boot/vmlinuz-ai root=PARTUUID=<rot-PARTUUID> rootwait rootflags=subvol=@ ro resume=PARTUUID=<swap-PARTUUID>
 }
+if [ -f /@/boot/vmlinuz-good ]; then
+menuentry "AI-native LFS: last working kernel, text console" {
+    linux /@/boot/vmlinuz-good <samma rad> systemd.unit=multi-user.target
+}
+fi
 ```
 
 På USB-minnet heter posten "AI-native LFS (live)" och har ingen `resume=`, eftersom minnet inte har swap.
@@ -97,6 +120,26 @@ På USB-minnet heter posten "AI-native LFS (live)" och har ingen `resume=`, efte
 - `rootwait` låter kerneln vänta tills NVMe-disken eller USB-minnet har dykt upp, i stället för att ge upp om den inte hunnit. USB-minnet tar någon sekund längre.
 
 - `/boot/vmlinuz-ai` är en symlänk som kernelreceptet lägger till och som alltid pekar på den installerade kerneln. Därför behöver `grub.cfg` inte ändras när `lpkg upgrade` byter kernel. Den gamla kernelfilen tas bort vid uppgraderingen, så en rad med versionsnumret skulle sluta fungera.
+- `/boot/vmlinuz-good` är [räddningskerneln](#räddningskerneln). Posten syns först när den finns.
 - Ingen initramfs behövs: btrfs, NVMe och USB-lagring är inbyggda i kerneln.
 - LFS-roten krypteras inte (beslut 2026-12-11), så någon initramfs behövs inte för det heller. Kryptering skulle kräva en initramfs, lösenord vid varje start, krypterad swap för viloläget och ett extra steg vid rollback från USB-minne. Upplåsning med enbart TPM skyddar dåligt med Secure Boot avstängt. Backupdisken krypteras fortfarande med LUKS, se [agent.md](agent.md#säkerhetskopior). Ändras beslutet senare måste disken krypteras i efterhand med `cryptsetup reencrypt`, och först efter en färsk säkerhetskopia.
 - `nvidia_drm.modeset=1` behövs inte på kernelraden, eftersom det sätts i `/usr/lib/modprobe.d/nvidia.conf`.
+
+### Räddningskerneln
+
+`lpkg` tar bort den gamla kerneln när den nya installeras. Startar inte den nya går det alltså inte att välja den gamla, och utan mer än så skulle du behöva USB-minnet. Därför sparar `desktop-defaults` en kopia av den senaste kerneln som fungerade, `/boot/vmlinuz-good`:
+
+- `kernel-good.timer` tittar tre minuter efter starten om någon är inloggad på skrivbordet. Då har disken, grafiken och inloggningen fungerat, och kerneln kopieras. Är ingen inloggad försöker den igen var tionde minut.
+- En kernel som installerats efter starten sparas inte, eftersom den inte är provad.
+
+**Startar datorn inte efter en kerneluppdatering:** välj *AI-native LFS: last working kernel, text console* i GRUB. Du får en textkonsol. Logga in och rulla tillbaka:
+
+```bash
+ai-snapshot list
+sudo ai-snapshot rollback <id>     # den lpkg tog före uppdateringen
+sudo reboot
+```
+
+Räddningskerneln har inga moduler, för de togs bort med den gamla kerneln. Skärm, tangentbord och disk är inbyggda, men wifi, ljud och skrivbordet fungerar inte i den. Den är till för att rulla tillbaka, inte för att arbeta i.
+
+Raden har kvar `resume=` med avsikt. Om datorn låg i viloläge till disk måste kerneln se det: annars ligger det sparade minnet kvar i swap och skulle läsas in vid nästa start, ovanpå en disk som har ändrats.

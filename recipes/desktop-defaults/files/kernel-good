@@ -1,0 +1,51 @@
+#!/bin/sh
+# Keep a copy of the last kernel that worked, /boot/vmlinuz-good, for the
+# rescue entry in the GRUB menu (ai-install writes it, docs/kernel.md).
+# lpkg removes the old kernel when it installs a new one, so without the copy
+# a kernel that does not start could only be undone from the USB stick.
+#
+# "Worked" means that someone is logged in on the desktop: then the disk, the
+# graphics and the login all did. kernel-good.timer starts this a few minutes
+# after each start of the computer. Exit status 75 means "nobody yet": the
+# service then tries again (RestartForceExitStatus).
+#
+# Only the kernel image is kept, not its modules. Disk, keyboard and a text
+# console are built in, which is enough to roll back to a snapshot.
+set -eu
+ROOT="${KERNEL_GOOD_ROOT:-}"         # for the tests
+release=$(uname -r)
+image="$ROOT/boot/vmlinuz-$release"
+good="$ROOT/boot/vmlinuz-good"
+
+desktop=
+for s in $(loginctl list-sessions --no-legend | awk '{ print $1 }'); do
+    what=$(loginctl show-session "$s" -p Class -p Type 2>/dev/null) || continue
+    # Not the login screen: its class is "greeter"
+    if echo "$what" | grep -q '^Class=user' && echo "$what" | grep -qE '^Type=(wayland|x11)$'; then
+        desktop=1
+        break
+    fi
+done
+if [ -z "$desktop" ]; then
+    echo "nobody is logged in on the desktop yet"
+    exit 75
+fi
+
+# A kernel installed since the start (an upgrade, or the same version built
+# again) has not been tried: only a file older than this start is the one
+# that runs.
+started=$(awk '$1 == "btime" { print $2 }' "$ROOT/proc/stat")
+if [ ! -f "$image" ] || [ "$(stat -c %Z "$image")" -ge "$started" ]; then
+    echo "$image is not the kernel that is running: kept $good as it was"
+    exit 0
+fi
+
+if ! cmp -s "$image" "$good"; then
+    # A full disk or a power cut must not leave half a kernel there.
+    trap 'rm -f -- "$good.new"' EXIT
+    cp -- "$image" "$good.new"
+    chmod 644 "$good.new"
+    sync "$good.new"
+    mv -f -- "$good.new" "$good"
+    echo "$good is now Linux $release"
+fi
