@@ -216,7 +216,11 @@ FAS6 = [
     S("gnome/libsecret", [0, 2]), S("general/libassuan", [0, 2]), S("general/libksba"),
     S("general/npth"),
     S("postlfs/gnupg", [0, 2], [("../configure --prefix=/usr", "../configure --prefix=/usr --disable-ldap")]),
-    S("gnome/gcr", [1, 3], [("-D gtk_doc=false", "-D gtk_doc=false -D gtk=false")]),
+    # Installationsskriptet stannar utan gtk-update-icon-cache, som hör till GTK,
+    # och länkar libgcr-3 till ett bibliotek som bara byggs med GTK.
+    S("gnome/gcr", [1, 3], [("-D gtk_doc=false", "-D gtk_doc=false -D gtk=false"),
+      ("mkdir build", "sed -i '/gtk-update-icon-cache/d' meson_post_install.py\nmkdir build")],
+      efter="rm -f /usr/lib/libgcr-3.so"),
     S("gnome/gnome-keyring"), S("general/iso-codes"), S("general/desktop-file-utils"),
     S("basicnet/lynx"), S("pst/xmlto"), S("xsoft/xdg-utils"),
     S("general/xdg-user-dirs", efter="systemctl enable --global xdg-user-dirs"),
