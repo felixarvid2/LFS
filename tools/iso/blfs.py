@@ -232,6 +232,7 @@ FAS6 = [
     S("gnome/gcr4", [0, 2], [("-D gtk_doc=false", "-D gtk_doc=false -D gtk4=false")],
       namn="gcr4"),
     *recept("libmtp"),
+    S("gnome/gsettings-desktop-schemas"),
     S("gnome/gvfs", None, [("-D fuse=false", "-D cdda=false"), ("-D mtp=false", "")]),
     # 7. Portaler
     S("x/xdg-desktop-portal", [0, 2]), S("general/libportal", [1, 2, 4]),
