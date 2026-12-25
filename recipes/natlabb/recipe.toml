@@ -2,6 +2,8 @@
 # namespaces, veth, bridges, VLAN, VXLAN, nftables) and let the AI agent draw,
 # build and test it. https://github.com/felixarvid2/natlabb
 # To upgrade: new version and commit here, then `lpkg install natlabb`.
+# 0.10.0 plus one fix: wireless with a password gave no address on Linux 7.3
+# (https://github.com/felixarvid2/natlabb/pull/82).
 
 [package]
 name = "natlabb"
@@ -10,8 +12,6 @@ description = "Virtual network lab: draw a network, build it for real in Linux, 
 
 [[source]]
 git = "https://github.com/felixarvid2/natlabb"
-# Two commits after the v0.10.0 tag. In 0.10.0 itself, computers in a wireless
-# network with a password get no address on Linux 7.3
 commit = "37e238c800da7ee4061e5e1953764c036f7eee51"
 
 [depends]

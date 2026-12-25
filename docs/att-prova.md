@@ -665,6 +665,8 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] *Arkiv → Mallar* → en mall med VLAN, *Anslut* frågar efter ditt lösenord, *Bygg*: kablarna blir gröna och en ping mellan datorerna går fram
   - [ ] *AI*: systemagenten är förvald och ansluten. Be om två datorer och en switch: den ritar, frågar innan den bygger och testar med ping
   - [ ] samma sak med `sudo ai-local on` och den lokala modellen
+  - [ ] *Arkiv → Mallar → Trådlöst nät* (kräver `iw`, `hostapd` och `wpa_supplicant`): datorn ansluter till labbets accesspunkt, och laptopens eget wifi och NetworkManager märker inget
+  - [ ] *Nät → Feltest*: dra ur en kabel, avbrottet mäts och kabeln sätts tillbaka
   - [ ] *Riv* tar bort allt: `ip netns list` är tom, och wifi har fungerat hela tiden
   - [ ] *Kontroll av datorn* visar vad som saknas och hur du installerar det, utan att nämna `apt-get`
   - [ ] `sudo -u ai pkexec /usr/bin/natlabb helper` nekas

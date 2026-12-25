@@ -26,7 +26,7 @@ sudo lpkg install nvidia-open        # byggs mot den nya kerneln
 sudo reboot
 ```
 
-Utan raderna fungerar vanliga nät med datorer, switchar och routrar, men inte VLAN, VXLAN, länkaggregering, kabelegenskaper, port security, 802.1X, IPsec över IPv4, PPPoE, trådlöst nät, VRF eller QoS.
+Utan raderna fungerar vanliga nät med datorer, switchar och routrar, men inte VLAN, VXLAN, länkaggregering, kabelegenskaper, port security, 802.1X eller IPsec över IPv4. Raderna för QoS, VRF, PPPoE och trådlöst nät kom till med Nätlabb 0.10.0. Har kerneln bara de äldre raderna är det de fyra som saknas.
 
 Receptet är låst till en commit. För att uppgradera ändrar du version och commit i `recipes/natlabb/recipe.toml`. Nätlabb söker själv efter nya versioner men installerar dem inte här, eftersom det bara kan göra det med `apt`.
 
@@ -60,6 +60,8 @@ Tryck på **AI** i verktygsraden och skriv till exempel "två kontor med en rout
 | 802.1X på switchportar | `hostapd`, `wpa_supplicant` och FreeRADIUS | som ovan, FreeRADIUS har inget recept än |
 | PPPoE | `pppd` och `pppoe-server` | recepten `ppp` och `rp-pppoe` |
 | Redundant gateway (VRRP) | `keepalived` | inget recept än |
+| Rättning av egna uppdrag med portar och DNS | `nc` från OpenBSD och `dig` | inget recept än för `nc`, `dig` följer med BIND i BLFS |
+| IPsec med certifikat | strongSwan och `openssl` | `openssl` finns, strongSwan har inget recept än |
 | Övriga tjänster och VPN | nginx, HAProxy, strongSwan med flera | inget recept än |
 
 WPA3 kräver att `wpa_supplicant` är byggd med `CONFIG_SAE=y`, som BLFS inte har med. Det gäller även riktiga WPA3-nät, se [bygglistan](bygglista.md).
