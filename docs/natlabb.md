@@ -18,7 +18,7 @@ sudo lpkg install nvidia-open        # byggs mot den nya kerneln
 sudo reboot
 ```
 
-Utan raderna fungerar vanliga nät med datorer, switchar och routrar, men inte VLAN, VXLAN, länkaggregering, kabelegenskaper, port security, 802.1X eller IPsec över IPv4.
+Utan raderna fungerar vanliga nät med datorer, switchar och routrar, men inte VLAN, VXLAN, länkaggregering, kabelegenskaper, port security, 802.1X eller IPsec över IPv4. Raderna för QoS, VRF, PPPoE och trådlöst nät kom till med Nätlabb 0.10.0. Har kerneln bara de äldre raderna är det de fyra som saknas.
 
 Receptet är låst till en commit. För att uppgradera ändrar du version och commit i `recipes/natlabb/recipe.toml`. Nätlabb söker själv efter nya versioner men installerar dem inte här, eftersom det bara kan göra det med `apt`.
 
@@ -45,8 +45,13 @@ Tryck på **AI** i verktygsraden och skriv till exempel "två kontor med en rout
 | DNS, databas, e-post, katalog, Samba | BIND, PostgreSQL, Postfix, Dovecot, OpenLDAP, Samba | BLFS |
 | DHCP | `dnsmasq` (server) och ISC `dhclient` (klient) | inget recept än |
 | Open vSwitch | `openvswitch` (kernelmodulen är med) | inget recept än |
-| OSPF, BGP, RIP och VRRP | `frr`, `keepalived` | inget recept än |
+| OSPF, BGP, RIP, IS-IS, EVPN, PIM och VRRP | `frr`, `keepalived` | inget recept än |
 | Fångst i Nätlabbs egen flik | `tcpdump` | inget recept än |
+| Rättning av egna uppdrag med portar och DNS | `nc` från OpenBSD (`netcat-openbsd`) och `dig` | inget recept än |
+| Hastighetsmätning | `iperf3` 3.12 eller nyare | inget recept än |
+| PPPoE | `ppp` (`pppd`) och `rp-pppoe` (`pppoe-server`) | inget recept än |
+| Trådlöst nät på simulerade radiokort | `iw`, `hostapd` och `wpa_supplicant` | BLFS (`hostapd`: inget recept än) |
+| IPsec med certifikat | strongSwan och `openssl` | `openssl` finns, strongSwan har inget recept än |
 | Övriga tjänster och VPN | nginx, HAProxy, FreeRADIUS, hostapd, strongSwan med flera | inget recept än |
 
 Filservern med NFS: kernelns klient går till version 4.1, så montera utan `vers=` eller med `vers=4.1`.
