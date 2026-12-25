@@ -169,6 +169,9 @@ def main() -> None:
         print(skript(sys.argv[2]))
         return
     KLAR.mkdir(parents=True, exist_ok=True)
+    if not (KLAR / "07-changingowner").exists():
+        # Till dess installerar användaren lfs, som måste få skriva i var/lib.
+        subprocess.run(["chown", "lfs", LFS / "var/lib"], check=True)
     LOGG.mkdir(parents=True, exist_ok=True)
     kvar = [m for m in alla() if not (KLAR / m.replace("/", "-")).exists()]
     if kmd == "lista":

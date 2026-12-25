@@ -71,6 +71,7 @@ SLUT
 rm -rf "$LFS"/root/.cache "$LFS"/root/.cargo "$LFS"/root/.npm "$LFS"/root/.local
 find "$LFS/tmp" "$LFS/var/tmp" -xdev -mindepth 1 -delete
 ln -sfn ../run/systemd/resolve/stub-resolv.conf "$LFS/etc/resolv.conf"
+mv "$LFS/var/lib/iso-bygg" "$ISO_ARBETE/klara-steg.$(date +%s)" 2>/dev/null || true
 # Proxyns certifikat och adress får inte följa med.
 if [ -e "$LFS/sources/bygg-ca.crt" ]; then
     rad=$(sed -n 5p "$LFS/sources/bygg-ca.crt")

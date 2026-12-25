@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Miljön för byggskripten. Läses in med `source`.
 #   ISO_ARBETE   arbetskatalog på byggdatorn (minst 60 GB ledigt)
 #   LFS          där avbilden monteras, som i boken
