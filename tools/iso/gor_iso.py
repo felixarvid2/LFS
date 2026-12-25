@@ -101,10 +101,12 @@ def krymp(rot: str) -> int:
     with tempfile.TemporaryDirectory(dir="/run") as m:      # 0700
         run("mount", "-o", "subvolid=5,compress=zstd", rot, m)
         try:
-            run("btrfs", "balance", "start", "-dusage=70", m)
-            for extra in (512 * MIB, GIB, 2 * GIB, 4 * GIB):
-                minst = int(run("btrfs", "inspect-internal", "min-dev-size", m).split()[0])
-                mal = (minst + extra + MIB - 1) // MIB * MIB
+            run("btrfs", "balance", "start", "-dusage=90", m)
+            # Från det som används och uppåt: min-dev-size tar i flera GB för
+            # mycket. resize flyttar själv det som ligger efter gränsen.
+            anv = int(re.search(r"Used:\s+(\d+)", run("btrfs", "filesystem", "usage", "-b", m))[1])
+            for extra in (512 * MIB, GIB, GIB * 3 // 2, 2 * GIB, 3 * GIB, 4 * GIB, 8 * GIB):
+                mal = (anv + extra + MIB - 1) // MIB * MIB
                 r = subprocess.run(["btrfs", "filesystem", "resize", str(mal), m],
                                    capture_output=True, text=True)
                 if r.returncode == 0:
@@ -151,7 +153,9 @@ def main() -> None:
     for prog in ("xorriso", "mkfs.vfat", "mkfs.btrfs", "sfdisk"):
         if not shutil.which(prog):
             raise SystemExit(f"{prog} saknas")
-    storlek = installer._used_bytes(LFS) * 12 // 10 + ESP + 2 * GIB
+    # Innehållet är komprimerat, men btrfs reserverar plats för det okomprimerade
+    # medan det skrivs. Filen är gles och krymps efteråt, så ta till ordentligt.
+    storlek = installer._used_bytes(LFS) * 4 + ESP + 4 * GIB
     del_ = ut.with_name(ut.name + ".del")
     with del_.open("wb") as f:
         f.truncate(storlek // MIB * MIB)

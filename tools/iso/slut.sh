@@ -34,7 +34,9 @@ agda = {"/" + r[0].lstrip("/") for r in db.execute("SELECT path FROM files")}
 filer = {}                      # inod -> alla namn (git har hundra hårda länkar)
 for top in ("/usr/lib", "/usr/libexec", "/usr/bin", "/usr/sbin"):
     for d, _, namn in os.walk(top):
-        if d.startswith("/usr/lib/modules"):
+        # GRUB:s moduler och kerneldel behöver sina symboler: utan dem stannar
+        # starten på "Unknown command". Fast programvara körs inte här.
+        if d.startswith(("/usr/lib/modules", "/usr/lib/grub", "/usr/lib/firmware")):
             continue
         for n in namn:
             p = os.path.join(d, n)
@@ -42,8 +44,10 @@ for top in ("/usr/lib", "/usr/libexec", "/usr/bin", "/usr/sbin"):
                 continue
             try:
                 with open(p, "rb") as f:
-                    if f.read(4) != b"\x7fELF":
-                        continue
+                    h = f.read(18)
+                # Bara program (2) och bibliotek (3), inte objektfiler.
+                if h[:4] != b"\x7fELF" or h[16] not in (2, 3):
+                    continue
             except OSError:
                 continue
             st = os.stat(p)
