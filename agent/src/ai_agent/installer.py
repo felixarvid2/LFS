@@ -187,6 +187,7 @@ class Options:
     nvram: bool = True                # add a UEFI boot entry with efibootmgr
     bootloader: bool = True
     allow_loop: bool = False
+    esp_size: int = ESP_SIZE
     live: bool = False                # make a live USB instead of an installation
     grub_chroot: bool = False         # run the new system's own grub-install
 
@@ -480,6 +481,42 @@ LIVE_DESKTOP = "usr/share/applications/ai-installer.desktop"
 LIVE_AUTOSTART = "etc/xdg/autostart/ai-installer.desktop"
 LIVE_LINK = "usr/sbin/ai-install"
 GREETER = "etc/greetd/cosmic-greeter.toml"
+LIVE_GROW = "etc/systemd/system/ai-live-grow.service"
+LIVE_GROW_WANTS = "etc/systemd/system/multi-user.target.wants/ai-live-grow.service"
+# An ISO image (tools/iso/gor-iso.sh) is no bigger than the system in it. At
+# the first start the last partition, the root, gets the rest of the stick.
+GROW_UNIT = """[Unit]
+Description=Use all of the live USB stick
+ConditionPathExists=/usr/share/ai-live/grow
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /usr/share/ai-live/grow
+
+[Install]
+WantedBy=multi-user.target
+"""
+GROW_SCRIPT = r"""#!/bin/sh
+# Written by ai-install live. Does nothing when the partition already ends
+# where the stick does. The partition keeps its PARTUUID (root= needs it).
+set -eu
+dev=$(findmnt -no SOURCE / | sed 's/\[.*//')
+sys=/sys/class/block/$(basename "$dev")
+[ -e "$sys/partition" ] || exit 0
+n=$(cat "$sys/partition")
+top=$(readlink -f "$sys/..")
+disk=/dev/$(basename "$top")
+# In sectors of 512 bytes. 16 MiB: alignment and the second partition table.
+free=$(( $(cat "$top/size") - $(cat "$sys/start") - $(cat "$sys/size") ))
+[ "$free" -gt 32768 ] || exit 0
+last=$(cat "$top"/*/partition | sort -n | tail -n 1)
+[ "$n" = "$last" ] || { echo "$dev is not the last partition"; exit 0; }
+sfdisk --no-reread --force --relocate gpt-bak-std "$disk"
+echo ', +' | sfdisk --no-reread --force -N "$n" "$disk"
+partx -u --nr "$n" "$disk"
+btrfs filesystem resize max /
+"""
 DESKTOP_ENTRY = """[Desktop Entry]
 Type=Application
 Name=Install AI-native LFS
@@ -529,6 +566,13 @@ def make_live(root: Path) -> list[str]:
     if not (link.exists() or link.is_symlink()) and (root / "opt/ai/venv/bin/ai-install").exists():
         link.symlink_to("/opt/ai/venv/bin/ai-install")
         added.append(LIVE_LINK)
+    write(LIVE_GROW, GROW_UNIT)
+    write(f"{LIVE_DIR}/grow", GROW_SCRIPT, 0o755)
+    wants = _inside(root, LIVE_GROW_WANTS)
+    wants.parent.mkdir(parents=True, exist_ok=True)
+    if not wants.is_symlink():
+        wants.symlink_to("../ai-live-grow.service")
+        added.append(LIVE_GROW_WANTS)
     restore = {}
     greeter = _inside(root, GREETER)
     if greeter.is_file():
@@ -571,7 +615,7 @@ def install(o: Options, progress: Progress, tree: list[dict] | None = None,
     src_dev, src_sub = source_device(o.source)
     check(o, tree, src_dev)
     if o.live:
-        need = _used_bytes(o.source) * 11 // 10 + ESP_SIZE
+        need = _used_bytes(o.source) * 11 // 10 + o.esp_size
         size = int(run(["blockdev", "--getsize64", o.disk], f"reading the size of {o.disk}"))
         if size < need:
             raise InstallError(f"{o.disk} is {size / GIB:.1f} GiB; the system needs "
@@ -582,7 +626,7 @@ def install(o: Options, progress: Progress, tree: list[dict] | None = None,
 
     progress.step("partition", f"Erasing {o.disk} and making partitions")
     run(["wipefs", "-a", o.disk], f"erasing {o.disk}")
-    layout = f"label: gpt\nsize={ESP_SIZE // 512}, type=uefi, name=EFI\n"
+    layout = f"label: gpt\nsize={o.esp_size // 512}, type=uefi, name=EFI\n"
     if swap:
         layout += f"size={swap // 512}, type=swap, name=lfs-swap\n"
     layout += f"type=linux, name={name}\n"

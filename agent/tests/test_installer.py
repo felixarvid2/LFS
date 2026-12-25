@@ -481,7 +481,9 @@ def test_live_usb_and_an_installation_from_it(machine, monkeypatch, tmp_path):
         manifest = json.loads((live / installer.MANIFEST).read_text())
         assert set(manifest["remove"]) == {installer.LIVE_SUDOERS, installer.LIVE_POLKIT,
                                            installer.LIVE_DESKTOP, installer.LIVE_AUTOSTART,
-                                           installer.LIVE_LINK}
+                                           installer.LIVE_LINK, installer.LIVE_GROW,
+                                           f"{installer.LIVE_DIR}/grow",
+                                           installer.LIVE_GROW_WANTS}
         assert manifest["users"] == ["live"]
         grub = (live / "boot/grub/grub.cfg").read_text()
         partuuid = _sh("blkid", "-s", "PARTUUID", "-o", "value",
@@ -501,7 +503,8 @@ def test_live_usb_and_an_installation_from_it(machine, monkeypatch, tmp_path):
     _mount(installer.part(disk, 3), new, "subvol=@")
     try:
         for rel in (installer.LIVE_SUDOERS, installer.LIVE_POLKIT, installer.LIVE_DESKTOP,
-                    installer.LIVE_AUTOSTART, installer.LIVE_LINK, installer.LIVE_DIR):
+                    installer.LIVE_AUTOSTART, installer.LIVE_LINK, installer.LIVE_GROW,
+                    installer.LIVE_GROW_WANTS, installer.LIVE_DIR):
             assert not (new / rel).exists() and not (new / rel).is_symlink(), rel
         assert (new / installer.GREETER).read_text() == GREETER
         assert "\nlive:" not in (new / "etc/passwd").read_text()
