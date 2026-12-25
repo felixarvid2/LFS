@@ -131,8 +131,11 @@ SLUT
 
 def xorg(sida, sort, block, namn, efter=""):
     """Sidorna med många paket: källorna hämtas till $KALLOR/blfs/xorg-SORT."""
-    return S(sida, [0, *block], efter=efter, namn=namn, id=sida,
-             fore=f"mkdir {sort}\ncp /sources/blfs/xorg-{sort}/* {sort}/\n")
+    s = S(sida, [0, *block], efter=efter, namn=namn, id=sida,
+          fore=f"mkdir {sort}\ncp /sources/blfs/xorg-{sort}/* {sort}/\n")
+    # Bokens block 1 hämtar paketen i katalogen, och resten körs där.
+    s["efter0"] = f"cd {sort}\nmd5sum -c ../*.md5"
+    return s
 
 
 FAS4 = [
@@ -319,6 +322,8 @@ def skript(steg) -> str:
         if re.search(r"<(username|server_ip|version|PREFIX)>", text):
             raise SystemExit(f"{steg['id']} [{i}]: ej ifyllt: {text[:80]}")
         delar.append(f"# boken, {steg['sida']} block {i}\n{text}")
+        if i == 0 and "efter0" in steg:
+            delar.append(steg["efter0"])
     if steg["kor"] and max(steg["kor"]) >= len(s.block):
         raise SystemExit(f"{steg['id']}: boken har bara {len(s.block)} block")
     if kvar:
