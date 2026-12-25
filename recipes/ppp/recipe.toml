@@ -1,0 +1,49 @@
+# ppp: pppd with the PPPoE plugin, for broadband lines that dial up with a
+# name and password. Nätlabb uses it for both the customer and the provider
+# (docs/natlabb.md). Not in BLFS. The tarball's signature (.asc) was checked
+# with Paul Mackerras' key DE8E01561D8276A4DBFAEFCC040F1D49EC9DBB8C
+# (2026-12-25). 2.5.4 and 2.5.5 fix security holes.
+#
+# pppd is not setuid: only root can dial. Needs CONFIG_PPP and CONFIG_PPPOE
+# (recipes/linux/ai-native.config).
+
+[package]
+name = "ppp"
+version = "2.5.5"
+description = "PPP daemon with PPPoE"
+
+[[source]]
+url = "https://download.samba.org/pub/ppp/ppp-{version}.tar.gz"
+sha256 = "0ebbcfef906d16cfbb9cbdd19c0d92aa3df2fd8fdd29731f614c58d16a279aa5"
+
+[depends]
+run = ["openssl"]
+rebuild_with = ["openssl"]
+
+[build]
+script = '''
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+            --with-runtime-dir=/run/pppd --with-logfile-dir=/var/log/ppp \
+            --disable-static --without-pam --without-pcap
+make
+make DESTDIR="$PKG" install
+find "$PKG" -name '*.la' -delete
+rm -rf "${PKG:?}/run" "${PKG:?}/var"
+# Nätlabb puts each device's own directory on top of /etc/ppp, so it has to
+# exist. The secrets are examples, and only root reads them.
+install -dm755 "$PKG/etc/ppp/peers" "$PKG/usr/share/doc/ppp"
+mv "$PKG"/etc/ppp/*.example "$PKG/usr/share/doc/ppp/"
+chmod 644 "$PKG"/usr/share/doc/ppp/*
+install -m600 etc.ppp/chap-secrets.example "$PKG/etc/ppp/chap-secrets"
+install -m600 etc.ppp/pap-secrets.example "$PKG/etc/ppp/pap-secrets"
+# The plugin's name before ppp 2.5, which Nätlabb and most guides still use
+ln -s pppoe.so "$PKG/usr/lib/pppd/$VERSION/rp-pppoe.so"
+install -Dm644 "$RECIPE_DIR/ppp.tmpfiles" "$PKG/usr/lib/tmpfiles.d/ppp.conf"
+'''
+
+[hooks]
+post_install = '''
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    systemd-tmpfiles --create ppp.conf
+fi
+'''

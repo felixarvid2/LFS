@@ -1,0 +1,3 @@
+g frrvty - -
+u frr - "FRR routing daemons" /var/lib/frr /usr/sbin/nologin
+m frr frrvty

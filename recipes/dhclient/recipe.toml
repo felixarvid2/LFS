@@ -1,0 +1,36 @@
+# ISC dhclient: the DHCP client of the computers in Nätlabb
+# (docs/natlabb.md). Not in BLFS. The tarball is the same as the one signed
+# with ISC's key AADBBA5074F1402F7B69D56BC5B4EE931A9F9DFD (2026-12-25).
+#
+# ISC ended its support in 2022, and this is the last release. It is here
+# because it is the only client that Nätlabb can use for DHCPv6. Only the
+# client is installed, without a script and a service, so nothing but Nätlabb
+# starts it. This computer's own addresses come from NetworkManager, which has
+# a DHCP client of its own.
+
+[package]
+name = "dhclient"
+version = "4.4.3-P1"
+description = "DHCP client for the computers in Nätlabb"
+
+[[source]]
+url = "https://downloads.isc.org/isc/dhcp/{version}/dhcp-{version}.tar.gz"
+sha256 = "0ac416bb55997ca8632174fd10737fd61cdb8dba2752160a335775bc21dc73c7"
+
+[build]
+# Written for C from before C23, GCC's default since version 15: hence gnu17,
+# in CC so that it reaches the bundled BIND libraries too. Only what the
+# client needs is built, not the server and the relay.
+script = '''
+CC="gcc -std=gnu17" ./configure --prefix=/usr --sysconfdir=/etc/dhcp \
+    --localstatedir=/var --enable-paranoia CFLAGS="-O2 -fno-strict-aliasing"
+for d in bind includes common omapip client; do
+    make -j1 -C $d
+done
+install -Dm755 client/dhclient "$PKG/usr/sbin/dhclient"
+install -Dm644 client/dhclient.8 "$PKG/usr/share/man/man8/dhclient.8"
+'''
+
+[upstream]
+# The last release: ISC has no more versions to look for.
+none = true

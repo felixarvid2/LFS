@@ -5,7 +5,7 @@
 LFS 13.1 använder Linux 7.1.8. Här används i stället **7.3.x** ([`recipes/linux`](../recipes/linux/recipe.toml)):
 
 - 7.1-serien är redan EOL.
-- NVIDIA-modulerna byggs utanför kernelträdet och halkar efter nya kernelversioner. GLFS rekommenderar Linux 6.17.x–7.3.x för NVIDIA 620.73.04, och 7.3 är den nyaste i det spannet.
+- NVIDIA-modulerna byggs utanför kernelträdet och halkar efter nya kernelversioner. GLFS rekommenderar Linux 6.17.x–7.3.x för NVIDIA 620-serien, och 7.3 är den nyaste i det spannet.
 - 7.3 har Lenovos WMI-drivrutiner (`lenovo-wmi-gamezone`, `lenovo-wmi-other`, `yogafan`) som laptopen använder för prestandalägen och fläktstyrning. De finns inte i 6.18 LTS.
 - Nyare kernel ger bättre stöd för amdgpu, NPU:n (`amdxdna`) och wifi (rtw89).
 
@@ -16,7 +16,8 @@ Uppdatera kernel så här:
 2. Kör `lpkg install linux`.
 3. Kör `lpkg needs-rebuild`. Den visar att `nvidia-open` behöver byggas om.
 4. Kör `lpkg install nvidia-open`.
-5. Uppdatera `grub.cfg`.
+
+`grub.cfg` behöver inte ändras: den startar `/boot/vmlinuz-ai`, som receptet pekar om till den nya kerneln.
 
 ## Konfiguration
 
@@ -39,7 +40,7 @@ Receptet bygger konfigurationen i fem steg:
      - internet via USB från mobilen (RNDIS, CDC NCM, iPhone)
      - VPN (`TUN`, WireGuard, och policy-routing för IPv6 så att all trafik kan gå genom en WireGuard-tunnel), bryggat nät och vhost för KVM, veth och overlayfs för containrar
      - NAT, `fib` och `ct mark` i nftables, för podman med root (`NFT_NAT`, `NFT_MASQ`, `NFT_FIB_*`, `NF_CONNTRACK_MARK`), och `CFS_BANDWIDTH` för `CPUQuota=` och `podman run --cpus`
-     - virtuella nät i [Nätlabb](natlabb.md): VLAN, VXLAN, bonding, Open vSwitch, `netem` och `tbf`, `nft`-tabeller för bryggor och portar, `log`, `redirect` och `queue`, och IPsec över IPv4 (`INET_ESP`)
+     - virtuella nät i [Nätlabb](natlabb.md): VLAN, VXLAN, bonding, Open vSwitch, `netem` och `tbf`, `nft`-tabeller för bryggor och portar, `log`, `redirect` och `queue`, IPsec över IPv4 (`INET_ESP`), PPPoE, simulerade radiokort (`MAC80211_HWSIM`), VRF, och QoS med `htb`, `flower`, `pedit` och `csum`
      - spelkontroller (Xbox, DualSense, Switch, Steam) och Logitechs mottagare
      - NTFS, SquashFS och USB-seriell
 4. **Fragmentet [`hardware.config`](../recipes/linux/hardware.config)** (om det finns) slås ihop efter `ai-native.config`. Det är framtaget ur `lsmod.txt` och slår på det `defconfig` saknar: Realtek RTL8852BE-wifi (rtw89), MediaTek-Bluetooth, AMD ACP/SOF-ljud med SoundWire, KVM, PSP/TEE och `amd_pmf`, `ideapad_laptop`, NPU:n (`amdxdna`), AES-NI och `ntsync` för Wine/Proton.

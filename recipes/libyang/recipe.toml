@@ -1,0 +1,33 @@
+# libyang: parser for the YANG data models that FRR describes its settings
+# with. Not in BLFS.
+#
+# Version 3 is the one FRR recommends. FRR 10.7 does not build with 5.8, which
+# dropped a type it uses, and is slower with 4 (doc/developer/
+# building-libyang.rst in its source). Look there before going to a newer
+# major version.
+# Source: the v3.13.6 tag (commit checked with git ls-remote, 2026-12-25).
+
+[package]
+name = "libyang"
+version = "3.13.6"
+description = "YANG data modelling library (needed by FRR)"
+
+[[source]]
+git = "https://github.com/CESNET/libyang"
+commit = "c2ddd01b9b810a30d6a7d6749a3bc9adeb7b01fb"
+
+[depends]
+# BLFS: CMake
+build = ["cmake", "pcre2"]
+run = ["pcre2"]
+
+[build]
+script = '''
+cmake -B build -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_INSTALL_LIBDIR=lib \
+      -D CMAKE_BUILD_TYPE=Release -D ENABLE_TESTS=OFF -D ENABLE_LYD_PRIV=ON
+cmake --build build
+DESTDIR="$PKG" cmake --install build
+'''
+
+[upstream]
+ignore = '^[4-9]\.'

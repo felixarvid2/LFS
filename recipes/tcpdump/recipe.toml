@@ -1,0 +1,29 @@
+# tcpdump: packet capture, used by Nätlabb's own capture tab and for
+# troubleshooting (docs/natlabb.md). Not in BLFS. The tarball's signature
+# (.sig) was checked with the Tcpdump Group's package signing key
+# 1F166A5742ABB9E0249A8D30E089DEF1D9C15D0D (2026-12-25).
+#
+# No capabilities and no setuid: capturing needs root, so the agent's own
+# user (ai) cannot listen to the network with it.
+
+[package]
+name = "tcpdump"
+version = "4.99.7"
+description = "Command line packet capture"
+
+[[source]]
+url = "https://www.tcpdump.org/release/tcpdump-{version}.tar.xz"
+sha256 = "39675dfa06fb0e99be8da5d4a1784acbaab58ae0870231d956ff7870cb99eec1"
+
+[depends]
+# BLFS: libpcap
+build = ["libpcap"]
+run = ["libpcap"]
+
+[build]
+script = '''
+./configure --prefix=/usr
+make
+make DESTDIR="$PKG" install
+rm "$PKG/usr/bin/tcpdump.$VERSION"   # the same program once more
+'''

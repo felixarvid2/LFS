@@ -10,7 +10,15 @@
 sudo lpkg install natlabb
 ```
 
-Kerneln måste vara byggd med raderna under *Nätlabb* i [`ai-native.config`](../recipes/linux/ai-native.config). Har du en kernel från före dem bygger du om den. `linux` har samma version som förut, så `lpkg upgrade` märker inte ändringen:
+Programmen som gör datorerna, routrarna och switcharna i en labb fullständiga har egna recept och installeras för sig, eftersom skrivbordet inte behöver dem:
+
+```bash
+sudo lpkg install dnsmasq dhclient frr openvswitch tcpdump iperf3 hostapd ppp rp-pppoe
+```
+
+`libyang`, som FRR behöver, följer med. Från BLFS behövs [libpcap](https://www.linuxfromscratch.org/blfs/view/stable-systemd/basicnet/libpcap.html), och [json-c](https://www.linuxfromscratch.org/blfs/view/stable-systemd/general/json-c.html), [libnl](https://www.linuxfromscratch.org/blfs/view/stable-systemd/basicnet/libnl.html) och CMake, som bygglistan redan har. Se nedan [vad de gör på datorn](#vad-programmen-gör-på-datorn).
+
+Kerneln måste vara byggd med raderna under *Nätlabb* i [`ai-native.config`](../recipes/linux/ai-native.config). Med receptet för 7.3.11 eller nyare är de med. PPPoE, trådlöst nät, VRF och QoS kom med i 7.3.11, så har du en äldre kernel uppgraderar du den:
 
 ```bash
 sudo lpkg install linux
@@ -18,7 +26,7 @@ sudo lpkg install nvidia-open        # byggs mot den nya kerneln
 sudo reboot
 ```
 
-Utan raderna fungerar vanliga nät med datorer, switchar och routrar, men inte VLAN, VXLAN, länkaggregering, kabelegenskaper, port security, 802.1X eller IPsec över IPv4.
+Utan raderna fungerar vanliga nät med datorer, switchar och routrar, men inte VLAN, VXLAN, länkaggregering, kabelegenskaper, port security, 802.1X, IPsec över IPv4, PPPoE, trådlöst nät, VRF eller QoS.
 
 Receptet är låst till en commit. För att uppgradera ändrar du version och commit i `recipes/natlabb/recipe.toml`. Nätlabb söker själv efter nya versioner men installerar dem inte här, eftersom det bara kan göra det med `apt`.
 
@@ -43,15 +51,32 @@ Tryck på **AI** i verktygsraden och skriv till exempel "två kontor med en rout
 | Virtuella maskiner | QEMU | BLFS |
 | Trafikfångst i Wireshark | Wireshark | BLFS |
 | DNS, databas, e-post, katalog, Samba | BIND, PostgreSQL, Postfix, Dovecot, OpenLDAP, Samba | BLFS |
-| DHCP | `dnsmasq` (server) och ISC `dhclient` (klient) | inget recept än |
-| Open vSwitch | `openvswitch` (kernelmodulen är med) | inget recept än |
-| OSPF, BGP, RIP och VRRP | `frr`, `keepalived` | inget recept än |
-| Fångst i Nätlabbs egen flik | `tcpdump` | inget recept än |
-| Övriga tjänster och VPN | nginx, HAProxy, FreeRADIUS, hostapd, strongSwan med flera | inget recept än |
+| DHCP, DHCP-relä, routerannonser och enkel DNS | `dnsmasq` (server) och `dhclient` (klient) | recepten `dnsmasq` och `dhclient` |
+| Open vSwitch | `ovs-vsctl`, `ovs-vswitchd` | receptet `openvswitch` |
+| OSPF, BGP, RIP, IS-IS, PIM och EVPN | FRR | receptet `frr` (med `libyang`) |
+| Fångst i Nätlabbs egen flik | `tcpdump` | receptet `tcpdump` |
+| Hastighetstestet | `iperf3` | receptet `iperf3` |
+| Trådlöst nät | `hostapd`, `iw` och `wpa_supplicant` | receptet `hostapd`, de andra i BLFS |
+| 802.1X på switchportar | `hostapd`, `wpa_supplicant` och FreeRADIUS | som ovan, FreeRADIUS har inget recept än |
+| PPPoE | `pppd` och `pppoe-server` | recepten `ppp` och `rp-pppoe` |
+| Redundant gateway (VRRP) | `keepalived` | inget recept än |
+| Övriga tjänster och VPN | nginx, HAProxy, strongSwan med flera | inget recept än |
+
+WPA3 kräver att `wpa_supplicant` är byggd med `CONFIG_SAE=y`, som BLFS inte har med. Det gäller även riktiga WPA3-nät, se [bygglistan](bygglista.md).
 
 Filservern med NFS: kernelns klient går till version 4.1, så montera utan `vers=` eller med `vers=4.1`.
 
 `ping` i LFS kommer från Inetutils och klarar bara IPv4. Använd `ping6` för IPv6 i en labb.
+
+## Vad programmen gör på datorn
+
+Inget av recepten öppnar en port eller ändrar datorns egna nät. Programmen körs av Nätlabb, inne i en labbs namnrymder:
+
+- **`dnsmasq`, `frr`, `hostapd`, `ppp`, `rp-pppoe`, `iperf3` och `dhclient`** installeras utan tjänst. Datorns egna adresser, rutter och wifi sköts av NetworkManager som förut.
+- **`openvswitch`** har en databas och en switch som måste vara igång. systemd lyssnar på `/run/openvswitch/db.sock`, som bara root kan öppna, och startar dem första gången Nätlabb använder Open vSwitch. Sedan går de till nästa omstart. `sudo systemctl stop openvswitch ovs-vswitchd ovsdb-server` stänger dem tidigare.
+- **`tcpdump`** kräver root. Agentens användare `ai` kan alltså inte avlyssna nätet.
+- **`dhclient`** har inte haft stöd från ISC sedan 2022. Den är med för att den är den enda klient som Nätlabb kan använda för DHCPv6, och den pratar bara med servrar i din labb. Klarar du dig med IPv4 kan du hoppa över den och använda BusyBox `udhcpc` i stället.
+- **`frr`** skapar användaren `frr` och gruppen `frrvty`, som routingdemonerna körs som.
 
 ## Brandväggen
 

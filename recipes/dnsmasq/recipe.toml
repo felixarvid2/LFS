@@ -1,0 +1,24 @@
+# dnsmasq: DHCP server, DHCP relay, router advertisements and DNS in the labs
+# of Nätlabb (docs/natlabb.md). Not in BLFS. The tarball's signature (.asc)
+# was checked with Simon Kelley's key
+# D6EACBD6EE46B834248D111215CDDA6AE19135A2 (2026-12-25).
+#
+# Only the program: no service and no /etc/dnsmasq.conf, so nothing listens on
+# this computer until something starts dnsmasq itself. Nätlabb runs it inside
+# a lab's network namespaces, with its settings on the command line.
+
+[package]
+name = "dnsmasq"
+version = "2.93"
+description = "Small DHCP and DNS server (used by Nätlabb)"
+
+[[source]]
+url = "https://thekelleys.org.uk/dnsmasq/dnsmasq-{version}.tar.xz"
+sha256 = "0c00d4e5c97c8306e5fb932b348b34269c9c29a0e7df0e8e82958b407092bc19"
+
+[build]
+script = '''
+make PREFIX=/usr CFLAGS="-O2 -Wall"
+make PREFIX=/usr DESTDIR="$PKG" install
+install -Dm644 dnsmasq.conf.example "$PKG/usr/share/doc/dnsmasq/dnsmasq.conf.example"
+'''

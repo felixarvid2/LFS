@@ -21,9 +21,9 @@ Kör pip-raden igen efter varje `git pull`. Venv:en har en kopia av agenten, och
 
 ### A1. Kernel 7.3.8-ai med den senaste konfigurationen
 
-**Receptet är nu 7.3.10** (2026-12-22), med NAT för containrar och IPv6-routing för VPN tillagt i konfigurationen. Resultaten nedan gäller 7.3.8. Provskripten installerar 7.3.10. En äldre provkernel tas bort med `sudo KV=7.3.8-ai bash ta-bort-kernel.sh`.
+**Receptet är nu 7.3.11** (2026-12-25), med NVIDIA 620.85.02 och nya rader för containrar, VPN och Nätlabb i konfigurationen. Resultaten nedan gäller 7.3.8 med 620.73.04. Provskripten installerar 7.3.11. En äldre provkernel tas bort med `sudo KV=7.3.8-ai bash ta-bort-kernel.sh`.
 
-- [ ] 7.3.10-ai startar, och wifi, ljud, Bluetooth och `nvidia-smi` fungerar som med 7.3.8
+- [ ] 7.3.11-ai startar, och wifi, ljud, Bluetooth och `nvidia-smi` (620.85.02) fungerar som med 7.3.8
 
 Kerneln startade 2026-12-10 (se [`provbygge.md`](provbygge.md)), men konfigurationen har ändrats sedan dess. Bygg om med `lpkg build linux`, installera med `tools/provning/installera-kernel.sh` och starta om en gång.
 
@@ -668,6 +668,10 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
   - [ ] *Riv* tar bort allt: `ip netns list` är tom, och wifi har fungerat hela tiden
   - [ ] *Kontroll av datorn* visar vad som saknas och hur du installerar det, utan att nämna `apt-get`
   - [ ] `sudo -u ai pkexec /usr/bin/natlabb helper` nekas
+  - [ ] programmen för labben: `sudo lpkg install dnsmasq dhclient frr openvswitch tcpdump iperf3 hostapd ppp rp-pppoe`. Efter en omstart är `systemctl is-active ovsdb-server.socket ovs-vswitchd` `active` och `inactive`
+  - [ ] mallarna *Trådlöst nät*, *PPPoE mot en leverantör* och en med OSPF: de byggs, och ping går fram. Laptopens eget wifi är anslutet hela tiden
+  - [ ] en switch av typen Open vSwitch med VLAN: `systemctl is-active ovs-vswitchd` är nu `active`, och *Riv* tar bort bryggan (`sudo ovs-vsctl show` är tom)
+  - [ ] fångst på en kabel, och *Mät hastighet* mellan två datorer
 - [ ] Stowfold (installerad av `install-all.sh`, se [cosmic.md](cosmic.md#filhanteraren-och-terminalen)):
   - [ ] syns i startprogrammet och i dockan med ikon, och *Öppna mapp* i Firefox eller Kladd öppnar den. `xdg-mime query default inode/directory` svarar `io.github.felixarvid2.Stowfold.desktop`
   - [ ] F4 öppnar `ai-terminal` i mappen
@@ -728,7 +732,7 @@ Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
 - [ ] `sudo lpkg install pyparsing libostree flatpak` går igenom, med BLFS:s GPGME 2
 - [ ] `btrfs subvolume list /` visar `var/lib/flatpak`, och `flatpak remotes` visar `flathub` utan att du lagt till den
 - [ ] `flatpak install flathub com.valvesoftware.Steam` som din användare (med i `wheel`) frågar inte efter lösenord
-- [ ] `flatpak list --runtime` visar `org.freedesktop.Platform.GL.nvidia-620-73-04` och `GL32.nvidia-620-73-04`
+- [ ] `flatpak list --runtime` visar `org.freedesktop.Platform.GL.nvidia-620-85-02` och `GL32.nvidia-620-85-02`
 - [ ] Steam syns i startprogrammet efter ny inloggning (`echo $XDG_DATA_DIRS` innehåller `/var/lib/flatpak/exports/share`)
 - [ ] Steam och andra Flatpak-program har ikoner i startprogrammet. Saknas de läser gdk-pixbuf inga bilder: bygg om den efter glycin (fas 6 steg 4)
 - [ ] Firefox som Flatpak (`flatpak install flathub org.mozilla.firefox`) spelar video med hårdvaruavkodning (`about:support`, avsnittet Media)

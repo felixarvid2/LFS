@@ -1,0 +1,31 @@
+# iperf3: measures the speed between two devices (Nätlabb's speed test, and
+# the real network). Not in BLFS. sha256 matches the .sha256 file ESnet
+# publishes next to the tarball (2026-12-25).
+#
+# No service: a server only runs while `iperf3 -s` does, and the firewall
+# keeps its port closed to other computers (docs/brandvagg.md).
+
+[package]
+name = "iperf3"
+version = "3.22.2"
+description = "Network speed measurement"
+
+[[source]]
+url = "https://downloads.es.net/pub/iperf/iperf-{version}.tar.gz"
+sha256 = "b9c1cc6c7e16152e0fff7921bd3a88d9d242c4670edf4df6ef815e89d9b260a4"
+
+[depends]
+run = ["openssl"]
+rebuild_with = ["openssl"]
+
+[build]
+script = '''
+./configure --prefix=/usr --disable-static
+make
+make DESTDIR="$PKG" install
+rm -f "$PKG"/usr/lib/libiperf.la
+'''
+
+[upstream]
+index = "https://downloads.es.net/pub/iperf/"
+file = 'iperf-(3\.\d+(?:\.\d+)*)\.tar\.gz'

@@ -1,0 +1,66 @@
+# Open vSwitch: a programmable switch, with VLANs, tunnels and flow rules, for
+# Nätlabb's switches of that kind (docs/natlabb.md). Not in BLFS. The kernel
+# part is Linux's own module (CONFIG_OPENVSWITCH); VXLAN on Linux 7.3 and
+# later needs Open vSwitch 4.0 or later.
+#
+# Upstream publishes no signature. The tarball was compared with the v4.0.1
+# tag in git (b872279a91a20ff4b453806df197d7b3c868afc8): the same files, plus
+# those that autotools generate (2026-12-25).
+#
+# Nothing runs until it is used: systemd listens on /run/openvswitch/db.sock,
+# which only root can open, and starts the switch at the first ovs-vsctl.
+
+[package]
+name = "openvswitch"
+version = "4.0.1"
+description = "Programmable virtual switch (used by Nätlabb)"
+
+[[source]]
+url = "https://www.openvswitch.org/releases/openvswitch-{version}.tar.gz"
+sha256 = "dac1012765ae17e46df3630077bf4a8b589c3db9b4721b0bf83ea787a5ad2a06"
+
+[depends]
+run = ["openssl"]
+rebuild_with = ["openssl"]
+
+[build]
+script = '''
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+            --with-rundir=/run/openvswitch --with-dbdir=/var/lib/openvswitch \
+            --enable-shared --disable-static \
+            --disable-libcapng CFLAGS="-O2"
+make
+make DESTDIR="$PKG" install
+find "$PKG" -name '*.la' -delete
+rm -rf "${PKG:?}/run" "${PKG:?}/var"
+make rhel/usr_lib_systemd_system_ovs-vswitchd.service
+u="$PKG/usr/lib/systemd/system"
+for f in openvswitch.service ovs-delete-transient-ports.service \
+         ovsdb-server.service ovsdb-server.socket ovs-vswitchd.service; do
+    install -Dm644 "rhel/usr_lib_systemd_system_$f" "$u/$f"
+done
+install -Dm644 "$RECIPE_DIR/on-demand.conf" "$u/ovsdb-server.service.d/on-demand.conf"
+install -Dm755 rhel/usr_share_openvswitch_scripts_ovs-systemd-reload \
+    "$PKG/usr/share/openvswitch/scripts/ovs-systemd-reload"
+install -Dm644 rhel/etc_openvswitch_default.conf "$PKG/etc/openvswitch/default.conf"
+install -Dm644 "$RECIPE_DIR/openvswitch.tmpfiles" "$PKG/usr/lib/tmpfiles.d/openvswitch.conf"
+'''
+
+[hooks]
+post_install = '''
+systemctl --root="$LPKG_ROOT" enable ovsdb-server.socket
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    systemd-tmpfiles --create openvswitch.conf
+    systemctl daemon-reload
+    systemctl start ovsdb-server.socket
+fi
+'''
+pre_remove = '''
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    systemctl stop ovs-vswitchd.service ovsdb-server.service ovsdb-server.socket || true
+fi
+systemctl --root="$LPKG_ROOT" disable ovsdb-server.socket || true
+'''
+
+[upstream]
+git = "https://github.com/openvswitch/ovs"

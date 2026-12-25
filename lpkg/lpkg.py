@@ -439,7 +439,9 @@ def fetch(ctx: Context, recipe: Recipe, allow_unverified: bool = False) -> list[
             log(f"downloading {src.url}")
             tmp = dest.with_suffix(dest.suffix + ".part")
             try:
-                with urllib.request.urlopen(src.url, timeout=60) as resp, open(tmp, "wb") as out:
+                # some servers (es.net) refuse Python's own User-Agent
+                req = urllib.request.Request(src.url, headers={"User-Agent": f"lpkg/{VERSION}"})
+                with urllib.request.urlopen(req, timeout=60) as resp, open(tmp, "wb") as out:
                     shutil.copyfileobj(resp, out)
             except (urllib.error.URLError, OSError) as exc:
                 tmp.unlink(missing_ok=True)

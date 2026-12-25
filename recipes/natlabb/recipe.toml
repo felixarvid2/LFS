@@ -5,19 +5,22 @@
 
 [package]
 name = "natlabb"
-version = "0.9.0"
+version = "0.10.0"
 description = "Virtual network lab: draw a network, build it for real in Linux, with the AI agent's help"
 
 [[source]]
 git = "https://github.com/felixarvid2/natlabb"
-commit = "0031a3c41449de7f7a06d113bc917bc6bcee08ba"
+# Two commits after the v0.10.0 tag. In 0.10.0 itself, computers in a wireless
+# network with a password get no address on Linux 7.3
+commit = "37e238c800da7ee4061e5e1953764c036f7eee51"
 
 [depends]
 # Wayland, libxkbcommon and OpenGL are opened at run time (phase 4). Needs the
 # kernel options under "Nätlabb" in recipes/linux/ai-native.config, and as
 # root (asked for with pkexec) ip, bridge, tc and sysctl from LFS.
 # Used when they are there: the agent (goose), nftables (firewalls and NAT in a
-# lab), podman and many servers that a lab can run (docs/natlabb.md).
+# lab), podman and the programs for DHCP, routing protocols, Open vSwitch,
+# capture, wireless networks and PPPoE (docs/natlabb.md has them all).
 build = ["rustc"]
 
 [build]

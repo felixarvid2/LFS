@@ -1,0 +1,5 @@
+# Nätlabb covers these with a router's own directory while its daemons run,
+# so they have to exist.
+d /run/frr 0755 frr frr
+d /var/lib/frr 0700 frr frr
+d /var/tmp/frr 0755 frr frr

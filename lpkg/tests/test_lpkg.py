@@ -1,9 +1,12 @@
+import hashlib
+import http.server
 import io
 import json
 import os
 import tempfile
 import sys
 import tarfile
+import threading
 from pathlib import Path
 
 import pytest
@@ -196,6 +199,35 @@ def test_extra_unextracted_source_lies_next_to_build_dir(env):
     (d / "recipe.toml").write_text(text)
     assert lpkg.main(args + ["install", "p"]) == 0
     assert (root / "usr/share/p/file").read_text() == "new\n"
+
+
+def test_download_does_not_use_pythons_user_agent(env):
+    """downloads.es.net (iperf3) answers 403 to Python-urllib."""
+    tmp, root, args = env
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append(self.headers["User-Agent"])
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"data\n")
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    d = write_recipe(tmp, "p", "1", None, 'install -Dm644 "$SRC/f" "$PKG/usr/share/f"')
+    text = (d / "recipe.toml").read_text().replace(
+        "[build]", f'[[source]]\nurl = "http://127.0.0.1:{server.server_port}/f"\n'
+        f'sha256 = "{hashlib.sha256(b"data" + bytes([10])).hexdigest()}"\nextract = false\n\n[build]')
+    (d / "recipe.toml").write_text(text)
+    try:
+        assert lpkg.main(args + ["install", "p"]) == 0
+    finally:
+        server.shutdown()
+    assert seen == [f"lpkg/{lpkg.VERSION}"]
 
 
 def test_download_error_is_reported(env, capsys):

@@ -112,5 +112,5 @@ Somnar kortet inte längre kostar tjänsten mer batteri än den är värd: `sudo
 
 ## Källor
 
-- GLFS: [NVIDIA-620.73.04](https://www.linuxfromscratch.org/glfs/view/dev/core/nvidia.html), [libglvnd](https://www.linuxfromscratch.org/glfs/view/dev/core/libglvnd.html), [GPU Kernel Options](https://www.linuxfromscratch.org/glfs/view/dev/core/gpuconfig.html)
+- GLFS: [NVIDIA](https://www.linuxfromscratch.org/glfs/view/dev/core/nvidia.html), [libglvnd](https://www.linuxfromscratch.org/glfs/view/dev/core/libglvnd.html), [GPU Kernel Options](https://www.linuxfromscratch.org/glfs/view/dev/core/gpuconfig.html)
 - NVIDIA README: PRIME Render Offload och Dynamic Power Management (finns i `.run`-paketet under `html/`)

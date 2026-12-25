@@ -71,7 +71,7 @@ Installera program för hela systemet, alltså inte med `--user`. Program i `~/.
 
 ## NVIDIA
 
-Program i sandlådan når inte systemets NVIDIA-bibliotek. De får i stället drivrutinens användardel från Flathub, som runtimen `org.freedesktop.Platform.GL.nvidia-620-73-04` (för drivrutinen 620.73.04).
+Program i sandlådan når inte systemets NVIDIA-bibliotek. De får i stället drivrutinens användardel från Flathub, som runtimen `org.freedesktop.Platform.GL.nvidia-620-85-02` (för drivrutinen 620.85.02).
 
 - **Versionen måste stämma exakt** med kernelmodulen som är laddad. `flatpak update` och `flatpak install` hämtar rätt version själva.
 - **Efter en uppgradering av drivrutinen** (`lpkg upgrade nvidia-open nvidia-utils`) saknas den nya versionen tills du kör `flatpak update`. Fram till dess kan Flatpak-programmen inte använda NVIDIA-kortet. Hälsokollen varnar ("Flatpak programs cannot use the NVIDIA card").
@@ -79,7 +79,7 @@ Program i sandlådan når inte systemets NVIDIA-bibliotek. De får i stället dr
 - **32-bitarsprogram** som Steam behöver också `GL32.nvidia-…`. Den kommer med automatiskt när Steam installeras.
 - **Köra på NVIDIA-kortet:** "Kör på diskret grafikkort" i COSMIC, eller `prime-run flatpak run …`. Miljövariablerna följer med in i sandlådan. I Steam kan du också sätta startalternativet `prime-run %command%` per spel.
 
-Flathub hade 2026-12-11 tilläggen för både 620.73.04 (receptets version) och 620.85.02.
+Flathub hade 2026-12-11 tilläggen för både 620.85.02 (receptets version) och 620.73.04.
 
 ## Agenten
 

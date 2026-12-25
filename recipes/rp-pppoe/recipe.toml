@@ -1,0 +1,38 @@
+# rp-pppoe: pppoe-server, the provider's side of PPPoE in Nätlabb
+# (docs/natlabb.md). The customer's side is pppd's own plugin (recipes/ppp).
+# Not in BLFS.
+#
+# Source: Debian's copy of the upstream tarball. dianne.skoll.ca, where the
+# author publishes it, could not be reached from where the recipes are tested.
+# The author's own signature (.orig.tar.gz.asc) was checked with Dianne
+# Skoll's key 738E4D954052902C147D07B2685A5A5E511D30E2 (2026-12-25).
+
+[package]
+name = "rp-pppoe"
+version = "4.0"
+description = "PPPoE server (used by Nätlabb)"
+
+[[source]]
+url = "https://deb.debian.org/debian/pool/main/r/rp-pppoe/rp-pppoe_{version}.orig.tar.gz"
+sha256 = "41ac34e5db4482f7a558780d3b897bdbb21fae3fef4645d2852c3c0c19d81cea"
+
+[depends]
+build = ["ppp"]
+run = ["ppp"]
+
+[build]
+# PLUGIN_PATH: the plugin that pppoe-server -k gives to pppd. Without a
+# directory pppd looks in its own.
+script = '''
+cd src
+PPPD=/usr/sbin/pppd ./configure --prefix=/usr --mandir=/usr/share/man \
+    --docdir=/usr/share/doc/rp-pppoe CFLAGS="-O2 -std=gnu17"
+make PLUGIN_PATH=rp-pppoe.so
+install -Dm755 -t "$PKG/usr/sbin" pppoe-server pppoe pppoe-sniff pppoe-relay
+install -Dm644 -t "$PKG/usr/share/man/man8" \
+    ../man/pppoe-server.8 ../man/pppoe.8 ../man/pppoe-sniff.8 ../man/pppoe-relay.8
+'''
+
+[upstream]
+index = "https://deb.debian.org/debian/pool/main/r/rp-pppoe/"
+file = 'rp-pppoe_(\d+\.\d+(?:\.\d+)?)\.orig\.tar\.gz'

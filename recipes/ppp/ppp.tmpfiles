@@ -1,0 +1,3 @@
+# pppd's pid files and its table of connections
+d /run/pppd 0750 root root
+d /var/log/ppp 0750 root root

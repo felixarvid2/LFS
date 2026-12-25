@@ -1,0 +1,3 @@
+d /run/openvswitch 0755 root root
+d /var/lib/openvswitch 0750 root root
+d /var/log/openvswitch 0750 root root

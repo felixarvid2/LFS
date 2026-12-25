@@ -1,0 +1,64 @@
+# FRR: routing protocols (OSPF, BGP, RIP, IS-IS, PIM) for the routers in
+# Nätlabb (docs/natlabb.md). Not in BLFS.
+#
+# No service: Nätlabb starts the daemons inside each router of a lab, and this
+# computer's own routes stay with NetworkManager. The daemons run as the user
+# frr. Only the daemons that Nätlabb can use are built, plus staticd and bfdd.
+#
+# Source: the frr-10.7.1 tag (commit checked with git ls-remote, 2026-12-25).
+
+[package]
+name = "frr"
+version = "10.7.1"
+description = "Routing daemons: OSPF, BGP, RIP, IS-IS, PIM (used by Nätlabb)"
+
+[[source]]
+git = "https://github.com/FRRouting/frr"
+commit = "f8c0b08dcb0c78f9e42b9b86ae70b049e4e617c1"
+
+[depends]
+# LFS: libelf, readline, Python, autotools. BLFS: json-c, libcap (LFS has it)
+build = ["libyang", "json-c"]
+run = ["libyang", "json-c"]
+rebuild_with = ["libyang"]
+
+[build]
+# Nätlabb looks for the daemons in /usr/lib/frr. gnu17: bgpd uses false as a
+# null pointer, which C23, GCC's default since version 15, does not allow.
+script = '''
+./bootstrap.sh
+CC="gcc -std=gnu17" \
+./configure --prefix=/usr --sbindir=/usr/lib/frr --sysconfdir=/etc \
+            --localstatedir=/var --runstatedir=/run \
+            --with-moduledir=/usr/lib/frr/modules \
+            --enable-user=frr --enable-group=frr --enable-vty-group=frrvty \
+            --enable-configfile-mask=0640 --enable-logfile-mask=0640 \
+            --enable-multipath=64 --disable-static --disable-doc \
+            --disable-protobuf --disable-babeld --disable-eigrpd \
+            --disable-nhrpd --disable-ldpd --disable-pbrd --disable-fabricd \
+            --disable-pathd --disable-vrrpd --disable-pim6d --disable-ospfapi \
+            --disable-ospfclient --disable-bgp-bmp
+make
+make DESTDIR="$PKG" install
+find "$PKG" -name '*.la' -delete
+rm -rf "${PKG:?}/run" "${PKG:?}/var"
+install -Dm644 "$RECIPE_DIR/vtysh.conf" "$PKG/etc/frr/vtysh.conf"
+install -Dm644 "$RECIPE_DIR/frr.sysusers" "$PKG/usr/lib/sysusers.d/frr.conf"
+install -Dm644 "$RECIPE_DIR/frr.tmpfiles" "$PKG/usr/lib/tmpfiles.d/frr.conf"
+'''
+
+[hooks]
+post_install = '''
+command -v systemd-sysusers >/dev/null || {
+    echo "systemd-sysusers is missing: rebuild systemd with -D sysusers=true (docs/bygglista.md, fas 3)" >&2
+    exit 1
+}
+systemd-sysusers --root="$LPKG_ROOT" frr.conf
+if [ "$LPKG_ROOT" = / ] && [ -d /run/systemd/system ]; then
+    systemd-tmpfiles --create frr.conf
+fi
+'''
+
+[upstream]
+# releases only: base_10.8 and others mark where work on a version began
+tag = '^frr-(\d+\.\d+(?:\.\d+)?)$'
