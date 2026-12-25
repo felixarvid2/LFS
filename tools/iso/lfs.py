@@ -48,6 +48,9 @@ BYT = [
     ("08/gmp", 2, "./configure --prefix=/usr", "./configure --host=none-linux-gnu --prefix=/usr"),
     ("08/libffi", 0, "--with-gcc-arch=native", "--with-gcc-arch=x86-64"),
     ("08/groff", 0, "<paper_size>", "A4"),
+    # Skript och länkskript i listan är inte ELF. Boken räknar med felen.
+    ("08/stripping", 0, "* ) strip --strip-unneeded $i",
+     "* ) strip --strip-unneeded $i 2> /dev/null || true"),
 ]
 # Körs sist i paketets skript.
 TILL = {
