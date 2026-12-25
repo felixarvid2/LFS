@@ -14,6 +14,9 @@ cred=/etc/ai/credentials/goose-secret.cred
 client=/etc/ai/client/goose-secret
 
 if [ ! -e "$cred" ]; then
+    if [ -e /sys/firmware/acpi/tables/TPM2 ] && [ ! -e /dev/tpmrm0 ]; then
+        udevadm wait --timeout=30 /dev/tpmrm0 || echo "no answer from the TPM, going on without it"
+    fi
     install -d -m 0700 /etc/ai/credentials
     openssl rand -hex 32 | systemd-creds encrypt --name=goose-secret - "$cred.new"
     mv "$cred.new" "$cred"

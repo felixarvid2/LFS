@@ -7,8 +7,9 @@ ConditionPathExists=|!/etc/ai/credentials/goose-secret.cred
 ConditionPathExists=|!/etc/ai/client/goose-secret
 ConditionPathExists=|!/etc/ssh/ssh_host_ed25519_key
 # The secret is encrypted with systemd-creds, bound to the TPM when there is one.
-After=local-fs.target systemd-sysusers.service tpm2.target
-Wants=tpm2.target
+# Not tpm2.target: it waits 90 seconds on a computer without one. ai-firstboot
+# waits itself, when the firmware says that there is a TPM.
+After=local-fs.target systemd-sysusers.service
 Before=ai-goose.service sshd.service
 
 [Service]

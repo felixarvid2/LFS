@@ -353,7 +353,7 @@ def test_install_onto_a_loop_disk(machine, monkeypatch):
         for gone in ("etc/ssh/ssh_host_ed25519_key", "etc/ai/credentials/anthropic",
                      "etc/ai/client/goose-secret", "var/lib/systemd/random-seed"):
             assert not (r / gone).exists(), gone
-        assert (r / "etc/machine-id").read_text() == "uninitialized\n"
+        assert (r / "etc/machine-id").read_text() == ""
         assert (r / "etc/NetworkManager/system-connections/hem.nmconnection").exists()
 
         # Users: live gone, felix in the right groups with the password, root locked.

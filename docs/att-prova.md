@@ -771,7 +771,7 @@ Efter steg 12 i fas 6, se [flatpak.md](flatpak.md).
 - [ ] Efter en omstart av Pop!_OS monterar `montera` avbilden igen, och `avmontera` lämnar inget kvar i `findmnt | grep lfs`
 - [ ] `sudo tools/lfs-avbild.sh usb ~/lfs.img /dev/sdX` frågar efter `JA` och vägrar Pop!_OS egen disk (`something on it is mounted`)
 - [ ] F12 visar USB-minnet, och GRUB-posten "AI-native LFS (live)" startar utan initramfs: inget `VFS: Unable to mount root fs`
-- [ ] `findmnt /` visar minnets `ai-live`-partition med `subvol=/@`, och `cat /etc/machine-id` är inte `uninitialized` efter starten
+- [ ] `findmnt /` visar minnets `ai-live`-partition med `subvol=/@`, och `cat /etc/machine-id` är inte tom efter starten
 - [ ] Inloggad som `live` utan att skriva något, i COSMIC efter fas 6 (`[initial_session]`), och `sudo -n true` fungerar. Efter utloggning går det att logga in igen med lösenordet `live`
 - [ ] `systemctl status ai-firstboot` visar att den körde, och `/etc/ai/client/goose-secret` finns (efter fas 5)
 - [ ] Installationsprogrammet startar av sig självt och finns i programmenyn. Sidan med diskar visar laptopens disk, och USB-minnet som "Går inte: the running system is on it"

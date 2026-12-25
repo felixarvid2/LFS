@@ -10,7 +10,7 @@
 
 [package]
 name = "gpu-mode"
-version = "0.1.0"
+version = "0.1.1"
 description = "Graphics modes for a hybrid laptop: hybrid, only AMD, or NVIDIA"
 
 [depends]
@@ -21,6 +21,7 @@ script = '''
 f="$RECIPE_DIR/files"
 install -Dm755 "$f/gpu-mode"            "$PKG/usr/bin/gpu-mode"
 install -Dm644 "$f/50-gpu-mode.rules"   "$PKG/usr/lib/udev/rules.d/50-gpu-mode.rules"
+install -Dm644 "$f/81-gpu-mode.rules"   "$PKG/usr/lib/udev/rules.d/81-gpu-mode.rules"
 install -Dm755 "$f/60-gpu-mode"         "$PKG/usr/lib/systemd/user-environment-generators/60-gpu-mode"
 install -Dm644 "$f/lfs.gpu-mode.policy" "$PKG/usr/share/polkit-1/actions/lfs.gpu-mode.policy"
 '''

@@ -1,0 +1,6 @@
+# After 80-drivers.rules: a part of the NVIDIA card that 50-gpu-mode.rules has
+# just taken off the bus gets no driver. ":=" replaces everything to be run,
+# "kmod load" too, and nothing can be added later. (MODALIAS itself cannot be
+# emptied: udev refuses to set it, and then skips the whole rule.)
+# Installed as /usr/lib/udev/rules.d/81-gpu-mode.rules
+ACTION=="add", SUBSYSTEM=="pci", ENV{GPU_MODE_OFF}=="1", RUN:="/usr/bin/true"

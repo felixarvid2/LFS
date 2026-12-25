@@ -52,7 +52,7 @@ Allt på minnet raderas. Du får frågan två gånger: skriptet vill ha `JA`, oc
 |---|---|
 | Partitioner | EFI (1 GiB, FAT32) och btrfs (`ai-live`) med resten. Ingen swap: zram räcker på minnet |
 | Kopia | `btrfs send/receive` från en skrivskyddad snapshot av avbildens `@`, så att kopian är exakt den byggda. `var/lib/flatpak` och `nix` följer med, `var/log` och `var/cache` (lpkg:s cache) blir nya och tomma. Bokens `/sources` och `/tools` tas inte med |
-| Generalisering | `machine-id` blir `uninitialized`. SSH-värdnycklar, systemd:s slumpfrö och credential-nyckel, agentens hemligheter (`/etc/ai/credentials/*`) och `/etc/ai/client/goose-secret` tas bort. root låses |
+| Generalisering | `machine-id` blir tom (inte `uninitialized`: då slår systemd på alla enheter som finns, även sshd). SSH-värdnycklar, systemd:s slumpfrö och credential-nyckel, agentens hemligheter (`/etc/ai/credentials/*`) och `/etc/ai/client/goose-secret` tas bort. root låses |
 | Live-användaren | `live` med lösenordet `live`, i grupperna wheel, ai-users, audio, video, input, render med flera |
 | sudo och polkit | `live` får allt utan lösenord: den som har minnet i handen äger systemet (`/etc/sudoers.d/10-ai-live`, `/etc/polkit-1/rules.d/49-ai-live.rules`) |
 | Inloggning | greetd loggar in `live` i COSMIC direkt (`[initial_session]` i `/etc/greetd/cosmic-greeter.toml`). När du loggar ut kommer inloggningsskärmen |

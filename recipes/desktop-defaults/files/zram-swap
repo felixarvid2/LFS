@@ -11,6 +11,15 @@ STATE=/run/zram-swap
 PERCENT="${ZRAM_PERCENT:-50}"
 MAX_MIB="${ZRAM_MAX_MIB:-8192}"
 
+# The device is busy while udev reads it, so try for a few seconds.
+reset() {
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        { echo 1 > "/sys/block/${1#/dev/}/reset"; } 2>/dev/null && return 0
+        sleep 0.3
+    done
+    echo "zram-swap: $1 is busy, could not be emptied" >&2
+}
+
 case "${1:-}" in
 start)
     if [ -s "$STATE" ] && grep -q "^$(cat "$STATE") " /proc/swaps; then
@@ -20,12 +29,20 @@ start)
     mem_kib=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
     size_kib=$((mem_kib * PERCENT / 100))
     [ "$size_kib" -gt $((MAX_MIB * 1024)) ] && size_kib=$((MAX_MIB * 1024))
+    # Through /sys and not zramctl: from util-linux 2.42 zramctl waits for
+    # udev, which may not be running yet this early in the start.
+    n=
+    for d in /sys/block/zram*; do
+        [ -e "$d" ] && [ "$(cat "$d/initstate")" = 0 ] && n=${d##*/zram} && break
+    done
+    [ -n "$n" ] || n=$(cat /sys/class/zram-control/hot_add)
+    dev=/dev/zram$n
     # zstd where the kernel has it (recipes/linux/ai-native.config), else
     # the kernel's default.
-    dev=$(zramctl --find --size "${size_kib}KiB" --algorithm zstd 2>/dev/null) ||
-        dev=$(zramctl --find --size "${size_kib}KiB")
+    echo zstd 2>/dev/null > "/sys/block/zram$n/comp_algorithm" || true
+    echo "${size_kib}K" > "/sys/block/zram$n/disksize"
     if ! mkswap -L zram-swap "$dev" >/dev/null || ! swapon --discard --priority 100 "$dev"; then
-        zramctl --reset "$dev" || true
+        reset "$dev"
         exit 1
     fi
     echo "$dev" > "$STATE"
@@ -42,7 +59,7 @@ stop)
         echo "zram-swap: $dev is still in use (not enough free memory to empty it)" >&2
         exit 0
     fi
-    zramctl --reset "$dev"
+    reset "$dev"
     rm -f "$STATE"
     ;;
 status)

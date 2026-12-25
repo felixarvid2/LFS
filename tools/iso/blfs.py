@@ -52,7 +52,10 @@ PYCAIRO = [("--buildtype=release", "--buildtype=release -D pycairo=disabled")]
 FAS3 = [
     # /etc/profile läser /etc/profile.d (bokens kapitel 9 gör det inte), och
     # pathprepend och pathappend behövs av Rust- och Xorg-sidorna.
-    S("postlfs/profile", None, [("> ~/", "> /etc/skel/")], fore="mkdir -p /etc/skel\n",
+    # start-cosmic läser in profilen från ett skal med TERM=linux, och ska ändå få
+    # språket ur /etc/locale.conf: bara en konsol där någon skriver får C.UTF-8.
+    S("postlfs/profile", None, [("> ~/", "> /etc/skel/"),
+      ('if [[ "$TERM" = linux ]]; then', 'if [[ "$TERM" = linux && $- = *i* ]]; then')], fore="mkdir -p /etc/skel\n",
       efter="cp /etc/skel/.bash* /etc/skel/.profile /root/", namn="-"),
     # 1. Certifikat
     S("general/libtasn1", [0, 1]),
@@ -75,7 +78,7 @@ FAS3 = [
     # 3. PAM, med kryptering och TPM2 innan systemd byggs om
     S("postlfs/linux-pam", [1, 4, 6, 7]),
     S("postlfs/shadow", [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
-    S("postlfs/libcap", [0, 1, 2], namn="libcap"),
+    S("postlfs/libcap", [0, 1, 2], [("make -C pam_cap", "make -C pam_cap FORCELINKPAM=yes")], namn="libcap"),
     S("general/libaio", [0, 2, 3]), S("postlfs/lvm2", [0, 5, 6]), S("postlfs/cryptsetup"),
     *recept("tpm2-tss"),
     S("general/systemd", [0, 1, 2, 3, 4, 6], [("-D sysusers=false", "-D sysusers=true")],
@@ -195,6 +198,8 @@ FAS6 = [
     S("basicnet/glib-networking", None,
       [("-D libproxy=disabled", "-D libproxy=disabled -D gnome_proxy=disabled")]),
     S("basicnet/libsoup3"), S("general/json-glib", [0, 3]), S("general/shared-mime-info"),
+    # Dess index.theme behövs för att något program ska hitta sin ikon.
+    S("x/hicolor-icon-theme"),
     S("general/fribidi"), S("x/cairo"), S("x/pango", [0, 3]),
     S("x/gdk-pixbuf", [0, 2, 3], id="x/gdk-pixbuf-1"), S("general/lcms2"),
     S("general/cargo-c", [1, 2], fore="cp ../Cargo.lock .\n",

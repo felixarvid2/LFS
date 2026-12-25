@@ -24,7 +24,7 @@
 
 [package]
 name = "desktop-defaults"
-version = "5"
+version = "6"
 description = "Daily-driver defaults: zram swap, systemd-oomd, sysctl, monthly btrfs scrub, rescue kernel, keyboard layout"
 
 [depends]

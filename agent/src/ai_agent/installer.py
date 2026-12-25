@@ -351,7 +351,9 @@ def generalize(root: Path) -> None:
     for pattern in GENERALIZE:
         for p in root.glob(pattern):
             _remove(p)
-    (root / "etc/machine-id").write_text("uninitialized\n")
+    # Empty, not "uninitialized": both give a new id at the first start, but
+    # "uninitialized" also makes systemd turn on every unit it has (sshd too).
+    (root / "etc/machine-id").write_text("")
     os.chmod(root / "etc/machine-id", 0o444)
 
 

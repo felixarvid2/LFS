@@ -77,7 +77,7 @@ Ett byte gäller alltid från nästa omstart. Ändrar du dig före dess väljer 
 
 Läget är en rad i `/etc/gpu-mode.conf`. Ingen drivrutin, kernelrad eller annan inställning skrivs om, så det finns inget annat att ställa tillbaka.
 
-- **Bara AMD:** `50-gpu-mode.rules` tar bort kortets alla delar (grafik, ljud, USB-C) från PCI-bussen innan någon drivrutin laddas. PCIe-porten blir tom och kan då bryta strömmen (`D3cold`). `gpu-mode` visar portens läge.
+- **Bara AMD:** `50-gpu-mode.rules` tar bort kortets alla delar (grafik, ljud, USB-C) från PCI-bussen innan någon drivrutin laddas, och `81-gpu-mode.rules` ser till att ingen laddas efteråt. PCIe-porten blir tom och kan då bryta strömmen (`D3cold`). `gpu-mode` visar portens läge.
   - **Skyddet mot svart skärm:** kortet tas bara bort om en skärm är ansluten till det andra grafikkortet. `amdgpu` är en modul, så `gpu-mode` väntar upp till 20 sekunder på att den ska hitta skärmen. Har BIOS ställts på "dGPU only" får NVIDIA-kortet vara kvar, och både `gpu-mode` och Systempanelen säger varför.
 - **NVIDIA:** när du loggar in får sessionen `COSMIC_RENDER_DEVICE`, som säger åt `cosmic-comp` att rita på kortet, och samma variabler som `prime-run` sätter. Det sker bara om drivrutinen är igång, annars blir det som i Hybrid.
   - **Skärmen sitter fortfarande på AMD.** NVIDIA ritar, och bilden kopieras till AMD-grafiken som visar den. Det kostar lite prestanda. Den enda vägen runt det är MUX-switchen i BIOS ("dGPU only"), som kopplar skärmen direkt till NVIDIA. Välj den om du vill ha allt ur kortet, men då finns inte AMD-grafiken att spara batteri med.

@@ -268,6 +268,11 @@ def test_the_rule_and_the_policy():
                 if line and not line.startswith("#"))
     # Before the driver is loaded (80-drivers.rules), and only on "add".
     assert rule.startswith('ACTION=="add"') and rule.index("PROGRAM==") < rule.index("ATTR{remove}")
+    # udev refuses to set MODALIAS and then skips the whole line: the driver is
+    # taken away afterwards instead.
+    assert "ENV{MODALIAS}" not in rule and 'ENV{GPU_MODE_OFF}="1"' in rule
+    late = (FILES / "81-gpu-mode.rules").read_text().splitlines()[-1]
+    assert 'ENV{GPU_MODE_OFF}=="1"' in late and late.endswith('RUN:="/usr/bin/true"')
     action = ET.parse(FILES / "lfs.gpu-mode.policy").getroot().find("action")
     notes = {a.get("key").rsplit(".", 1)[-1]: a.text for a in action.findall("annotate")}
     assert notes == {"path": "/usr/bin/gpu-mode", "argv1": "set"}
