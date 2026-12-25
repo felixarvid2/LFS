@@ -253,6 +253,7 @@ FAS6 = [
     eget("cosmic", "/usr/src/ai-native-lfs/tools/cosmic/install-all.sh"),
     *recept("ai-installer"),
     # Nätlabbs program
+    S("basicnet/libpcap"),
     *recept("dnsmasq", "dhclient", "libyang", "frr", "openvswitch", "tcpdump", "iperf3",
             "hostapd", "ppp", "rp-pppoe"),
     # 13. Containrar och Nix
