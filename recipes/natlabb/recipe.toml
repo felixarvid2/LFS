@@ -26,6 +26,7 @@ build = ["rustc"]
 [build]
 script = '''
 grep -qx "version = \"$VERSION\"" Cargo.toml
+patch -Np1 -i "$RECIPE_DIR/frr-10-rip.patch"
 cargo build --release --locked
 install -Dm755 target/release/natlabb "$PKG/usr/bin/natlabb"
 install -Dm644 packaging/natlabb.desktop "$PKG/usr/share/applications/natlabb.desktop"

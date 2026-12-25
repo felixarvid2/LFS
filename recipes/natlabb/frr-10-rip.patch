@@ -1,0 +1,30 @@
+RIP and RIPng with FRR 10 and later.
+
+ripd and ripngd no longer read a file of their own: they refuse -f, so a
+router with RIP did not start at all. mgmtd reads their files from /etc/frr
+and hands the settings over. Found with natlabb's own tests (real_frr,
+real_routing6) against recipes/frr. Not in natlabb itself yet (0.10.0).
+
+diff --git a/src/frr.rs b/src/frr.rs
+index b3cbbfb..0394f5d 100644
+--- a/src/frr.rs
++++ b/src/frr.rs
+@@ -845,7 +845,17 @@ for dir in /run/frr /var/tmp/frr; do
+     if [ -d "$dir" ]; then mount --bind "$d/state" "$dir"; fi
+ done
+ for x in "$@"; do
+-    "$bin/$x" -d -f "$d/$x.conf" -i "$d/$x.pid" -z "$d/zserv.api" --vty_socket "$d" -P 0 --log "file:$d/$x.log" </dev/null >>"$d/error.log" 2>&1
++    conf="-f $d/$x.conf"
++    # Från FRR 10 tar ripd och ripngd ingen egen fil. Då läser mgmtd deras
++    # filer ur /etc/frr (här nodens katalog) och skickar inställningarna.
++    if ! "$bin/$x" --help 2>&1 | grep -q -e --config_file; then
++        conf=
++        if ! pkill -0 -F "$d/mgmtd.pid" mgmtd 2>/dev/null; then
++            mount --bind "$d" /etc/frr
++            "$bin/mgmtd" -d -i "$d/mgmtd.pid" --vty_socket "$d" -P 0 --log "file:$d/mgmtd.log" </dev/null >>"$d/error.log" 2>&1
++        fi
++    fi
++    "$bin/$x" -d $conf -i "$d/$x.pid" -z "$d/zserv.api" --vty_socket "$d" -P 0 --log "file:$d/$x.log" </dev/null >>"$d/error.log" 2>&1
+ done
+ ' frr "$d" "$bin" "$@"
+ "#

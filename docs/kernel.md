@@ -46,9 +46,14 @@ Receptet bygger konfigurationen i fem steg:
 4. **Fragmentet [`hardware.config`](../recipes/linux/hardware.config)** (om det finns) slås ihop efter `ai-native.config`. Det är framtaget ur `lsmod.txt` och slår på det `defconfig` saknar: Realtek RTL8852BE-wifi (rtw89), MediaTek-Bluetooth, AMD ACP/SOF-ljud med SoundWire, KVM, PSP/TEE och `amd_pmf`, `ideapad_laptop`, NPU:n (`amdxdna`), AES-NI och `ntsync` för Wine/Proton.
 5. **`make olddefconfig`**
 
-Båda fragmenten är validerade mot 7.3.10 genom receptets egna steg: alla 187 + 66 symboler hamnar som det står (senast kontrollerat 2026-12-23, efter raderna för Nätlabb). Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
+Båda fragmenten är validerade mot 7.3.11 genom receptets egna steg: alla 196 + 66 symboler hamnar som det står (senast kontrollerat 2026-12-25, efter de nya raderna för Nätlabb). Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
 
-Provbyggt 2026-12-22: 7.3.10 med den här konfigurationen (i en container, inte på laptopen):
+Provbyggt 2026-12-25: 7.3.11 med den här konfigurationen (i en container, inte på laptopen):
+- `lpkg build linux` på 4 vCPU: 35 min, medan andra byggen gick samtidigt. 294 moduler (65 MB), `bzImage` 16 MB, med mikrokoden för laptopens processor (`microcode_amd_fam19h.bin`) inbyggd.
+- `nvidia-open` 620.85.02 mot samma träd: 2 min 16 s, inga fel, vermagic `7.3.11-ai`.
+- Startad i qemu: laptopens drivrutiner (amdgpu, rtw89, btusb, ljudet, Lenovos WMI, `amdxdna`) laddas, brandväggens regler godkänns, och `nvidia.ko` laddas och stannar först vid att det inte finns något NVIDIA-kort i den virtuella maskinen. Nätlabbs nättester kör på den, se [natlabb.md](natlabb.md#provat).
+
+Provbyggt 2026-12-22: 7.3.10 med den dåvarande konfigurationen (i en container, inte på laptopen):
 - `lpkg build linux` på 4 vCPU: 35 min, varav 20 min kompilering och resten paketering. Inga fel eller varningar, 266 moduler (63 MB), `bzImage` 16 MB. Ingen mikrokod byggdes in, eftersom byggmaskinen har en Intel-processor.
 - `nvidia-open` 620.73.04 mot samma träd: 94 s, inga fel, vermagic `7.3.10-ai`, inga olösta symboler.
 - Startad i qemu: brandväggens regler och regler som netavarks (NAT, `fib`, `ct mark`) laddas, och `cpu.max` och `pids.max` finns. Utan NAT-modulerna avvisas netavark-reglerna.
