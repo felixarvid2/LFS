@@ -72,15 +72,35 @@ rm -rf "$LFS"/root/.cache "$LFS"/root/.cargo "$LFS"/root/.npm "$LFS"/root/.local
 find "$LFS/tmp" "$LFS/var/tmp" -xdev -mindepth 1 -delete
 ln -sfn ../run/systemd/resolve/stub-resolv.conf "$LFS/etc/resolv.conf"
 mv "$LFS/var/lib/iso-bygg" "$ISO_ARBETE/klara-steg.$(date +%s)" 2>/dev/null || true
-# Proxyns certifikat och adress får inte följa med.
-if [ -e "$LFS/sources/bygg-ca.crt" ]; then
-    rad=$(sed -n 5p "$LFS/sources/bygg-ca.crt")
-    if grep -rlF -- "$rad" "$LFS/etc" "$LFS/usr/share/ca-certificates" 2>/dev/null; then
-        echo "byggdatorns certifikat ligger kvar i avbilden (ovan)" >&2; exit 1
-    fi
-fi
-if [ -n "${https_proxy:-}" ] && grep -rlF -- "$https_proxy" "$LFS/etc" "$LFS/root" "$LFS/usr/lib/systemd"; then
-    echo "byggdatorns proxy står kvar i avbilden (ovan)" >&2; exit 1
+# Proxyns certifikat och adress får inte följa med: avbilden får bara lita på
+# certifikaten i Mozillas lista, och adressen får inte stå någonstans.
+python3 - "$LFS" <<'PY'
+import os, re, ssl, sys
+from pathlib import Path
+lfs = Path(sys.argv[1])
+lista = (lfs / "sources/certdata.txt").read_text(errors="replace")
+mozilla = {bytes(int(o, 8) for o in re.findall(r"\\(\d{3})", b))
+           for b in re.findall(r"CKA_VALUE MULTILINE_OCTAL\n(.*?)\nEND", lista, re.S)}
+fel, antal = [], 0
+for d, _, namn in os.walk(lfs / "etc"):
+    for p in (Path(d, n) for n in namn):
+        if p.is_symlink() or not p.is_file():
+            continue
+        text = p.read_text(errors="replace")
+        for c in re.findall(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", text, re.S):
+            antal += 1
+            if ssl.PEM_cert_to_DER_cert(c) not in mozilla:
+                fel.append(str(p))
+if len(mozilla) < 50 or antal < 50:
+    sys.exit(f"certifikaten gick inte att kontrollera ({len(mozilla)} i listan, {antal} i avbilden)")
+if fel:
+    sys.exit("certifikat som inte är Mozillas ligger i avbilden: " + ", ".join(sorted(set(fel))))
+print(antal, "certifikat, alla Mozillas")
+PY
+# Utskriften avgör, inte felkoden: grep ger 2 om en länk är trasig, även vid träff.
+if [ -n "${https_proxy:-}" ]; then
+    traff=$(grep -rlF -- "${https_proxy#*://}" "$LFS/etc" "$LFS/root" "$LFS/usr/lib/systemd" 2>/dev/null || true)
+    [ -z "$traff" ] || { echo "byggdatorns proxy står kvar i avbilden: $traff" >&2; exit 1; }
 fi
 sync
 echo "Klart: kör gor_iso.py"
