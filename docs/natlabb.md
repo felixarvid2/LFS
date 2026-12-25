@@ -86,3 +86,24 @@ Näten i en labb ligger i egna namnrymder med egna regler, så [datorns brandvä
 
 - **VXLAN till en annan dator** kommer in på UDP 4789, som är stängd. Öppna den med en fil i `/etc/nftables.d/`: `udp dport 4789 accept`, helst bara från den andra datorns adress.
 - **`BRIDGE_NETFILTER` är avstängt i kerneln.** Annars skulle kedjan `forward`, som kastar allt, också stoppa trafik mellan två portar i en labbs brygga.
+
+## Provat
+
+2026-12-25, i en virtuell maskin utan KVM, inte på laptopen: 7.3.11 med båda fragmenten, riktig systemd, och programmen byggda med `lpkg` från recepten här. 52 av Nätlabbs egna nättester, de som gäller de här programmen:
+
+| Del | Program | Tester |
+|---|---|---|
+| DHCP för IPv4 och IPv6, routerannonser, falska DHCP-servrar | `dnsmasq`, `dhclient`, `openvswitch` | 9 |
+| Trådlöst nät, WPA2 och WPA3 | `hostapd` (och `wpa_supplicant` med `CONFIG_SAE=y`) | 2 |
+| PPPoE med rätt och fel lösenord | `ppp`, `rp-pppoe`, `tcpdump` | 1 |
+| Hastighetstestet | `iperf3` | 1 |
+| OSPF, OSPFv3, BGP, RIP, RIPng, IS-IS, PIM, EVPN, VRF | `frr` | 15 |
+| VLAN, VXLAN, länkaggregering, STP, spegling, port security, QoS och `netem` | `openvswitch`, `tcpdump` | 24 |
+
+Alla är godkända, men tre först efter en ändring:
+
+- **RIP och RIPng startade inte med FRR 10**, som inte längre låter `ripd` och `ripngd` läsa egna filer. Receptet för `natlabb` rättar det med `frr-10-rip.patch`. Rättningen behöver också in i Nätlabbs eget repo.
+- **OSPF när en länk går ner** fungerar, men testet räknade med vägar som FRR 10 visar som inaktiva. Bara testet ändrades, och ändringen finns inte i receptet.
+- **Open vSwitch i användarläge** behöver `/dev/net/tun`. systemd skapar den vid start, men det steget var avstängt i den virtuella maskinen.
+
+Open vSwitch startar först när det används: det första `ovs-vsctl` tog 11 sekunder i den virtuella maskinen, där processorn emuleras.
