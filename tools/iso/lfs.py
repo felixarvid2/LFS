@@ -38,7 +38,8 @@ HOPPA = {
     # 32-bitars EFI behövs inte på laptopen.
     "08/grub": [9, 10, 11, 12],
 }
-TEST = re.compile(r"^\s*(\w+=\S+\s+)*(make|ninja)(\s+-\S+)*\s+(check\S*|test\S*)(\s|$)")
+TEST = re.compile(r"^\s*((\w+=\S+\s+)*(make|ninja|meson)(\s+-\S+)*\s+(check\S*|test\S*)(\s|$)"
+                  r"|python3 -m venv .*\btestenv\b)")
 KOR_TEST = {"08/gmp", "08/mpfr", "08/mpc"}
 
 # (sida, block, från, till): ändringar i ett block.
