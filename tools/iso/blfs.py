@@ -258,7 +258,7 @@ FAS6 = [
     # Bakgrundsbilderna ligger i git-LFS. Nekas de här, till exempel av en proxy,
     # får avbilden två egna enkla bakgrunder i stället (tools/iso/recept).
     eget("cosmic", """cd /usr/src/ai-native-lfs
-if ! lpkg fetch cosmic-wallpapers; then
+if ! lpkg install cosmic-wallpapers; then
     lpkg --recipes tools/iso/recept install cosmic-wallpapers
     export SKIP=cosmic-wallpapers
 fi
