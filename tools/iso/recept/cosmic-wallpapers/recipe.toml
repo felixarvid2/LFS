@@ -1,0 +1,37 @@
+# Ersättning för recipes/cosmic-wallpapers, bara för ISO-bygget: två egna
+# enkla bakgrunder på de sökvägar som cosmic-bg pekar ut.
+# De riktiga bilderna ligger i git-LFS, som inte går att hämta från alla
+# byggmiljöer. blfs.py tar det här receptet när hämtningen nekas. Versionen är
+# 0, så `lpkg upgrade` på datorn byter till de riktiga bilderna.
+
+[package]
+name = "cosmic-wallpapers"
+version = "0"
+description = "Plain wallpapers for the live image (stand-in for the COSMIC ones)"
+
+[depends]
+build = ["librsvg"]
+
+[build]
+script = '''
+d="$PKG/usr/share/backgrounds/cosmic"
+mkdir -p "$d"
+bild() { # NAMN HIMMEL-UPPE HIMMEL-NERE LJUS KULLE1 KULLE2 KULLE3
+cat > "$1.svg" <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2400" viewBox="0 0 3840 2400">
+<defs>
+<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="$2"/><stop offset="1" stop-color="$3"/></linearGradient>
+<radialGradient id="l" cx="2750" cy="1350" r="1500" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="$4" stop-opacity=".55"/><stop offset="1" stop-color="$4" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="3840" height="2400" fill="url(#h)"/>
+<rect width="3840" height="2400" fill="url(#l)"/>
+<path fill="$5" d="M0 1640C520 1420 980 1500 1500 1640S2700 1780 3840 1430V2400H0Z"/>
+<path fill="$6" d="M0 1880C700 2000 1300 1700 2050 1810S3300 2010 3840 1790V2400H0Z"/>
+<path fill="$7" d="M0 2170C800 1990 1500 2210 2300 2130S3400 2040 3840 2150V2400H0Z"/>
+</svg>
+SVG
+rsvg-convert "$1.svg" -o "$d/$1.png"
+}
+bild system76-cosmic-dark  "#0b1120" "#23395b" "#4f8fb0" "#1b2f4b" "#14243b" "#0d182a"
+bild system76-cosmic-light "#a9cfe3" "#f3ead9" "#ffd9a0" "#9dbfc9" "#7ba5b3" "#5b8799"
+'''

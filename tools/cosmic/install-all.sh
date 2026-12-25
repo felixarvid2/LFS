@@ -11,6 +11,8 @@
 #
 #   sudo tools/cosmic/install-all.sh
 #
+# SKIP="name name" leaves packages out (the ISO build uses it, tools/iso/blfs.py).
+#
 # Expect a few hours: about 25 Rust builds. Each one downloads its crates
 # from crates.io, and the git sources come from GitHub.
 set -euo pipefail
@@ -59,6 +61,7 @@ for pkg in just greetd $components cosmic-desktop $launcher cosmic-applet-ai ai-
         echo "== $pkg: already installed"
         continue
     fi
+    case " ${SKIP:-} " in *" $pkg "*) echo "== $pkg: skipped (SKIP)"; continue ;; esac
     echo "== $pkg"
     $LPKG --recipes "$recipes" install "$pkg"
 done

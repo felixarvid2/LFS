@@ -255,7 +255,14 @@ FAS6 = [
     S("general/appstream", [0, 1], [("-D stemming=false", "-D stemming=false -D man=false")]), S("general/xdg-dbus-proxy"),
     *recept("pyparsing", "libostree", "flatpak"),
     # 8. COSMIC och de egna programmen
-    eget("cosmic", "/usr/src/ai-native-lfs/tools/cosmic/install-all.sh"),
+    # Bakgrundsbilderna ligger i git-LFS. Nekas de här, till exempel av en proxy,
+    # får avbilden två egna enkla bakgrunder i stället (tools/iso/recept).
+    eget("cosmic", """cd /usr/src/ai-native-lfs
+if ! lpkg fetch cosmic-wallpapers; then
+    lpkg --recipes tools/iso/recept install cosmic-wallpapers
+    export SKIP=cosmic-wallpapers
+fi
+tools/cosmic/install-all.sh"""),
     *recept("ai-installer"),
     # Nätlabbs program
     S("basicnet/libpcap"),
