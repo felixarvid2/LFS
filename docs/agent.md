@@ -227,6 +227,7 @@ goose kan inte läsa hemkatalogen (`ProtectHome=yes`), och så är det fortfaran
 - **Fråga agenten** öppnar en terminal med `ai -i` och frågan, som hälsokollens notiser. Terminalen väljs på samma sätt som i startprogrammet (`AI_TERMINAL`). Frågan om ett program har med namnet, processorn och minnet, men aldrig kommandoraden, eftersom den kan innehålla lösenord.
 - **Rättigheter:** panelen kör som du och har inga egna rättigheter. Du kan bara avsluta dina egna program. Ändringar av systemets tjänster går genom `systemctl`, och polkit frågar efter lösenordet. Panelen frågar alltid innan den avslutar, stoppar eller startar om något, och varnar när det skulle logga ut dig.
 - **NVIDIA-kortet får sova:** ett kort som vilar mäts aldrig, och panelen ritas av processorn. Ett vaket kort frågas (med `nvidia-smi`) bara när sidan *Grafik* är öppen, och bara var 30:e sekund när det är sysslolöst. Sidan visar också vilka av dina program som håller kortet vaket.
+- **Grafikläget** byter du överst på sidan *Grafik*: Hybrid, Bara AMD eller NVIDIA. Panelen frågar först, polkit frågar efter lösenordet, och läget gäller efter en omstart. Valet syns när paketet `gpu-mode` är installerat och datorn har ett NVIDIA-kort. Se [Grafiklägen](nvidia-hybrid.md#grafiklägen).
 - **En viss sida** öppnas med till exempel `ai-monitor health` eller `ai-monitor gpu`. Ctrl+F går till sökfältet.
 - **Finns i COSMIC Monitor men inte här:** grafikkortets användning per process, och kolumnen med processens prioritet.
 
@@ -396,7 +397,7 @@ sudo ai-local off                  # tillbaka till leverantören i [provider]
 ```
 
 - **Modellen** är Qwen3.5-9B i Q4_K_M (Apache-2.0). Den ryms i kortets 8 GB tillsammans med 32 000 tokens kontext och klarar verktygsanrop. Q4_K_M är den minsta kvantiseringen där verktygsanropen fortfarande håller. `ai-local models` listar modellerna som `fetch` känner till. De är låsta till en revision och en sha256, precis som recepten. En egen GGUF-fil anger du med sin sökväg i `[local] model`.
-- **Grafikkortet:** `ai-llm.service` kör `ai-local serve`. Den väljer Vulkan-enheten vars namn innehåller `[local] gpu` (`NVIDIA`), så att modellen inte hamnar på iGPU:n. `ai-local devices` visar enheterna. Hittas inget NVIDIA-kort startar tjänsten inte, i stället för att tyst bli långsam på processorn.
+- **Grafikkortet:** `ai-llm.service` kör `ai-local serve`. Den väljer Vulkan-enheten vars namn innehåller `[local] gpu` (`NVIDIA`), så att modellen inte hamnar på iGPU:n. `ai-local devices` visar enheterna. Hittas inget NVIDIA-kort startar tjänsten inte, i stället för att tyst bli långsam på processorn. Det gäller också i grafikläget *Bara AMD*, och då säger felet det.
 - **Ström:** modellen laddas ur efter `idle_unload` sekunder utan frågor (600), så att kortet kan somna. Nästa fråga laddar den igen på några sekunder. `ai-local off` stoppar servern helt.
 - **`ai-local on`** gäller tills `ai-local off` eller nästa start. Flaggan ligger i `/run/ai-local`. Kommandot startar `ai-llm`, väntar tills modellen är laddad och startar sedan om `ai-goose` med den lokala modellen. Pågående samtal börjar om. [Hälsokollen](#hälsokollen) påminner om att den lokala modellen används. Om `ai` inte får något svar föreslår den `sudo ai-local on`.
 - **Resonemang:** Qwen3.5 tänker först och svarar sedan. På laptopen tog det 15–55 s per svar (A10 i [att-prova.md](att-prova.md)). Därför är `reasoning = "off"` standard: modellen svarar direkt. `"on"` ger bättre svar på svåra frågor men tar längre tid. En server som redan kör läser inställningen först efter `sudo systemctl restart ai-llm`.
@@ -522,7 +523,7 @@ Integritet:
 | Verktyg | Beskrivning |
 |---|---|
 | `pci_devices` | PCI-enheter med namn (från hwdata), drivrutin och strömläge. `only_without_driver` visar bara de som saknar drivrutin |
-| `gpus` | Grafikkorten: drivrutin, vilket som har skärmen (`boot_vga`), och om kortet är vaket eller sover (`runtime_pm`). NVIDIA-kortet ska vara `suspended` när inget program använder det |
+| `gpus` | Grafikkorten: drivrutin, vilket som har skärmen (`boot_vga`), och om kortet är vaket eller sover (`runtime_pm`). NVIDIA-kortet ska vara `suspended` när inget program använder det. `graphics_mode` är [grafikläget](nvidia-hybrid.md#grafiklägen): i `amd` är NVIDIA-kortet avstängt och syns inte i listan |
 | `usb_devices` | USB-enheter med tillverkare, produkt, hastighet och drivrutiner |
 | `temperatures` | Temperaturer och fläktar från hwmon (k10temp, amdgpu, nvme, ...) |
 | `battery` | Laddning, status, hälsa (full kapacitet mot ursprunglig), cykler och effekt. Dessutom laddläget (`charge_mode`: `standard`, `long-life` eller `fast`), laddgränsen i procent där datorn har en, och inställningen i `/etc/battery-charge.conf`, se [Batteriet](#batteriet) |

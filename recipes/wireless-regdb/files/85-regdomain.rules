@@ -1,0 +1,2 @@
+# A wifi card has appeared: tell the kernel which country's rules apply.
+ACTION=="add", SUBSYSTEM=="ieee80211", RUN+="/usr/libexec/setregdomain"

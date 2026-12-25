@@ -66,6 +66,7 @@ GENERALIZE = (
 )
 ENV = {"PATH": "/usr/bin:/usr/sbin:/bin:/sbin", "LC_ALL": "C"}
 LABEL = "AI-native LFS"
+RESCUE = "last working kernel, text console"     # in GRUB's menu: ASCII only
 
 
 class InstallError(Exception):
@@ -372,7 +373,13 @@ def fstab(root_uuid: str, esp_uuid: str, swap_uuid: str | None) -> str:
 
 def grub_cfg(root_uuid: str, root_partuuid: str, swap_partuuid: str | None,
              label: str = LABEL) -> str:
+    """GRUB's menu: the system, and the last kernel that worked (kernel-good in
+    recipes/desktop-defaults) with a text console, once there is one. The
+    rescue entry has resume= too: a kernel that starts without it would leave
+    a hibernated system in the swap, and the next start would resume that on
+    top of a file system that has changed since."""
     resume = f" resume=PARTUUID={swap_partuuid}" if swap_partuuid else ""
+    args = f"root=PARTUUID={root_partuuid} rootwait rootflags=subvol=@ ro{resume}"
     return f"""# Written by ai-install. The kernel needs PARTUUID (no initramfs);
 # GRUB finds the files by the filesystem's UUID. See docs/kernel.md.
 set default=0
@@ -383,8 +390,13 @@ insmod btrfs
 search --no-floppy --fs-uuid --set=root {root_uuid}
 
 menuentry "{label}" {{
-    linux /@/boot/vmlinuz-ai root=PARTUUID={root_partuuid} rootwait rootflags=subvol=@ ro{resume}
+    linux /@/boot/vmlinuz-ai {args}
 }}
+if [ -f /@/boot/vmlinuz-good ]; then
+menuentry "{label}: {RESCUE}" {{
+    linux /@/boot/vmlinuz-good {args} systemd.unit=multi-user.target
+}}
+fi
 """
 
 

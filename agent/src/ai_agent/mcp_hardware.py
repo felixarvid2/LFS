@@ -23,6 +23,8 @@ from . import printers as _printers
 from .mcp_common import READ_ONLY, audit, setup_logging
 
 SYS = Path("/sys")
+# Written at every start by gpu-mode (recipes/gpu-mode).
+GPU_MODE = Path("/run/gpu-mode/boot")
 PROC = Path("/proc")
 # hwdata's location (LFS/BLFS) first, then where Debian-based distros keep it.
 PCI_IDS = next((p for p in (Path("/usr/share/hwdata/pci.ids"), Path("/usr/share/misc/pci.ids"))
@@ -128,13 +130,24 @@ def pci_devices(only_without_driver: bool = False) -> list[dict]:
     return devs
 
 
+def graphics_mode() -> str:
+    """The mode this start got (recipes/gpu-mode); hybrid without a record."""
+    return _read(GPU_MODE) or "hybrid"
+
+
 @server.tool(annotations=READ_ONLY)
 def gpus() -> list[dict]:
     """The graphics cards: driver, whether the card is awake (active) or
     runtime-suspended, and which one boots the display (boot_vga). On the
-    hybrid laptop the NVIDIA card should be 'suspended' when nothing uses it."""
+    hybrid laptop the NVIDIA card should be 'suspended' when nothing uses it.
+    graphics_mode is what the user chose with gpu-mode or in the system panel:
+    hybrid; amd (the NVIDIA card is switched off and not listed, so no CUDA,
+    prime-run or local model); nvidia (NVIDIA draws the desktop and never
+    sleeps). Only the user can change it: `sudo gpu-mode set hybrid` and a
+    restart."""
     audit(log, "gpus")
     out = []
+    mode = graphics_mode()
     for d in _pci_devices():
         if d["class"] not in ("VGA", "3D", "display"):
             continue
@@ -143,6 +156,7 @@ def gpus() -> list[dict]:
         d["runtime_suspended_ms"] = _int(dev / "power/runtime_suspended_time")
         d["runtime_active_ms"] = _int(dev / "power/runtime_active_time")
         d["d3cold_allowed"] = _read(dev / "d3cold_allowed") == "1"
+        d["graphics_mode"] = mode
         out.append(d)
     return out
 

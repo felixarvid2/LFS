@@ -33,6 +33,15 @@ def test_parse_and_pick_devices():
         local.pick_device(devices[:1], "NVIDIA")
 
 
+def test_says_when_the_card_is_switched_off(tmp_path, monkeypatch):
+    monkeypatch.setattr(local, "GPU_MODE", tmp_path / "boot")
+    with pytest.raises(local.LocalError, match="driver loaded\\? Set gpu"):
+        local.pick_device([], "NVIDIA")
+    (tmp_path / "boot").write_text("amd\n")
+    with pytest.raises(local.LocalError, match="sudo gpu-mode set hybrid, and restart\\. Set"):
+        local.pick_device([], "NVIDIA")
+
+
 def test_list_devices_reads_stdout_and_stderr():
     run = lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "", DEVICES)  # noqa: E731
     assert len(local.list_devices("llama-server", run)) == 2

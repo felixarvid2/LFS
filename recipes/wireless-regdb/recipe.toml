@@ -1,0 +1,45 @@
+# The wireless regulatory database: which channels and what power each
+# country allows for wifi. The kernel (cfg80211) reads it as firmware. Without
+# it only the "world" rules built into the kernel apply: no 6 GHz, and most
+# of 5 GHz only where an access point already sends, at low power.
+# linux-firmware does not contain it, and neither LFS nor BLFS mentions it.
+#
+# The files are signed by the maintainer, and the kernel has the key
+# (CONFIG_CFG80211_REQUIRE_SIGNED_REGDB, on by default), so they are
+# installed as they are, not rebuilt.
+#
+# The database alone does not say where the computer is. setregdomain takes
+# the country from the time zone each time the wifi card appears, the way
+# Fedora does. See docs/kernel.md (Wifi: landets regler).
+
+[package]
+name = "wireless-regdb"
+version = "2026.09.03"
+description = "Wifi regulatory database, and the country set from the time zone"
+
+[[source]]
+url = "https://cdn.kernel.org/pub/software/network/wireless-regdb/wireless-regdb-{version}.tar.xz"
+sha256 = "b22e0901227b820cd1c280abe681a15b773a5103a5e10dc442e94ebb34cbf58d"
+
+[depends]
+run = ["iw"]
+
+[build]
+script = '''
+install -Dm644 regulatory.db     "$PKG/usr/lib/firmware/regulatory.db"
+install -Dm644 regulatory.db.p7s "$PKG/usr/lib/firmware/regulatory.db.p7s"
+install -Dm644 LICENSE           "$PKG/usr/share/licenses/wireless-regdb/LICENSE"
+f="$RECIPE_DIR/files"
+install -Dm755 "$f/setregdomain"        "$PKG/usr/libexec/setregdomain"
+install -Dm644 "$f/85-regdomain.rules"  "$PKG/usr/lib/udev/rules.d/85-regdomain.rules"
+'''
+
+[hooks]
+post_install = '''
+if [ "$LPKG_ROOT" = / ] && [ -d /run/udev ]; then
+    udevadm control --reload
+    # The kernel looks for the file once, when cfg80211 is loaded.
+    iw reg reload 2>/dev/null || true
+    udevadm trigger --action=add --subsystem-match=ieee80211
+fi
+'''

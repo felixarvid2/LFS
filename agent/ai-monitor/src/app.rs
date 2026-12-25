@@ -13,6 +13,7 @@ use cosmic::{
 };
 
 use crate::{
+    gpu_mode::{self, Failure, Mode},
     graph::{self, History},
     health::{self, DiskHealth, Report},
     procs::{self, Group, Kind, Menu},
@@ -124,6 +125,8 @@ pub struct Row {
 pub enum Question {
     End { title: String, members: Vec<(u32, u64)>, force: bool, session: bool },
     Service { name: String, user: bool, action: Action },
+    Graphics(Mode),
+    Restart,
 }
 
 /// Everything read at one point in time.
@@ -162,6 +165,10 @@ pub enum Message {
     CloseLog,
     CheckHealth,
     CloseNotice,
+    Graphics(Option<gpu_mode::Status>),
+    PickGraphics(Mode),
+    Chosen(Result<(), Failure>),
+    Restart,
 }
 
 #[derive(Default)]
@@ -230,6 +237,9 @@ pub struct Monitor {
     /// systemctl is working, or waiting for the password.
     pub acting: bool,
     pub log: Option<(String, Option<Result<String, String>>)>,
+
+    /// The graphics mode, where there is one to choose.
+    pub graphics: Option<gpu_mode::Status>,
 
     /// The window's width.
     window: f32,
@@ -306,7 +316,7 @@ impl Monitor {
         let load = match page {
             Page::Services => self.load_services(),
             // The NVIDIA card is only measured on its page: do it now.
-            Page::Gpu => self.read(),
+            Page::Gpu => Task::batch([self.read(), load_graphics()]),
             _ => Task::none(),
         };
         Task::batch([top, load])
@@ -425,6 +435,10 @@ impl Monitor {
     }
 }
 
+fn load_graphics() -> app::Task<Message> {
+    Task::perform(gpu_mode::read(), |s| cosmic::Action::App(Message::Graphics(s)))
+}
+
 pub fn about_service(s: &Service, user: bool) -> String {
     let whose = if user { tr("användartjänsten", "the user service") } else { tr("tjänsten", "the service") };
     match (s.state == State::Failed, sv()) {
@@ -479,6 +493,7 @@ impl cosmic::Application for Monitor {
             service: None,
             acting: false,
             log: None,
+            graphics: None,
             window: crate::SIZE.0,
             question: None,
             notice: None,
@@ -592,6 +607,14 @@ impl cosmic::Application for Monitor {
                         cosmic::Action::App(Message::Acted(r))
                     });
                 }
+                Some(Question::Graphics(mode)) => {
+                    self.acting = true;
+                    return Task::perform(gpu_mode::choose(mode), |r| cosmic::Action::App(Message::Chosen(r)));
+                }
+                Some(Question::Restart) => {
+                    self.acting = true;
+                    return Task::perform(services::restart_computer(), |r| cosmic::Action::App(Message::Acted(r)));
+                }
                 None => {}
             },
             Message::Ended(r) => {
@@ -658,6 +681,21 @@ impl cosmic::Application for Monitor {
                 return Task::perform(check, |r| cosmic::Action::App(Message::Acted(r)));
             }
             Message::CloseNotice => self.notice = None,
+            Message::Graphics(s) => self.graphics = s,
+            Message::PickGraphics(mode) => {
+                if self.graphics.as_ref().is_some_and(|g| g.chosen != mode) && !self.acting {
+                    self.question = Some(Question::Graphics(mode));
+                }
+            }
+            Message::Chosen(r) => {
+                self.acting = false;
+                self.notice = match r {
+                    Err(Failure::Because(e)) => Some(format!("{} {e}", tr("Grafikläget byttes inte.", "The graphics mode was not changed."))),
+                    _ => None,
+                };
+                return load_graphics();
+            }
+            Message::Restart => self.question = Some(Question::Restart),
         }
         Task::none()
     }
@@ -794,6 +832,34 @@ mod tests {
         let _ = a.update(Message::Pick(format!("session:{}:other", me + 1)));
         let _ = a.update(Message::End(false));
         assert!(a.question.is_none());
+    }
+
+    #[test]
+    fn a_graphics_mode_is_asked_about_first() {
+        let mut a = app();
+        // Not installed: nothing to choose.
+        let _ = a.update(Message::PickGraphics(Mode::Amd));
+        assert!(a.question.is_none());
+        let status = |chosen| gpu_mode::Status {
+            chosen, running: Mode::Hybrid, problem: None, refused: vec![], off: None,
+        };
+        let _ = a.update(Message::Graphics(Some(status(Mode::Hybrid))));
+        let _ = a.update(Message::PickGraphics(Mode::Hybrid));
+        assert!(a.question.is_none());
+        let _ = a.update(Message::PickGraphics(Mode::Amd));
+        assert!(matches!(a.question, Some(Question::Graphics(Mode::Amd))));
+        let _ = a.update(Message::Yes);
+        assert!(a.acting && a.question.is_none());
+        // A closed password dialog is no error.
+        let _ = a.update(Message::Chosen(Err(Failure::Dismissed)));
+        assert!(!a.acting && a.notice.is_none());
+        let _ = a.update(Message::Chosen(Err(Failure::Because("x".into()))));
+        assert!(a.notice.is_some());
+        let _ = a.update(Message::Graphics(Some(status(Mode::Amd))));
+        assert!(a.graphics.as_ref().unwrap().restart());
+        // The restart is asked about as well.
+        let _ = a.update(Message::Restart);
+        assert!(matches!(a.question, Some(Question::Restart)) && !a.acting);
     }
 
     #[test]

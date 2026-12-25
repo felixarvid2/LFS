@@ -453,6 +453,9 @@ AI_FIRMWARE=/tmp/fw.json /tmp/aivenv/bin/ai-firmware fetch
 - [ ] `systemd-cryptenroll --help` och `/usr/lib/systemd/systemd-cryptsetup` finns (systemd byggdes efter cryptsetup)
 - [ ] `cryptsetup benchmark` visar aes-xts med siffror, inte "N/A" (`CRYPTO_XTS` i kerneln)
 - [ ] `cat /sys/devices/system/cpu/amd_pstate/status` säger `active`, och `cpupower frequency-info` eller `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver` visar `amd-pstate-epp`
+- [ ] Räddningskerneln ([kernel.md](kernel.md#räddningskerneln)): logga in på skrivbordet och vänta tre minuter. `systemctl status kernel-good` är `active (exited)`, och `cmp /boot/vmlinuz-good /boot/vmlinuz-ai` säger ingenting
+- [ ] Starta om och välj *last working kernel, text console* i GRUB: en textkonsol med svenskt tangentbord, inloggning och `ai-snapshot list` fungerar
+- [ ] `iw reg get` visar `country SE` ([kernel.md](kernel.md#wifi-landets-regler)), och wifi på 5 GHz är minst lika snabbt som under Pop!_OS
 
 ### B2. TPM och hemligheter
 
@@ -568,9 +571,24 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] `prime-run` fungerar med både Wayland-program och X11-program via Xwayland
 - [ ] Extern skärm via HDMI (reverse PRIME)
 - [ ] NVIDIA-kortet sover på batteri: `cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status` (adressen från `lspci -D | grep -i nvidia`) blir `suspended` inom ett par minuter utan program på kortet. Under Pop!_OS blev det aldrig bekräftat med 620-drivrutinen (A2: Pop!_OS egna `nvidia-smi` 595 väckte kortet hela tiden), men med Pop!_OS 595-drivrutin somnade kortet inom en minut (A10). Står det `active`: `nvidia-smi` och `sudo fuser -v /dev/nvidia*` visar vem som håller det vaket
+- [ ] Grafiklägena (`gpu-mode`, se [nvidia-hybrid.md](nvidia-hybrid.md#grafiklägen)). Vänta med dem tills resten av B5 fungerar:
+  - [ ] `gpu-mode` visar `hybrid` och kortets adress med drivrutinen `nvidia`
+  - [ ] **Nödutgången först:** `sudo gpu-mode set amd`, starta om med `gpu_mode=hybrid` på kernelraden i GRUB. `gpu-mode` visar `hybrid` nu och `amd` efter nästa omstart, och `nvidia-smi` fungerar
+  - [ ] **Bara AMD:** starta om. Skrivbordet kommer upp, `lspci | grep -i nvidia` är tomt, och `gpu-mode` visar att porten är i `D3cold`. Står det något annat är kortet inte strömlöst: skriv upp vad
+  - [ ] Bara AMD: starten har inte blivit märkbart långsammare (`systemd-analyze`), och `journalctl -b -u systemd-udevd` har inga fel
+  - [ ] Bara AMD: effekten på batteri med tomt skrivbord (*Värme och batteri*) jämfört med Hybrid när kortet sover. Skriv upp båda
+  - [ ] Bara AMD: stäng locket och öppna det igen. Kortet är fortfarande borta, och skärmen, wifi och ljud fungerar
+  - [ ] Bara AMD: vilka portar ger bild till en extern skärm (HDMI, USB-C)?
+  - [ ] **NVIDIA:** starta om och logga in. `glxinfo -B` utan `prime-run` visar RTX 5060, och `nvidia-smi` visar `cosmic-comp`
+  - [ ] NVIDIA: skrivbordet är mjukt med skärmens högsta uppdateringsfrekvens, en video spelas utan hack, och Firefox och ett X11-program (Steam) fungerar
+  - [ ] NVIDIA: logga ut och in, och stäng och öppna locket
+  - [ ] Byt läge i *Systempanelen* under *Grafik*: polkit frågar efter lösenordet, *Avbryt* i lösenordsrutan ger inget felmeddelande, och *Starta om…* startar om
+  - [ ] `sudo -u ai pkexec /usr/bin/gpu-mode set amd` nekas
+  - [ ] Frivilligt: ställ BIOS på "dGPU only" med läget `amd` valt. Datorn ska starta med bild, och `gpu-mode` säga att läget inte gäller. Ställ tillbaka BIOS
 - [ ] `lpkg needs-rebuild` påminner om `nvidia-open` efter en kerneluppdatering
 - [ ] Hårdvaruavkodning av video: `ffmpeg -hwaccels` listar `vaapi`, och `ffmpeg -v verbose -init_hw_device vaapi=va:/dev/dri/renderD128` (eller `renderD129`) nämner radeonsi för AMD-grafiken
 - [ ] Firefox: `about:support` visar `HARDWARE_VIDEO_DECODING` som tillgänglig, och en YouTube-video i 1080p ger låg processorlast (`top`)
+- [ ] Frivilligt: `nvidia-powerd` ([nvidia-hybrid.md](nvidia-hybrid.md#dynamic-boost-valfritt)). Den startar utan fel, `nvidia-smi` visar högre effekt i ett spel, och kortet somnar fortfarande i vila
 
 ### B5b. Viloläge
 
@@ -703,6 +721,7 @@ Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 - [ ] Säkerhetskopiedisken (`ai-backup`) monteras inte av filhanteraren när den kopplas in
 - [ ] `sftp://användare@dator/` i COSMIC Files adressfält öppnar en mapp på en annan dator, och Stowfold visar den sedan
 - [ ] En Android-telefon med USB-läget "Filöverföring" syns i COSMIC Files, och en fil kan kopieras åt båda hållen (`libmtp`, gvfs med `mtp`). `mtp-detect` hittar den utan sudo
+- [ ] Efter första inloggningen finns mapparna Hämtningar, Bilder, Dokument och de andra i hemkatalogen, och `xdg-open https://example.org` öppnar webbläsaren
 
 ### B7. Flatpak
 

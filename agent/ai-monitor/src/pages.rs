@@ -8,6 +8,7 @@ use cosmic::{
 
 use crate::{
     app::{Column, Message, Monitor, Page, Question, Row, about_service, real, service_of},
+    gpu_mode::{self, Mode},
     graph::{Cores, History, Line, Scale},
     health::{Finding, Severity},
     procs,
@@ -578,11 +579,25 @@ pub fn question(q: &Question) -> El<'_> {
             };
             (head, body.to_string(), action.label())
         }
+        Question::Graphics(mode) => (
+            if sv() { format!("Byta till {}?", mode.name()) } else { format!("Change to {}?", mode.name()) },
+            format!("{} {}", mode.warning(), tr("Läget börjar gälla när datorn har startats om.",
+                                                "The mode takes effect when the computer has been restarted.")),
+            tr("Byt läge", "Change mode"),
+        ),
+        Question::Restart => (
+            tr("Starta om datorn?", "Restart the computer?").to_string(),
+            tr("Alla program avslutas. Spara först det du vill behålla.",
+               "Every program is ended. First save what you want to keep.").to_string(),
+            tr("Starta om", "Restart"),
+        ),
     };
+    // Choosing a mode loses nothing yet.
+    let yes = if matches!(q, Question::Graphics(_)) { button::suggested(yes) } else { button::destructive(yes) };
     widget::dialog()
         .title(title)
         .body(body)
-        .primary_action(button::destructive(yes).on_press(Message::Yes))
+        .primary_action(yes.on_press(Message::Yes))
         .secondary_action(button::standard(tr("Avbryt", "Cancel")).on_press(Message::No))
         .into()
 }
@@ -750,6 +765,9 @@ fn gpu_state(g: &Gpu) -> String {
 
 fn gpu<'a>(m: &'a Monitor, s: &'a Snapshot) -> El<'a> {
     let mut page = column![title(Page::Gpu)].spacing(16);
+    if let Some(g) = &m.graphics {
+        page = page.push(graphics_mode(g, m.acting));
+    }
     if s.gpus.is_empty() {
         page = page.push(text::body(tr("Inget grafikkort hittades.", "No graphics card was found.")));
     }
@@ -757,8 +775,8 @@ fn gpu<'a>(m: &'a Monitor, s: &'a Snapshot) -> El<'a> {
         if g.suspended {
             page = page.push(card(column![
                 row![text::heading(g.name.as_str()).width(Length::Fill), text::heading(tr("Vilar", "Asleep"))].spacing(12),
-                soft(tr("Kortet är avstängt för att spara ström. Det mäts inte, eftersom en mätning skulle väcka det.",
-                        "The card is powered down to save energy. It is not measured, as that would wake it.")),
+                soft(tr("Kortet sover för att spara ström. Det mäts inte, eftersom en mätning skulle väcka det.",
+                        "The card is asleep to save energy. It is not measured, as that would wake it.")),
             ].spacing(8)));
             continue;
         }
@@ -793,6 +811,54 @@ fn gpu<'a>(m: &'a Monitor, s: &'a Snapshot) -> El<'a> {
         }
     }
     page.into()
+}
+
+fn graphics_mode<'a>(g: &'a gpu_mode::Status, acting: bool) -> El<'a> {
+    let mut list = settings::section().title(tr("Grafikläge", "Graphics mode"));
+    for mode in Mode::ALL {
+        let refusal = g.refusal(mode);
+        let mut words = column![text::body(mode.name()), soft(mode.about())].spacing(2).width(Length::Fill);
+        if let Some(why) = refusal {
+            words = words.push(soft(format!("{} {why}", tr("Går inte att välja.", "Cannot be chosen."))));
+        }
+        let now = (mode == g.running && g.problem.is_none())
+            .then(|| text::body(tr("Används nu", "In use now")));
+        let line = row![words].push(now).spacing(12).align_y(Alignment::Center);
+        // The chosen one can be pressed as well; nothing happens then.
+        list = list.add(if refusal.is_none() && !acting || mode == g.chosen {
+            Element::from(widget::radio(line, mode, Some(g.chosen), Message::PickGraphics).width(Length::Fill))
+        } else {
+            container(line).padding([0, 0, 0, 28]).width(Length::Fill).into()
+        });
+    }
+    let mut all = column![].spacing(12);
+    if let Some(code) = &g.problem {
+        all = all.push(card(row![
+            status_icon(Severity::Warning),
+            text::body(if sv() { format!("Läget {} gäller inte. {}", g.running.name(), gpu_mode::why(code)) }
+                       else { format!("The mode {} is not in effect. {}", g.running.name(), gpu_mode::why(code)) })
+                .width(Length::Fill),
+        ].spacing(12).align_y(Alignment::Center)));
+    }
+    if g.restart() {
+        let restart = button::suggested(tr("Starta om…", "Restart…"));
+        all = all.push(card(row![
+            status_icon(Severity::Info),
+            text::body(if sv() { format!("{} börjar gälla när datorn har startats om.", g.chosen.name()) }
+                       else { format!("{} takes effect when the computer has been restarted.", g.chosen.name()) })
+                .width(Length::Fill),
+            if acting { restart } else { restart.on_press(Message::Restart) },
+        ].spacing(12).align_y(Alignment::Center)));
+    }
+    if let Some(cut) = g.off {
+        all = all.push(soft(if cut {
+            tr("NVIDIA-kortet är avstängt och strömlöst.", "The NVIDIA card is switched off and has no power.")
+        } else {
+            tr("NVIDIA-kortet är avstängt, men porten det sitter i drar fortfarande ström.",
+               "The NVIDIA card is switched off, but the port it sits in still draws power.")
+        }));
+    }
+    all.push(list).into()
 }
 
 fn disks<'a>(m: &'a Monitor, s: &'a Snapshot) -> El<'a> {

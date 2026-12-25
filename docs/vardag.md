@@ -43,6 +43,7 @@ Hälsokollen samlar det som behöver dig: trasiga tjänster, en nästan full dis
 | Vid behov | Byt tangentbordslayout. Svenska gäller från början, också på inloggningsskärmen | COSMIC:s inställningar, Inmatningsenheter, Tangentbord ([minne.md](minne.md#tangentbordet)) |
 | Vid behov | Fler språk i stavningskontrollen. Svenska och engelska finns från början | Lägg `.dic` och `.aff` från [LibreOffices ordlistor](https://github.com/LibreOffice/dictionaries) i `/usr/share/hunspell` |
 | Vid behov | Spara batteriet när datorn mest sitter i laddaren | Be agenten slå på sparläget, eller `echo 'mode = long-life' \| sudo tee /etc/battery-charge.conf` |
+| Vid behov | Stäng av NVIDIA-kortet för längre batteritid, eller låt det rita allt | *Systempanelen*, *Grafik*, eller `sudo gpu-mode set amd` och starta om ([nvidia-hybrid.md](nvidia-hybrid.md#grafiklägen)) |
 | Vid behov | Skanna ett papper. De flesta nätverksskrivare med skanner hittas av sig själva | Dokumentskanner (`flatpak install flathub org.gnome.SimpleScan`), se [bygglistan](bygglista.md) fas 6 steg 11 |
 
 ## När något går fel
@@ -52,8 +53,10 @@ Hälsokollen samlar det som behöver dig: trasiga tjänster, en nästan full dis
 | En uppdatering eller ändring gjorde något sämre | `ai-snapshot list`, sedan `sudo ai-snapshot rollback <id>` och starta om. Rollbacken gäller `/`, inte `/home`. Journalen och Flatpak-programmen följer med som de är, så du kan läsa vad som hände före. Ta bort den gamla roten när allt fungerar ([agent.md](agent.md#snapshots)) |
 | En fil i hemkatalogen är borta eller förstörd | `sudo ai-backup list`, sedan `sudo ai-backup restore …` från en snapshot av `/home` |
 | Agenten ändrade en konfigurationsfil | `ai-changes` listar ändringarna, `sudo ai-changes undo <id>` ångrar en |
+| Datorn startar inte efter en kerneluppdatering | Välj *last working kernel, text console* i GRUB-menyn, logga in och kör `sudo ai-snapshot rollback <id>` ([kernel.md](kernel.md#räddningskerneln)) |
 | Datorn startar inte alls | `/boot` ligger i `@`, så en rollback tar också tillbaka den förra kerneln. Starta live-USB-minnet och byt `@` mot en snapshot för hand, som [agent.md](agent.md#snapshots) beskriver |
 | Skrivbordet eller inloggningsskärmen startar inte | Ctrl+Alt+F3 ger en konsol. Logga in, anslut till nätet med `nmtui` och fråga agenten med `ai`. `journalctl -b -u greetd` visar varför inloggningsskärmen stannade |
+| Skärmen är svart efter ett byte av grafikläge | `e` i GRUB, lägg till `gpu_mode=hybrid` sist på raden som börjar med `linux`, Ctrl+X. Sedan `sudo gpu-mode set hybrid` ([nvidia-hybrid.md](nvidia-hybrid.md#grafiklägen)) |
 | Ett USB-minne syns inte i filhanteraren | `lsblk` visar om kerneln ser det, och `udisksctl status` om UDisks gör det. Monteras det inte: `journalctl -b -u udisks2` |
 | Nätet är nere och agenten behöver en modell | `sudo ai-local on` byter till den lokala modellen på RTX 5060 |
 | En disk eller btrfs rapporterar fel | Säkerhetskopiera först (`sudo ai-backup run`), fråga sedan agenten |

@@ -1,0 +1,20 @@
+[Unit]
+Description=Keep a copy of the kernel that works, for the rescue entry in GRUB
+Documentation=file:///usr/share/doc/ai-native-lfs/kernel.md
+
+[Service]
+# 75: nobody is logged in on the desktop yet, look again in ten minutes.
+# Not a failure, so it does not end up among the failed units.
+Type=exec
+RemainAfterExit=yes
+ExecStart=/usr/libexec/kernel-good
+RestartForceExitStatus=75
+RestartSec=10min
+Nice=19
+IOSchedulingClass=idle
+ProtectSystem=strict
+ReadWritePaths=/boot
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes

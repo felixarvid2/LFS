@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- The system panel (ai-monitor) runs "pkexec /usr/bin/gpu-mode set MODE".
+     The AI agent (user "ai") is refused it by 99-ai-deny.rules. -->
+<policyconfig>
+  <vendor>AI-native LFS</vendor>
+  <action id="lfs.gpu-mode.set">
+    <description>Choose which graphics card the computer uses</description>
+    <description xml:lang="sv">Välj vilket grafikkort datorn använder</description>
+    <message>Authentication is required to change the graphics mode</message>
+    <message xml:lang="sv">Lösenordet behövs för att byta grafikläge</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/gpu-mode</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">set</annotate>
+  </action>
+</policyconfig>

@@ -1,0 +1,336 @@
+#!/usr/bin/python3 -I
+"""gpu-mode: which graphics card a hybrid laptop (AMD + NVIDIA) uses.
+
+    gpu-mode                    the mode now, and after the next restart
+    gpu-mode status --json      the same for programs (ai-monitor)
+    sudo gpu-mode set hybrid    AMD draws the desktop, NVIDIA sleeps until a
+                                program asks for it (prime-run)
+    sudo gpu-mode set amd       the NVIDIA card is switched off
+    sudo gpu-mode set nvidia    NVIDIA draws the desktop and the programs
+
+A mode takes effect at the next restart. It is the one line "mode = ..." in
+/etc/gpu-mode.conf; without the file, or with a mistake in it, the mode is
+hybrid. "gpu_mode=hybrid" on the kernel's command line (e in GRUB) wins over
+the file for one start: the way back if the screen stays black.
+
+What carries it out (docs/nvidia-hybrid.md):
+
+    gpu-mode udev SLOT   run by 50-gpu-mode.rules for each part of an NVIDIA
+                         card, before its driver is loaded. Records the mode
+                         of this start in /run/gpu-mode, and exits with 0 when
+                         the card is to be removed from the PCI bus, so that
+                         its port can cut the power. Only when another card
+                         has a screen connected.
+    gpu-mode env         run by systemd's user manager at login
+                         (user-environment-generators). In the mode nvidia,
+                         with the driver running, it prints the variables that
+                         make cosmic-comp and the programs use the card. The
+                         login screen has no such manager for its compositor:
+                         it is always drawn as in hybrid.
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path("/")                    # the tests point this at a made-up laptop
+MODES = ("hybrid", "amd", "nvidia")
+ALIASES = {"integrated": "amd", "dedicated": "nvidia", "discrete": "nvidia"}
+NVIDIA = "0x10de"
+# amdgpu is a module: at boot its screens turn up seconds after the PCI
+# devices. The wait ends early once they are there.
+SCREEN_WAIT = 20.0
+SCREEN_SETTLE = 3.0
+DRIVER_WAIT = 8.0
+HEADER = """\
+# The graphics mode, read at the next start: hybrid, amd or nvidia.
+# Written by gpu-mode; see docs/nvidia-hybrid.md.
+"""
+
+
+class Refused(Exception):
+    """A mode that cannot be chosen: a code for programs, and why."""
+
+    def __init__(self, code: str, why: str):
+        super().__init__(why)
+        self.code = code
+
+
+WHY = {
+    "no-card": "no NVIDIA card was found",
+    "only-card": "the NVIDIA card is the only one in use (the BIOS is set to the dedicated "
+                 "card, or there is no other): without it the screen would stay black",
+    "screen-on-nvidia": "no screen is connected to the other graphics card: without the "
+                        "NVIDIA card the screen would stay black",
+    "no-driver": "NVIDIA's driver is not running",
+}
+
+
+def path(p: str) -> Path:
+    return ROOT / p.lstrip("/")
+
+
+def read(p: Path) -> str | None:
+    try:
+        return p.read_text().strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+# -- the mode ------------------------------------------------------------------
+
+def parse(text: str | None) -> str:
+    """The mode in a file like /etc/gpu-mode.conf; hybrid if it has none."""
+    mode = "hybrid"
+    for line in (text or "").splitlines():
+        m = re.fullmatch(r"\s*mode\s*=\s*([a-z]+)\s*(?:#.*)?", line)
+        if m:
+            mode = m[1] if m[1] in MODES else "hybrid"
+    return mode
+
+
+def configured() -> str:
+    return parse(read(path("/etc/gpu-mode.conf")))
+
+
+def for_this_start() -> str:
+    for word in (read(path("/proc/cmdline")) or "").split():
+        if word.startswith("gpu_mode="):
+            word = word.removeprefix("gpu_mode=")
+            return word if word in MODES else "hybrid"
+    return configured()
+
+
+def write_new(p: Path, text: str) -> None:
+    """Whole or not at all, and never over a file that is there: a card's
+    parts come at the same time, and the first one decides."""
+    p.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    tmp = p.with_name(f".{p.name}.{os.getpid()}")
+    tmp.write_text(text + "\n")
+    tmp.chmod(0o644)
+    try:
+        os.link(tmp, p)
+    except FileExistsError:
+        pass
+    finally:
+        tmp.unlink()
+
+
+def running() -> str:
+    """The mode this start got. Without a record no NVIDIA card has turned up
+    since gpu-mode was installed: everything is as in hybrid."""
+    mode = read(path("/run/gpu-mode/boot"))
+    return mode if mode in MODES else "hybrid"
+
+
+# -- the hardware ----------------------------------------------------------------
+
+def cards() -> list[dict]:
+    """The graphics cards on the PCI bus. Reads only what the kernel keeps in
+    memory: a sleeping card is not woken."""
+    out = []
+    for dev in sorted(path("/sys/bus/pci/devices").glob("*")):
+        if not (read(dev / "class") or "").startswith("0x03"):
+            continue
+        driver = os.path.basename(os.readlink(dev / "driver")) if (dev / "driver").is_symlink() else None
+        out.append({"slot": dev.name, "nvidia": read(dev / "vendor") == NVIDIA,
+                    "id": f"{read(dev / 'vendor')}:{read(dev / 'device')}", "driver": driver,
+                    "render": any((dev / "drm").glob("renderD*"))})
+    return out
+
+
+def screens(slot: str) -> list[bool]:
+    """For each of a card's connectors, whether a screen is connected."""
+    drm = path("/sys/bus/pci/devices") / slot / "drm"
+    return [read(s) == "connected" for s in drm.glob("card*/card*-*/status")
+            if "Writeback" not in s.parent.name]
+
+
+def why_not_off(wait: float = 0.0) -> str | None:
+    """Why the NVIDIA card may not be switched off, or None. Waits for the
+    other card's driver to find its screens."""
+    others = [c["slot"] for c in cards() if not c["nvidia"]]
+    if not others:
+        return "only-card"
+    end = time.monotonic() + wait
+    settled = False
+    while True:
+        found = [s for slot in others for s in screens(slot)]
+        if any(found):
+            return None
+        now = time.monotonic()
+        if found and not settled:
+            settled, end = True, min(end, now + SCREEN_SETTLE)
+        if now >= end:
+            return "screen-on-nvidia"
+        time.sleep(0.2)
+
+
+def nvidia_card() -> dict | None:
+    """The NVIDIA card, also when it was switched off at this start."""
+    for c in cards():
+        if c["nvidia"]:
+            return {"slot": c["slot"], "id": c["id"], "driver": c["driver"],
+                    "render": c["render"], "off": False, "port": None, "power": None}
+    match (read(path("/run/gpu-mode/off")) or "").split():
+        case [slot, ident, port]:
+            # D3cold: the port has cut the power.
+            power = read(path("/sys/bus/pci/devices") / port / "power_state")
+            return {"slot": slot, "id": ident, "driver": None, "render": False, "off": True,
+                    "port": port, "power": power}
+    return None
+
+
+# -- the commands ------------------------------------------------------------------
+
+def udev(slot: str) -> int:
+    """0: remove this device. Anything else, also a crash: leave it alone."""
+    if not re.fullmatch(r"[0-9a-f]{4,}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]", slot):
+        return 2
+    write_new(path("/run/gpu-mode/boot"), for_this_start())
+    if running() != "amd":
+        return 1
+    # One answer for all the card's parts (graphics, sound, USB).
+    verdict = path("/run/gpu-mode/verdict")
+    if read(verdict) is None:
+        write_new(verdict, why_not_off(SCREEN_WAIT) or "off")
+    if read(verdict) != "off":
+        print(f"gpu-mode: {slot} stays on: {WHY.get(read(verdict), 'unknown')}", file=sys.stderr)
+        return 1
+    dev = path("/sys/bus/pci/devices") / slot
+    if (read(dev / "class") or "").startswith("0x03"):
+        write_new(path("/run/gpu-mode/off"),
+                  f"{slot} {read(dev / 'vendor')}:{read(dev / 'device')} {dev.resolve().parent.name}")
+    return 0
+
+
+def env(wait: float = DRIVER_WAIT) -> int:
+    if running() != "nvidia":
+        return 0
+    end = time.monotonic() + wait
+    while True:
+        card = nvidia_card()
+        if card and card["driver"] == "nvidia" and card["render"]:
+            break
+        if card is None or time.monotonic() >= end:
+            # Without the driver these variables would stop programs from
+            # drawing at all: leave the desktop to the other card.
+            print("gpu-mode: NVIDIA's driver is not running: as in hybrid", file=sys.stderr)
+            return 0
+        time.sleep(0.2)
+    print(f"COSMIC_RENDER_DEVICE={card['id']}\n"
+          # The same as prime-run, for every program.
+          "__NV_PRIME_RENDER_OFFLOAD=1\n"
+          "__GLX_VENDOR_LIBRARY_NAME=nvidia\n"
+          "__VK_LAYER_NV_optimus=NVIDIA_only")
+    return 0
+
+
+def refusal(mode: str) -> str | None:
+    card = nvidia_card()
+    if card is None:
+        return None if mode == "hybrid" else "no-card"
+    if mode == "amd" and not card["off"]:
+        return why_not_off()
+    if mode == "nvidia" and not card["off"] and card["driver"] != "nvidia":
+        return "no-driver"
+    return None
+
+
+def status() -> dict:
+    now, chosen, card = running(), configured(), nvidia_card()
+    problem = None
+    if now == "amd" and card and not card["off"]:
+        problem = read(path("/run/gpu-mode/verdict")) or "unknown"
+        problem = "unknown" if problem == "off" else problem
+    elif now == "nvidia" and card and card["driver"] != "nvidia":
+        problem = "no-driver"
+    return {"mode": chosen, "running": now, "restart": chosen != now, "card": card,
+            "problem": problem, "refused": {m: r for m in MODES if (r := refusal(m))}}
+
+
+def choose(word: str) -> dict:
+    mode = ALIASES.get(word, word)
+    if mode not in MODES:
+        raise Refused("bad-mode", f"no such mode: {word} (hybrid, amd or nvidia)")
+    code = refusal(mode)
+    if code:
+        raise Refused(code, WHY[code])
+    # Without a record (gpu-mode was installed since the start) a later "add"
+    # event would take the new mode for this start's, and remove a card in use.
+    write_new(path("/run/gpu-mode/boot"), running())
+    conf = path("/etc/gpu-mode.conf")
+    tmp = conf.with_name(".gpu-mode.conf.new")
+    tmp.unlink(missing_ok=True)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    with os.fdopen(fd, "w") as f:
+        f.write(f"{HEADER}mode = {mode}\n")
+        f.flush()
+        os.fchmod(f.fileno(), 0o644)
+        os.fsync(f.fileno())
+    os.replace(tmp, conf)
+    return status()
+
+
+NAMES = {"hybrid": "hybrid (AMD draws, NVIDIA on demand)", "amd": "amd (the NVIDIA card is off)",
+         "nvidia": "nvidia (NVIDIA draws everything)"}
+
+
+def show(s: dict) -> str:
+    if s["problem"]:
+        why = WHY.get(s["problem"], "see journalctl -b -u systemd-udevd")
+        lines = [f"Mode: {s['running']}, but it is not in effect: {why}"]
+    else:
+        lines = [f"Mode: {NAMES[s['running']]}"]
+    if s["restart"]:
+        lines.append(f"After the next restart: {NAMES[s['mode']]}")
+    if s["card"] is None:
+        lines.append("No NVIDIA card was found: the mode makes no difference.")
+    elif s["card"]["off"]:
+        lines.append(f"NVIDIA card: switched off (was at {s['card']['slot']}; its port "
+                     f"{s['card']['port']} is in {s['card']['power'] or 'an unknown state'}, "
+                     "D3cold = no power)")
+    else:
+        lines.append(f"NVIDIA card: {s['card']['slot']}, driver {s['card']['driver'] or 'none'}")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="gpu-mode", description="Which graphics card a hybrid laptop uses.")
+    sub = ap.add_subparsers(dest="cmd")
+    p = sub.add_parser("status", help="the mode now, and after the next restart")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("set", help="choose a mode (root); takes effect at the next restart")
+    p.add_argument("mode", metavar="hybrid|amd|nvidia")
+    p.add_argument("--json", action="store_true")
+    sub.add_parser("env", help="for systemd's user manager")
+    sub.add_parser("udev", help="for 50-gpu-mode.rules").add_argument("slot")
+    args = ap.parse_args(argv)
+    if args.cmd == "udev":
+        return udev(args.slot)
+    if args.cmd == "env":
+        return env()
+    as_json = getattr(args, "json", False)
+    try:
+        s = choose(args.mode) if args.cmd == "set" else status()
+    except Refused as exc:
+        print(json.dumps({"error": exc.code, "why": str(exc)}) if as_json else f"gpu-mode: {exc}",
+              file=sys.stdout if as_json else sys.stderr)
+        return 1
+    except OSError as exc:
+        why = f"{exc.strerror}: {exc.filename}"
+        if isinstance(exc, PermissionError):
+            why += " (run it with sudo)"
+        print(json.dumps({"error": "failed", "why": why}) if as_json else f"gpu-mode: {why}",
+              file=sys.stdout if as_json else sys.stderr)
+        return 1
+    print(json.dumps(s) if as_json else show(s))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

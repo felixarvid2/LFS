@@ -109,6 +109,8 @@ COSMIC:s polkit-agent finns i `cosmic-osd`. Den visar lösenordsdialogen när et
 - när du väljer **Kör på** följt av NVIDIA-kortets namn i appbiblioteket (Super+A), vilket kräver `switcheroo-control`
 - när programmets `.desktop`-fil har `PrefersNonDefaultGPU=true`
 
+Det gäller läget *Hybrid*. Du kan också stänga av NVIDIA-kortet eller låta det rita allt: *Systempanelen*, *Grafik*, eller `gpu-mode` ([Grafiklägen](nvidia-hybrid.md#grafiklägen)).
+
 Se [nvidia-hybrid.md](nvidia-hybrid.md).
 
 ## Uppgradera

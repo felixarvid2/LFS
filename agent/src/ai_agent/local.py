@@ -38,6 +38,8 @@ from pathlib import Path
 from .config import AgentConfig, ConfigError, LocalConfig, load_config
 
 MODELS_DIR = Path(os.environ.get("AI_LOCAL_MODELS", "/var/lib/ai-llm/models"))
+# The graphics mode of this start (recipes/gpu-mode).
+GPU_MODE = Path("/run/gpu-mode/boot")
 FLAG = Path(os.environ.get("AI_LOCAL_FLAG", "/run/ai-local/active"))
 LLAMA_SERVER = os.environ.get("AI_LLAMA_SERVER", "/usr/bin/llama-server")
 SERVICE = "ai-llm.service"
@@ -127,8 +129,14 @@ def pick_device(devices: list[dict], gpu: str) -> str | None:
         if gpu.lower() in d["name"].lower():
             return d["id"]
     names = "; ".join(f"{d['id']}: {d['name']}" for d in devices) or "none"
+    try:
+        off = GPU_MODE.read_text().strip() == "amd"
+    except OSError:
+        off = False
+    hint = ("The graphics mode is amd, so the NVIDIA card is switched off: "
+            "sudo gpu-mode set hybrid, and restart" if off else "Is the NVIDIA driver loaded?")
     raise LocalError(f"no device matches [local] gpu = {gpu!r} (devices: {names}). "
-                     "Is the NVIDIA driver loaded? Set gpu = \"\" to use any device")
+                     f"{hint}. Set gpu = \"\" to use any device".replace("?.", "?"))
 
 
 def server_argv(local: LocalConfig, model: Path, device: str | None,
