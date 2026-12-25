@@ -1,4 +1,4 @@
-# FRR: routing protocols (OSPF, BGP, RIP, IS-IS, PIM) for the routers in
+# FRR: routing protocols (OSPF, BGP, RIP, IS-IS, PIM, LDP) for the routers in
 # Nätlabb (docs/natlabb.md). Not in BLFS.
 #
 # No service: Nätlabb starts the daemons inside each router of a lab, and this
@@ -10,7 +10,7 @@
 [package]
 name = "frr"
 version = "10.7.1"
-description = "Routing daemons: OSPF, BGP, RIP, IS-IS, PIM (used by Nätlabb)"
+description = "Routing daemons: OSPF, BGP, RIP, IS-IS, PIM, LDP (used by Nätlabb)"
 
 [[source]]
 git = "https://github.com/FRRouting/frr"
@@ -35,7 +35,7 @@ CC="gcc -std=gnu17" \
             --enable-configfile-mask=0640 --enable-logfile-mask=0640 \
             --enable-multipath=64 --disable-static --disable-doc \
             --disable-protobuf --disable-babeld --disable-eigrpd \
-            --disable-nhrpd --disable-ldpd --disable-pbrd --disable-fabricd \
+            --disable-nhrpd --disable-pbrd --disable-fabricd \
             --disable-pathd --disable-vrrpd --disable-pim6d --disable-ospfapi \
             --disable-ospfclient --disable-bgp-bmp
 make

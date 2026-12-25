@@ -26,7 +26,7 @@ sudo lpkg install nvidia-open        # byggs mot den nya kerneln
 sudo reboot
 ```
 
-Utan raderna fungerar vanliga nät med datorer, switchar och routrar, men inte VLAN, VXLAN, länkaggregering, kabelegenskaper, port security, 802.1X eller IPsec över IPv4. Raderna för QoS, VRF, PPPoE och trådlöst nät kom till med Nätlabb 0.10.0. Har kerneln bara de äldre raderna är det de fyra som saknas.
+Utan raderna fungerar vanliga nät med datorer, switchar och routrar, men inte VLAN, VXLAN, länkaggregering, kabelegenskaper, port security, 802.1X eller IPsec över IPv4. Raderna för QoS, VRF, PPPoE och trådlöst nät kom till med Nätlabb 0.10.0, och de för MPLS med versionen efter. Har kerneln bara de äldre raderna är det dessa som saknas.
 
 Receptet är låst till en commit. För att uppgradera ändrar du version och commit i `recipes/natlabb/recipe.toml`. Nätlabb söker själv efter nya versioner men installerar dem inte här, eftersom det bara kan göra det med `apt`.
 
@@ -49,17 +49,22 @@ Tryck på **AI** i verktygsraden och skriv till exempel "två kontor med en rout
 | Datorer, routrar, switchar, VLAN, VXLAN, brandväggar, NAT | `iproute2`, `procps-ng`, `nftables` | LFS och receptet `nftables` |
 | Containrar som enheter | `podman` | receptet `podman` ([containrar.md](containrar.md)) |
 | Virtuella maskiner | QEMU | BLFS |
+| Nätverksstart (PXE) av virtuella maskiner | iPXE i det virtuella nätverkskortet | följer med QEMU, och startfilen delas ut av `dnsmasq` |
+| Ett labb över flera datorer | `ssh` och `sshd` | OpenSSH i BLFS |
 | Trafikfångst i Wireshark | Wireshark | BLFS |
 | DNS, databas, e-post, katalog, Samba | BIND, PostgreSQL, Postfix, Dovecot, OpenLDAP, Samba | BLFS |
 | DHCP, DHCP-relä, routerannonser och enkel DNS | `dnsmasq` (server) och `dhclient` (klient) | recepten `dnsmasq` och `dhclient` |
 | Open vSwitch | `ovs-vsctl`, `ovs-vswitchd` | receptet `openvswitch` |
-| OSPF, BGP, RIP, IS-IS, PIM och EVPN | FRR | receptet `frr` (med `libyang`) |
+| OSPF, BGP, RIP, IS-IS, PIM, EVPN, BFD och MPLS | FRR | receptet `frr` (med `libyang`) |
 | Fångst i Nätlabbs egen flik | `tcpdump` | receptet `tcpdump` |
 | Hastighetstestet | `iperf3` | receptet `iperf3` |
 | Trådlöst nät | `hostapd`, `iw` och `wpa_supplicant` | receptet `hostapd`, de andra i BLFS |
 | 802.1X på switchportar | `hostapd`, `wpa_supplicant` och FreeRADIUS | som ovan, FreeRADIUS har inget recept än |
 | PPPoE | `pppd` och `pppoe-server` | recepten `ppp` och `rp-pppoe` |
 | Redundant gateway (VRRP) | `keepalived` | inget recept än |
+| Grannupptäckt (LLDP) | `lldpd` | inget recept än |
+| NAT64 | `tayga` | inget recept än |
+| DNSSEC och DNS64 | BIND med `dnssec-keygen` och `dnssec-signzone` | BLFS |
 | Rättning av egna uppdrag med portar och DNS | `nc` från OpenBSD och `dig` | inget recept än för `nc`, `dig` följer med BIND i BLFS |
 | IPsec med certifikat | strongSwan och `openssl` | `openssl` finns, strongSwan har inget recept än |
 | Övriga tjänster och VPN | nginx, HAProxy, strongSwan med flera | inget recept än |
@@ -84,7 +89,7 @@ Inget av recepten öppnar en port eller ändrar datorns egna nät. Programmen k�
 
 Näten i en labb ligger i egna namnrymder med egna regler, så [datorns brandvägg](brandvagg.md) påverkar dem inte. Två fall rör datorn själv:
 
-- **VXLAN till en annan dator** kommer in på UDP 4789, som är stängd. Öppna den med en fil i `/etc/nftables.d/`: `udp dport 4789 accept`, helst bara från den andra datorns adress.
+- **VXLAN till en annan dator** kommer in på UDP 4789, som är stängd. Öppna den med en fil i `/etc/nftables.d/`: `udp dport 4789 accept`, helst bara från den andra datorns adress. Ett labb som delas över flera datorer använder i stället UDP 14789, som öppnas på samma sätt på alla datorerna. Datorerna som inte kör fönstret behöver dessutom `sshd`.
 - **`BRIDGE_NETFILTER` är avstängt i kerneln.** Annars skulle kedjan `forward`, som kastar allt, också stoppa trafik mellan två portar i en labbs brygga.
 
 ## Provat
@@ -102,8 +107,10 @@ Näten i en labb ligger i egna namnrymder med egna regler, så [datorns brandvä
 
 Alla är godkända, men tre först efter en ändring:
 
-- **RIP och RIPng startade inte med FRR 10**, som inte längre låter `ripd` och `ripngd` läsa egna filer. Receptet för `natlabb` rättar det med `frr-10-rip.patch`. Rättningen behöver också in i Nätlabbs eget repo.
-- **OSPF när en länk går ner** fungerar, men testet räknade med vägar som FRR 10 visar som inaktiva. Bara testet ändrades, och ändringen finns inte i receptet.
+- **RIP och RIPng startade inte med FRR 10**, som inte längre låter `ripd` och `ripngd` läsa egna filer. Receptet för `natlabb` rättar det med `frr-10-rip.patch`. Rättningen finns nu i Nätlabbs eget repo ([#85](https://github.com/felixarvid2/natlabb/pull/85)), så patchen tas bort när receptet går till nästa version.
+- **OSPF när en länk går ner** fungerar, men testet räknade med vägar som FRR 10 visar som inaktiva. Bara testet ändrades, även det i #85.
 - **Open vSwitch i användarläge** behöver `/dev/net/tun`. systemd skapar den vid start, men det steget var avstängt i den virtuella maskinen.
 
 Open vSwitch startar först när det används: det första `ovs-vsctl` tog 11 sekunder i den virtuella maskinen, där processorn emuleras.
+
+MPLS med L3VPN och EVPN med distribuerad gateway kommer i versionen efter 0.10.0. De är provade ur Nätlabbs eget repo samma dag, med FRR 10.7.1 byggd med receptet här (nu även `ldpd`) och 7.3.10 med raderna för MPLS. FRR byggdes i en container med Ubuntus GCC 13, inte på laptopen.

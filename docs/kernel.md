@@ -40,13 +40,13 @@ Receptet bygger konfigurationen i fem steg:
      - internet via USB från mobilen (RNDIS, CDC NCM, iPhone)
      - VPN (`TUN`, WireGuard, och policy-routing för IPv6 så att all trafik kan gå genom en WireGuard-tunnel), bryggat nät och vhost för KVM, veth och overlayfs för containrar
      - NAT, `fib` och `ct mark` i nftables, för podman med root (`NFT_NAT`, `NFT_MASQ`, `NFT_FIB_*`, `NF_CONNTRACK_MARK`), och `CFS_BANDWIDTH` för `CPUQuota=` och `podman run --cpus`
-     - virtuella nät i [Nätlabb](natlabb.md): VLAN, VXLAN, bonding, Open vSwitch, `netem` och `tbf`, `nft`-tabeller för bryggor och portar, `log`, `redirect` och `queue`, IPsec över IPv4 (`INET_ESP`), QoS (`HTB`, `flower`, `pedit`), VRF, PPPoE och simulerade radiokort (`MAC80211_HWSIM`)
+     - virtuella nät i [Nätlabb](natlabb.md): VLAN, VXLAN, bonding, Open vSwitch, `netem` och `tbf`, `nft`-tabeller för bryggor och portar, `log`, `redirect` och `queue`, IPsec över IPv4 (`INET_ESP`), QoS (`HTB`, `flower`, `pedit`), VRF, MPLS, PPPoE och simulerade radiokort (`MAC80211_HWSIM`)
      - spelkontroller (Xbox, DualSense, Switch, Steam) och Logitechs mottagare
      - NTFS, SquashFS och USB-seriell
 4. **Fragmentet [`hardware.config`](../recipes/linux/hardware.config)** (om det finns) slås ihop efter `ai-native.config`. Det är framtaget ur `lsmod.txt` och slår på det `defconfig` saknar: Realtek RTL8852BE-wifi (rtw89), MediaTek-Bluetooth, AMD ACP/SOF-ljud med SoundWire, KVM, PSP/TEE och `amd_pmf`, `ideapad_laptop`, NPU:n (`amdxdna`), AES-NI och `ntsync` för Wine/Proton.
 5. **`make olddefconfig`**
 
-Båda fragmenten är validerade mot 7.3.11 genom receptets egna steg: alla 196 + 66 symboler hamnar som det står (senast kontrollerat 2026-12-25, efter de nya raderna för Nätlabb). Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
+Båda fragmenten är validerade mot 7.3.11 genom receptets egna steg: alla 196 + 66 symboler hamnar som det står (kontrollerat 2026-12-25). De fem raderna för MPLS kom till efteråt och är kontrollerade med samma steg mot 7.3.10 (201 + 66). Utan `hardware.config` byggdes 91 av modulerna i `lsmod.txt` inte.
 
 Provbyggt 2026-12-25: 7.3.11 med den här konfigurationen (i en container, inte på laptopen):
 - `lpkg build linux` på 4 vCPU: 35 min, medan andra byggen gick samtidigt. 294 moduler (65 MB), `bzImage` 16 MB, med mikrokoden för laptopens processor (`microcode_amd_fam19h.bin`) inbyggd.
