@@ -9,7 +9,7 @@
 # Remove everything again:  sudo bash /home/felix/lfs-provning/ta-bort-kernel.sh
 set -euo pipefail
 D=/home/felix/lfs-provning
-KV=${KV:-7.3.10-ai}
+KV=${KV:-7.3.11-ai}
 PKG=${PKG:-$D/linux-${KV%-ai}.tar.xz}
 ESP=/boot/efi
 ROOT_PARTUUID=$(findmnt -no PARTUUID /)

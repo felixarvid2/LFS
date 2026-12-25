@@ -6,12 +6,12 @@
 
 [package]
 name = "linux-firmware"
-version = "20261124"
+version = "20261224"
 description = "Firmware files for the Linux kernel"
 
 [[source]]
 url = "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-{version}.tar.xz"
-sha256 = "2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54"
+sha256 = "c87e3991a53c78308c1eaa96d2ccf546980593eb09831fdba0a100acde37500c"
 
 [build]
 script = '''

@@ -1,13 +1,13 @@
 # Linux kernel, stable series.
 # 7.3 instead of the LFS book's 7.1.x (end of life): newest stable kernel that
-# NVIDIA 620.73.04 supports (GLFS: 6.17.x-7.3.x), and it has the Lenovo WMI
+# NVIDIA 620.x supports (GLFS: 6.17.x-7.3.x), and it has the Lenovo WMI
 # drivers (gamezone, fan control) this laptop uses. 7.3 is not LTS: move to
 # the next LTS (expected 7.4) once NVIDIA supports it. Changing major version:
 # update version/url/sha256, re-validate ai-native.config + hardware.config
 # (docs/kernel.md), then `lpkg install linux` rebuilds nvidia-open too.
 # sha256 from kernel.org's sha256sums.asc; the tarball's signature was checked
 # with Greg Kroah-Hartman's key 647F28654894E3BD457199BE38DBBDC86092693E
-# (2026-12-22).
+# (2026-12-25).
 #
 # Optional inputs (environment variables when running `lpkg build linux`):
 #   KCONFIG_BASE  base config instead of `make defconfig`, e.g. a copy of a
@@ -23,12 +23,12 @@
 
 [package]
 name = "linux"
-version = "7.3.10"
+version = "7.3.11"
 description = "Linux kernel with the AI-native laptop configuration"
 
 [[source]]
 url = "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-{version}.tar.xz"
-sha256 = "42d0e97a7573f377b98f372b69a71c4e7551c9694937917134f076d4961030a1"
+sha256 = "8113b22d40f3b971283e134e5c666b3ad7f3874d9c1e9bbc0356ca3ff6cfc65e"
 
 [depends]
 build = ["bc", "flex", "bison", "elfutils", "openssl", "kmod"]
