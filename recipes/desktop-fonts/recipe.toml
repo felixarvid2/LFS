@@ -1,0 +1,75 @@
+# The desktop's fonts: Open Sans and Noto Sans Mono (COSMIC's defaults), Noto
+# Sans and Noto Serif for documents and web pages, and DejaVu, which
+# libcupsfilters needs to build and which covers many symbols. BLFS's font
+# page only has links, so the files are pinned here. Emoji: noto-emoji.
+# Upgrading: change the commit of github.com/google/fonts in every URL, the
+# version (its date) and the sha256 sums.
+
+[package]
+name = "desktop-fonts"
+version = "2026.12.25"
+description = "Open Sans, Noto and DejaVu fonts"
+
+[[source]]
+url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/opensans/OpenSans%5Bwdth,wght%5D.ttf"
+filename = "OpenSans.ttf"
+sha256 = "36643644f318a812aab2d2ed3bb98f8cf0872527f835fe9398d95fe6b9adb878"
+
+[[source]]
+url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/opensans/OpenSans-Italic%5Bwdth,wght%5D.ttf"
+filename = "OpenSans-Italic.ttf"
+sha256 = "fe269381e992f32e135801740998544d6235061e37c93ec067ad2be3edd5b17b"
+
+[[source]]
+url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/notosans/NotoSans%5Bwdth,wght%5D.ttf"
+filename = "NotoSans.ttf"
+sha256 = "bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d"
+
+[[source]]
+url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/notosans/NotoSans-Italic%5Bwdth,wght%5D.ttf"
+filename = "NotoSans-Italic.ttf"
+sha256 = "58e6e0ebd1931b29a365aa2d3e2ee9a9e831a3af7cf3ad1462d4e72154f0b291"
+
+[[source]]
+url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/notosansmono/NotoSansMono%5Bwdth,wght%5D.ttf"
+filename = "NotoSansMono.ttf"
+sha256 = "2cb2adb378a8f574213e23df697050b83c54c27df465a2015552740b2769a081"
+
+[[source]]
+url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/notoserif/NotoSerif%5Bwdth,wght%5D.ttf"
+filename = "NotoSerif.ttf"
+sha256 = "4d8e6761424656867019081a1a01336f3cb086982682698714054fc33f782713"
+
+[[source]]
+url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/notoserif/NotoSerif-Italic%5Bwdth,wght%5D.ttf"
+filename = "NotoSerif-Italic.ttf"
+sha256 = "e87acbc6c0efd0d9a20d6a8cbbda2b266c14be3a3a6f5af8ec9d7b2460570ad1"
+
+[[source]]
+url = "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/opensans/OFL.txt"
+filename = "OFL.txt"
+sha256 = "fbbbcfef55318de350562559b671360de6d597112ecc5c73881b05092db89602"
+
+[[source]]
+url = "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.tar.bz2"
+sha256 = "fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7"
+
+[upstream]
+# A pinned commit of google/fonts; DejaVu is unchanged since 2016.
+none = true
+
+[build]
+script = '''
+fonts=$PKG/usr/share/fonts
+install -Dm644 -t "$fonts/open-sans" "$SRC"/OpenSans*.ttf
+install -Dm644 -t "$fonts/noto" "$SRC"/Noto*.ttf
+install -Dm644 -t "$fonts/dejavu" "$SRC"/dejavu-fonts-ttf-2.37/ttf/*.ttf
+install -Dm644 -t "$PKG/usr/share/licenses/desktop-fonts" "$SRC"/dejavu-fonts-ttf-2.37/LICENSE "$SRC"/OFL.txt
+'''
+
+[hooks]
+post_install = '''
+if [ "$LPKG_ROOT" = / ] && command -v fc-cache >/dev/null; then
+    fc-cache -s /usr/share/fonts
+fi
+'''
