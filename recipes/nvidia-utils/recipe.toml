@@ -30,8 +30,11 @@ lib="$PKG/usr/lib"
 install -d "$lib" "$lib/gbm"
 
 # NVIDIA's libraries: everything versioned with the driver version, plus the
-# EGL platform libraries (egl-wayland, egl-gbm, egl-xcb, egl-xlib).
+# EGL platform libraries (egl-wayland, egl-gbm, egl-xcb, egl-xlib). The .run
+# also has a libEGL of its own, for systems without libglvnd: it would take
+# over libEGL.so.1 and lock out Mesa.
 for f in ./*.so."$VERSION" ./libnvidia-egl-*.so.1*; do
+    [ "$f" = "./libEGL.so.$VERSION" ] && continue
     [ -e "$f" ] && install -m755 "$f" "$lib/"
 done
 ldconfig -n "$lib"                       # soname links, e.g. libcuda.so.1
