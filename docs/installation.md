@@ -62,6 +62,23 @@ Allt på minnet raderas. Du får frågan två gånger: skriptet vill ha `JA`, oc
 
 Kerneln hittar roten på minnet utan initramfs, eftersom xHCI, USB-lagring (även UAS) och SCSI-disk är inbyggda ([kernel.md](kernel.md)).
 
+## ISO-filen: samma minne utan eget bygge
+
+`tools/iso` bygger hela systemet utan handpåläggning, med bokens egna kommandon och bygglistans avvikelser, och gör en `.iso`-fil av det. Då slipper du bygga i en vecka innan du kan prova systemet på laptopen. Så byggs filen: [tools/iso/README.md](../tools/iso/README.md).
+
+Skriv filen till ett USB-minne på minst 32 GB. **Allt på minnet raderas.** Ta reda på namnet med `lsblk` först:
+
+```bash
+sudo dd if=ai-native-lfs.iso of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+Popsicle i Pop!_OS och balenaEtcher går lika bra. Fortsätt sedan med [steg 3](#3-starta-från-minnet).
+
+- Filen innehåller samma sak som `lfs-avbild.sh usb` lägger på ett minne. Vid första starten växer roten till hela minnet (`ai-live-grow.service`), så det du ändrar och sparar ligger kvar.
+- Repot finns i `/usr/src/ai-native-lfs`, med provskripten i `tools/provning`.
+- Filen går inte att bränna på en skiva eller lägga i en virtuell cd-läsare: utan initramfs hittar kerneln bara roten på en disk. I en virtuell maskin kopplar du in den som disk, med UEFI.
+- Ventoy fungerar inte, av samma skäl. Skriv filen direkt till minnet.
+
 ## 3. Starta från minnet
 
 Stäng av laptopen, stoppa i minnet, starta och tryck **F12** för startmenyn. Välj USB-minnet. Secure Boot ska vara av ([bygglistan, fas 0](bygglista.md#fas-0--förberedelser)). Pop!_OS på disken rörs inte.
