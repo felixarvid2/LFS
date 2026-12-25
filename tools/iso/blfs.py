@@ -163,7 +163,7 @@ FAS4 = [
     xorg("x/x7app", "app", [2, 4, 6], "xorg-apps"),
     # efter x7app: typsnitten behöver mkfontscale och bdftopcf
     xorg("x/x7font", "font", [2, 4, 6], "xorg-fonts"),
-    S("x/xwayland", [0, 3], [("--buildtype=release", "--buildtype=release -D secure-rpc=false")]),
+    S("x/xwayland", [0, 3]),
     *recept("linux-firmware", "linux", "nvidia-open", "nvidia-utils", "switcheroo-control", "gpu-mode"),
 ]
 
