@@ -483,7 +483,7 @@ LIVE_LINK = "usr/sbin/ai-install"
 GREETER = "etc/greetd/cosmic-greeter.toml"
 LIVE_GROW = "etc/systemd/system/ai-live-grow.service"
 LIVE_GROW_WANTS = "etc/systemd/system/multi-user.target.wants/ai-live-grow.service"
-# An ISO image (tools/iso/gor-iso.sh) is no bigger than the system in it. At
+# An ISO image (tools/iso/gor_iso.py) is no bigger than the system in it. At
 # the first start the last partition, the root, gets the rest of the stick.
 GROW_UNIT = """[Unit]
 Description=Use all of the live USB stick
@@ -498,8 +498,9 @@ ExecStart=/bin/sh /usr/share/ai-live/grow
 WantedBy=multi-user.target
 """
 GROW_SCRIPT = r"""#!/bin/sh
-# Written by ai-install live. Does nothing when the partition already ends
-# where the stick does. The partition keeps its PARTUUID (root= needs it).
+# Written by ai-install live. The partition keeps its PARTUUID (root= needs
+# it). The file system is resized every time: an earlier start may have been
+# cut off after the partition grew. That costs nothing when it is full size.
 set -eu
 dev=$(findmnt -no SOURCE / | sed 's/\[.*//')
 sys=/sys/class/block/$(basename "$dev")
@@ -509,12 +510,12 @@ top=$(readlink -f "$sys/..")
 disk=/dev/$(basename "$top")
 # In sectors of 512 bytes. 16 MiB: alignment and the second partition table.
 free=$(( $(cat "$top/size") - $(cat "$sys/start") - $(cat "$sys/size") ))
-[ "$free" -gt 32768 ] || exit 0
 last=$(cat "$top"/*/partition | sort -n | tail -n 1)
-[ "$n" = "$last" ] || { echo "$dev is not the last partition"; exit 0; }
-sfdisk --no-reread --force --relocate gpt-bak-std "$disk"
-echo ', +' | sfdisk --no-reread --force -N "$n" "$disk"
-partx -u --nr "$n" "$disk"
+if [ "$free" -gt 32768 ] && [ "$n" = "$last" ]; then
+    sfdisk --no-reread --force --relocate gpt-bak-std "$disk"
+    echo ', +' | sfdisk --no-reread --force -N "$n" "$disk"
+    partx -u --nr "$n" "$disk"
+fi
 btrfs filesystem resize max /
 """
 DESKTOP_ENTRY = """[Desktop Entry]

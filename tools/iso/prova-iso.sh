@@ -1,6 +1,7 @@
 #!/usr/bin/bash
 # Startar ISO-filen i qemu som ett USB-minne, med en tom disk att installera på.
 #   tools/iso/prova-iso.sh ai-native-lfs.iso [KATALOG]
+# Kräver qemu-system-x86, qemu-utils och ovmf.
 # Minnet får ett överlägg, så filen ändras inte. Styr maskinen genom uttaget
 # KATALOG/monitor (screendump, sendkey), och läs konsolen i KATALOG/seriell.log.
 set -euo pipefail

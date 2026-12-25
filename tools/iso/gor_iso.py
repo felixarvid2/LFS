@@ -16,6 +16,7 @@ och hittar bara roten på en disk. Koppla in filen som disk i en virtuell
 maskin.
 """
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -62,6 +63,37 @@ def noder(loop: str, stopp: threading.Event) -> None:
                     os.mknod(dev, 0o600 | 0o060000, os.makedev(a, b))
                 except OSError:
                     pass
+
+
+def utan_vfat(loop: str) -> None:
+    """En container kan sakna FAT i kerneln. Då går EFI-partitionen inte att
+    montera, och grub-install vägrar. Samma sak görs med systemets egen
+    grub-mkimage, och mtools skriver filen på partitionen."""
+    if "vfat" in Path("/proc/filesystems").read_text():
+        return
+    if not shutil.which("mcopy"):
+        raise SystemExit("mtools saknas (kerneln här har inte vfat)")
+    esp, riktig = f"{loop}p1", installer.run
+
+    def ersatt(argv, what, **kw):
+        if argv[:3] == ["mount", "-o", "umask=0077"]:
+            return riktig(["mount", "-t", "tmpfs", "esp", argv[-1]], what, **kw)
+        if argv[0] != "chroot" or argv[2] != "grub-install":
+            return riktig(argv, what, **kw)
+        rot = Path(argv[1])
+        shutil.copytree(rot / "usr/lib/grub/x86_64-efi", rot / "boot/grub/x86_64-efi",
+                        dirs_exist_ok=True,
+                        ignore=lambda _, namn: [n for n in namn if not n.endswith((".mod", ".lst"))])
+        uuid = installer._uuid(f"{loop}p2")
+        (rot / "boot/efi/tidig.cfg").write_text(
+            f"search.fs_uuid {uuid} root\nset prefix=($root)/@/boot/grub\n")
+        riktig(["chroot", str(rot), "grub-mkimage", "-O", "x86_64-efi", "-p", "/@/boot/grub",
+                "-c", "/boot/efi/tidig.cfg", "-o", "/boot/efi/BOOTX64.EFI",
+                "btrfs", "part_gpt", "fat", "search_fs_uuid", "normal", "configfile"], what)
+        riktig(["mmd", "-i", esp, "::EFI", "::EFI/BOOT"], what)
+        return riktig(["mcopy", "-i", esp, str(rot / "boot/efi/BOOTX64.EFI"), "::EFI/BOOT/"], what)
+
+    installer.run = ersatt
 
 
 def krymp(rot: str) -> int:
@@ -130,15 +162,12 @@ def main() -> None:
         o = installer.Options(disk=loop, hostname="ai-live", timezone="Europe/Stockholm",
                               source=LFS, live=True, grub_chroot=True, nvram=False,
                               min_size=GIB, allow_loop=True, esp_size=ESP)
+        utan_vfat(loop)
         installer.install(o, installer.Progress(False))
         print("Krymper roten till innehållet", flush=True)
         rot = krymp(f"{loop}p2")
-        tabell = {}
-        for rad in run("sfdisk", "-d", loop).splitlines():
-            if " : start=" in rad:
-                falt = dict(x.strip().split("=", 1) for x in rad.split(" : ")[1].split(",") if "=" in x)
-                tabell[rad.split()[0][-1]] = int(falt["start"]) * SEKTOR
-        run("sfdisk", "--no-reread", "--force", "-N", "2", loop, input=f", {rot // SEKTOR}\n")
+        dump = [r for r in run("sfdisk", "-d", loop).splitlines()
+                if not r.startswith(("last-lba", "device"))]
     finally:
         stopp.set()
         time.sleep(0.5)
@@ -146,9 +175,20 @@ def main() -> None:
         run("losetup", "-d", loop)
         for p in Path("/dev").glob(f"{Path(loop).name}p*"):
             p.unlink()
-    os.truncate(del_, tabell["2"] + rot + MIB)
-    run("sfdisk", "--relocate", "gpt-bak-std", del_)
-    iso_huvud(del_, tabell["1"])
+    # Kortas filen hamnar GPT-huvudets slut utanför den, och tabellen gäller
+    # inte. Den skrivs på nytt, med samma id:n (root=PARTUUID i grub.cfg).
+    rader = [r.split(" : ")[1] for r in dump if " : start=" in r]
+    start = [int(re.search(r"start=\s*(\d+)", r)[1]) * SEKTOR for r in rader]
+    partuuid = re.search(r"uuid=([\w-]+)", rader[1])[1]
+    rader[1] = re.sub(r"size=\s*\d+", f"size={rot // SEKTOR}", rader[1])
+    os.truncate(del_, start[1] + rot + MIB)
+    huvud = [r for r in dump if ": " in r and " : " not in r]
+    run("sfdisk", "--wipe", "never", "--wipe-partitions", "never", del_,
+        input="\n".join(huvud + [""] + rader) + "\n")
+    iso_huvud(del_, start[0])
+    ny = run("sfdisk", "-d", del_)
+    if "label: gpt" not in ny or f"uuid={partuuid}" not in ny:
+        raise SystemExit(f"partitionstabellen blev fel:\n{ny}")
     print(run("sfdisk", "--verify", del_).strip())
     del_.rename(ut)
     print(f"Klar: {ut} ({ut.stat().st_size / GIB:.1f} GiB)")
