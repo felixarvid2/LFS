@@ -247,7 +247,7 @@ FAS6 = [
     S("general/pdfio"),
     S("pst/mupdf", None, [("make build=release", "make HAVE_GLUT=no build=release"),
                           ("make prefix=/usr", "make HAVE_GLUT=no prefix=/usr")]),
-    S("pst/gs", [0, 1, 2, 3, 4, 5, 6]), S("pst/libcupsfilters"), S("pst/libppd"),
+    S("pst/gs", [0, 1, 2, 3, 4, 5, 6]), S("pst/libcupsfilters", None, [("--disable-static", "--disable-static --without-jpegxl")]), S("pst/libppd"),
     S("pst/cups-filters"), S("pst/cups-browsed", [0, 1, 2]),
     # 12. Flatpak
     S("postlfs/gpgme"), S("general/libxmlb"), S("general/libfyaml"),
