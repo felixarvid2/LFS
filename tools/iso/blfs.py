@@ -159,9 +159,10 @@ FAS4 = [
         ("-D vulkan-drivers=auto", "-D vulkan-drivers=amd,swrast -D glvnd=enabled")]),
     S("multimedia/libva", id="multimedia/libva-2"),
     S("x/libepoxy"), S("x/libxcvt"),
-    xorg("x/x7font", "font", [2, 4, 6], "xorg-fonts"),
     S("x/xbitmaps"), S("x/xcb-util"),
     xorg("x/x7app", "app", [2, 4, 6], "xorg-apps"),
+    # efter x7app: typsnitten behöver mkfontscale och bdftopcf
+    xorg("x/x7font", "font", [2, 4, 6], "xorg-fonts"),
     S("x/xwayland", [0, 3], [("--buildtype=release", "--buildtype=release -D secure-rpc=false")]),
     *recept("linux-firmware", "linux", "nvidia-open", "nvidia-utils", "switcheroo-control", "gpu-mode"),
 ]
@@ -244,7 +245,9 @@ FAS6 = [
     S("pst/gs", [0, 1, 2, 3, 4, 5, 6]), S("pst/libcupsfilters"), S("pst/libppd"),
     S("pst/cups-filters"), S("pst/cups-browsed", [0, 1, 2]),
     # 12. Flatpak
-    S("postlfs/gpgme"), S("general/appstream", [0, 1]), S("general/xdg-dbus-proxy"),
+    S("postlfs/gpgme"), S("general/libxmlb"), S("general/libfyaml"),
+    S(MOD + "lxml"), S("pst/itstool"),
+    S("general/appstream", [0, 1], [("-D stemming=false", "-D stemming=false -D man=false")]), S("general/xdg-dbus-proxy"),
     *recept("pyparsing", "libostree", "flatpak"),
     # 8. COSMIC och de egna programmen
     eget("cosmic", "/usr/src/ai-native-lfs/tools/cosmic/install-all.sh"),
