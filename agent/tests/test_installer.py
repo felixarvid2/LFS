@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -483,7 +484,8 @@ def test_live_usb_and_an_installation_from_it(machine, monkeypatch, tmp_path):
                                            installer.LIVE_DESKTOP, installer.LIVE_AUTOSTART,
                                            installer.LIVE_LINK, installer.LIVE_GROW,
                                            f"{installer.LIVE_DIR}/grow",
-                                           installer.LIVE_GROW_WANTS}
+                                           installer.LIVE_GROW_WANTS, *installer.LIVE_IDLE}
+        assert all((live / rel).read_text() == "None" for rel in installer.LIVE_IDLE)
         assert manifest["users"] == ["live"]
         grub = (live / "boot/grub/grub.cfg").read_text()
         partuuid = _sh("blkid", "-s", "PARTUUID", "-o", "value",
@@ -504,7 +506,7 @@ def test_live_usb_and_an_installation_from_it(machine, monkeypatch, tmp_path):
     try:
         for rel in (installer.LIVE_SUDOERS, installer.LIVE_POLKIT, installer.LIVE_DESKTOP,
                     installer.LIVE_AUTOSTART, installer.LIVE_LINK, installer.LIVE_GROW,
-                    installer.LIVE_GROW_WANTS, installer.LIVE_DIR):
+                    installer.LIVE_GROW_WANTS, installer.LIVE_DIR, *installer.LIVE_IDLE):
             assert not (new / rel).exists() and not (new / rel).is_symlink(), rel
         assert (new / installer.GREETER).read_text() == GREETER
         assert "\nlive:" not in (new / "etc/passwd").read_text()
@@ -514,3 +516,26 @@ def test_live_usb_and_an_installation_from_it(machine, monkeypatch, tmp_path):
         assert (new / "opt/ai/venv/bin/ai-install").exists(), "the agent itself stays"
     finally:
         subprocess.run(["umount", str(new)], capture_output=True)
+
+
+def test_stay_awake_holds_the_lock_only_while_installing(tmp_path, monkeypatch):
+    log = tmp_path / "log"
+    fake = tmp_path / "systemd-inhibit"
+    fake.write_text(f'#!/bin/sh\necho "start $*" >> {log}\ncat\necho slut >> {log}\n')
+    fake.chmod(0o755)
+    monkeypatch.setitem(installer.ENV, "PATH", f"{tmp_path}:{installer.ENV['PATH']}")
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    with pytest.raises(installer.InstallError):
+        with installer._stay_awake():
+            for _ in range(100):
+                if log.exists():
+                    break
+                time.sleep(0.05)
+            assert log.read_text().startswith("start --what=sleep:shutdown:handle-lid-switch")
+            assert "slut" not in log.read_text()
+            raise installer.InstallError("the disk is broken")
+    assert log.read_text().endswith("slut\n")
+    monkeypatch.setitem(installer.ENV, "PATH", str(tmp_path / "tom"))
+    monkeypatch.setenv("PATH", str(tmp_path / "tom"))
+    with installer._stay_awake():       # no systemd-inhibit: installs anyway
+        pass

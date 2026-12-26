@@ -21,11 +21,11 @@
 
 [package]
 name = "nix"
-version = "2.36.1"
+version = "2.36.1-2"
 description = "Nix package manager (multi-user, from the official binary tarball)"
 
 [[source]]
-url = "https://releases.nixos.org/nix/nix-{version}/nix-{version}-x86_64-linux.tar.xz"
+url = "https://releases.nixos.org/nix/nix-2.36.1/nix-2.36.1-x86_64-linux.tar.xz"
 sha256 = "f2e2db957cdd61d1553e1080e984044413cf46c714ce06ba2e2cc9b84297e678"
 extract = false
 
@@ -36,12 +36,13 @@ git = "https://github.com/NixOS/nix"
 # The systemd units name the store path of this version, so they come from
 # the tarball. GNU tar, not Python: the store has absolute symlinks.
 script = '''
-f="nix-$VERSION-x86_64-linux.tar.xz"
+v=${VERSION%-*}                  # without the recipe's own number
+f="nix-$v-x86_64-linux.tar.xz"
 mkdir x
 tar -C x -xJf "$f"
-dist="x/nix-$VERSION-x86_64-linux"
+dist="x/nix-$v-x86_64-linux"
 nix=$(sed -n 's|^nix="/nix/store/\([a-z0-9]\{32\}-nix-[^"/]*\)"$|\1|p' "$dist/install")
-[ "$nix" = "${nix%-nix-$VERSION}-nix-$VERSION" ]
+[ "$nix" = "${nix%-nix-$v}-nix-$v" ]
 lib="$dist/store/$nix/lib"
 install -Dm644 "$f" "$PKG/usr/share/nix/nix-binary.tar.xz"
 install -Dm644 -t "$PKG/usr/lib/systemd/system" \

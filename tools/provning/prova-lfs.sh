@@ -10,13 +10,14 @@
 # ~/resultat-lfs-minnet.txt or ~/resultat-lfs-installerat.txt. It has no network
 # names, addresses or serial numbers.
 set -uo pipefail
-export LC_ALL=C
+export LC_ALL=C PATH="$PATH:/usr/sbin:/sbin"
 
 [ "$(id -u)" != 0 ] || { echo "Kör som din egen användare, inte root." >&2; exit 1; }
 if [ -e /usr/share/ai-live/manifest.json ]; then KIND=minnet; else KIND=installerat; fi
 OUT="$HOME/resultat-lfs-$KIND.txt"
 exec > >(tee "$OUT") 2>&1
-sudo -v || exit 1
+# Not "sudo -v": it wants a password even when a rule says NOPASSWD.
+sudo true || exit 1
 
 fails=0
 ok()   { printf 'ok   %-4s %s\n' "$1" "$2"; }
@@ -148,7 +149,6 @@ c=$(sudo ai-snapshot check 2>&1) && ok B4 "snapshots: layouten är rätt" || fel
 echo; echo "== Program"
 flatpak remotes --columns=name | grep -qx flathub && ok B7 "Flathub är tillagt" || fel B7 "Flathub saknas"
 prov B10 "podman startar" podman info
-[ -r /etc/profile.d/nix.sh ] && . /etc/profile.d/nix.sh
 prov B10 "nix når sin tjänst" nix store info --extra-experimental-features nix-command
 for p in natlabb kladd stowfold ai-store ai-monitor ai-terminal ai-launcher; do
     have $p && ok B6 "$p finns" || fel B6 "$p saknas"

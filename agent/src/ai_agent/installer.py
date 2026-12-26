@@ -33,6 +33,7 @@ from the command line.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as _dt
 import json
 import os
@@ -486,6 +487,12 @@ LIVE_LINK = "usr/sbin/ai-install"
 GREETER = "etc/greetd/cosmic-greeter.toml"
 LIVE_GROW = "etc/systemd/system/ai-live-grow.service"
 LIVE_GROW_WANTS = "etc/systemd/system/multi-user.target.wants/ai-live-grow.service"
+# COSMIC locks the screen after 15 minutes and suspends after 30 (15 on
+# battery), also in the middle of an installation. Not on the stick: nobody
+# has chosen its password, and the installation would stop. The system
+# defaults, in cosmic-config's RON; Settings can still change them.
+LIVE_IDLE = tuple(f"usr/share/cosmic/com.system76.CosmicIdle/v1/{key}" for key in
+                  ("screen_off_time", "suspend_on_battery_time", "suspend_on_ac_time"))
 # An ISO image (tools/iso/gor_iso.py) is no bigger than the system in it. At
 # the first start the last partition, the root, gets the rest of the stick.
 GROW_UNIT = """[Unit]
@@ -566,6 +573,8 @@ def make_live(root: Path) -> list[str]:
                        "});\n")
     write(LIVE_DESKTOP, DESKTOP_ENTRY)
     write(LIVE_AUTOSTART, DESKTOP_ENTRY)
+    for rel in LIVE_IDLE:
+        write(rel, "None")
     link = _inside(root, LIVE_LINK)
     if not (link.exists() or link.is_symlink()) and (root / "opt/ai/venv/bin/ai-install").exists():
         link.symlink_to("/opt/ai/venv/bin/ai-install")
@@ -732,6 +741,27 @@ def install(o: Options, progress: Progress, tree: list[dict] | None = None,
         _remove_empty_dirs(work)
 
 
+@contextlib.contextmanager
+def _stay_awake():
+    """Keep the computer from suspending or shutting down, and from doing so
+    when the lid is closed, while the disk is written. The lock goes away with
+    this process, however it ends: systemd-inhibit holds it only while cat
+    waits for the end of the pipe. Without logind there is no lock."""
+    try:
+        p = subprocess.Popen(
+            ["systemd-inhibit", "--what=sleep:shutdown:handle-lid-switch", "--mode=block",
+             "--who=ai-install", "--why=Installing the system", "cat"],
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ENV)
+    except OSError:
+        yield
+        return
+    try:
+        yield
+    finally:
+        p.stdin.close()
+        p.wait()
+
+
 def _remove_empty_dirs(top: Path) -> None:
     """Remove the work directory's mount points, but only empty directories:
     if an unmount failed, a whole system (or /dev) is still under it, and
@@ -793,7 +823,8 @@ def main(argv: list[str] | None = None) -> int:
                         min_size=8 * GIB)
             progress = Progress(args.json, out)
             try:
-                install(o, progress)
+                with _stay_awake():
+                    install(o, progress)
             except (InstallError, snapshot.SnapshotError, OSError) as e:
                 progress.end(str(e))
                 return 1
@@ -824,7 +855,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     progress = Progress(args.json, out)
     try:
-        install(o, progress)
+        with _stay_awake():
+            install(o, progress)
     except (InstallError, snapshot.SnapshotError, OSError) as e:
         progress.end(str(e))
         return 1
