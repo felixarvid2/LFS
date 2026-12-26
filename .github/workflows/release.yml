@@ -1,0 +1,54 @@
+# Gör en release av en ISO-fil som redan är byggd och provad. Den startar när
+# docs/releases/vX.Y.Z.md läggs på main. ISO-bygget tar för lång tid för Actions,
+# så delarna kommer från grenen iso-vX.Y.Z (tools/iso/dela.sh lägger dem där).
+# Grenen tas bort när releasen är gjord och kontrollerad.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/releases/v*.md"]
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FORE: ${{ github.event.before }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Version
+        run: |
+          fil=$(git diff --name-only --diff-filter=AM "$FORE" "$GITHUB_SHA" -- 'docs/releases/v*.md' | sort -V | tail -n 1)
+          tagg=$(basename "$fil" .md)
+          [[ $tagg =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "fel version: '$tagg'"; exit 1; }
+          echo "TAGG=$tagg" >> "$GITHUB_ENV"
+      - name: Bara ny text
+        run: |
+          if gh release view "$TAGG" --json isDraft -q .isDraft | grep -qx false; then
+            gh release edit "$TAGG" --notes-file "docs/releases/$TAGG.md"
+            echo "KLAR=1" >> "$GITHUB_ENV"
+          fi
+      - name: Delarna från grenen
+        if: env.KLAR != '1'
+        run: |
+          git fetch -q --depth=1 origin "refs/heads/iso-$TAGG"
+          tools/iso/dela.sh ihop FETCH_HEAD "$RUNNER_TEMP/delar"
+          cp tools/iso/ihop.sh "$RUNNER_TEMP/delar/"
+      - name: Release
+        if: env.KLAR != '1'
+        run: |
+          gh release delete "$TAGG" --yes 2>/dev/null || true   # ett utkast från ett avbrutet försök
+          gh release create "$TAGG" "$RUNNER_TEMP"/delar/* --draft --prerelease --target "$GITHUB_SHA" \
+            --title "AI-native LFS $TAGG" --notes-file "docs/releases/$TAGG.md"
+          antal=$(gh release view "$TAGG" --json assets -q '[.assets[] | select(.state == "uploaded")] | length')
+          [ "$antal" = "$(find "$RUNNER_TEMP/delar" -type f | wc -l)" ]
+          gh release edit "$TAGG" --draft=false
+          git push origin --delete "iso-$TAGG"
