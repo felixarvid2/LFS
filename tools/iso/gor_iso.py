@@ -99,19 +99,43 @@ def utan_vfat(loop: str) -> None:
 def krymp(rot: str) -> int:
     """Krymper btrfs till innehållet plus lite luft. Ger storleken i byte."""
     with tempfile.TemporaryDirectory(dir="/run") as m:      # 0700
-        run("mount", "-o", "subvolid=5,compress=zstd", rot, m)
+        run("mount", "-o", "subvolid=5,compress=zstd,discard", rot, m)
+
+        def tal(namn: str) -> int:
+            return int(re.search(rf"{namn}:\s+(\d+)",
+                                 run("btrfs", "filesystem", "usage", "-b", m))[1])
+
+        def packa(*filter_: str) -> None:
+            r = subprocess.run(["btrfs", "balance", "start", *filter_, m],
+                               capture_output=True, text=True)
+            if r.returncode and "No space left" not in r.stderr:
+                raise SystemExit(f"btrfs balance: {r.stderr.strip()}")
+
+        def till(mal: int) -> bool:
+            r = subprocess.run(["btrfs", "filesystem", "resize", str(mal // MIB * MIB), m],
+                               capture_output=True, text=True)
+            if re.search(rf"^\S+ {re.escape(m)} btrfs ro[ ,]", Path("/proc/mounts").read_text(),
+                         re.M):
+                raise SystemExit("btrfs låste filsystemet när det krymptes: gör om")
+            return r.returncode == 0
+
         try:
-            run("btrfs", "balance", "start", "-dusage=90", m)
-            # Från det som används och uppåt: min-dev-size tar i flera GB för
-            # mycket. resize flyttar själv det som ligger efter gränsen.
-            anv = int(re.search(r"Used:\s+(\d+)", run("btrfs", "filesystem", "usage", "-b", m))[1])
-            for extra in (512 * MIB, GIB, GIB * 3 // 2, 2 * GIB, 3 * GIB, 4 * GIB, 8 * GIB):
-                mal = (anv + extra + MIB - 1) // MIB * MIB
-                r = subprocess.run(["btrfs", "filesystem", "resize", str(mal), m],
-                                   capture_output=True, text=True)
-                if r.returncode == 0:
-                    return mal
-            raise SystemExit(f"btrfs resize: {r.stderr.strip()}")
+            # Under 50 GB gör btrfs metadatablock på 256 MB i stället för 1 GB,
+            # och varje block finns två gånger. Små block går att packa tätt.
+            if tal("Device size") > 40 * GIB and not till(40 * GIB):
+                raise SystemExit("btrfs resize till 40 GB misslyckades")
+            packa("-dusage=90", "-musage=100")
+            # Sedan i steg, med packning emellan: ett enda stort steg hittar
+            # inte plats för det som ska flyttas. Under 768 MB luft kan platsen
+            # ta slut mitt i flytten, och då låser btrfs filsystemet.
+            while True:
+                nu, golv = tal("Device size"), tal("Used") + 768 * MIB
+                for steg in (16 * GIB, 4 * GIB, GIB, 768 * MIB, 512 * MIB, 256 * MIB):
+                    if nu - steg >= golv and till(nu - steg):
+                        break
+                else:
+                    return nu
+                packa("-dusage=60")
         finally:
             run("umount", m)
 
@@ -139,6 +163,25 @@ def iso_huvud(fil: Path, esp_start: int) -> None:
     with fil.open("r+b") as f:
         f.seek(16 * 2048)
         f.write(iso[16 * 2048:])
+
+
+def skriv_tabell(fil: Path, dump: list[str], rot: int) -> None:
+    """Kortar filen efter roten och skriver partitionstabellen och ISO-huvudet."""
+    # Kortas filen hamnar GPT-huvudets slut utanför den, och tabellen gäller
+    # inte. Den skrivs på nytt, med samma id:n (root=PARTUUID i grub.cfg).
+    rader = [r.split(" : ")[1] for r in dump if " : start=" in r]
+    start = [int(re.search(r"start=\s*(\d+)", r)[1]) * SEKTOR for r in rader]
+    partuuid = re.search(r"uuid=([\w-]+)", rader[1])[1]
+    rader[1] = re.sub(r"size=\s*\d+", f"size={rot // SEKTOR}", rader[1])
+    os.truncate(fil, start[1] + rot + MIB)
+    huvud = [r for r in dump if ": " in r and " : " not in r]
+    run("sfdisk", "--wipe", "never", "--wipe-partitions", "never", fil,
+        input="\n".join(huvud + [""] + rader) + "\n")
+    iso_huvud(fil, start[0])
+    ny = run("sfdisk", "-d", fil)
+    if "label: gpt" not in ny or f"uuid={partuuid}" not in ny:
+        raise SystemExit(f"partitionstabellen blev fel:\n{ny}")
+    print(run("sfdisk", "--verify", fil).strip())
 
 
 def main() -> None:
@@ -170,6 +213,7 @@ def main() -> None:
         installer.install(o, installer.Progress(False))
         print("Krymper roten till innehållet", flush=True)
         rot = krymp(f"{loop}p2")
+        run("btrfs", "check", "--readonly", f"{loop}p2")
         dump = [r for r in run("sfdisk", "-d", loop).splitlines()
                 if not r.startswith(("last-lba", "device"))]
     finally:
@@ -179,21 +223,7 @@ def main() -> None:
         run("losetup", "-d", loop)
         for p in Path("/dev").glob(f"{Path(loop).name}p*"):
             p.unlink()
-    # Kortas filen hamnar GPT-huvudets slut utanför den, och tabellen gäller
-    # inte. Den skrivs på nytt, med samma id:n (root=PARTUUID i grub.cfg).
-    rader = [r.split(" : ")[1] for r in dump if " : start=" in r]
-    start = [int(re.search(r"start=\s*(\d+)", r)[1]) * SEKTOR for r in rader]
-    partuuid = re.search(r"uuid=([\w-]+)", rader[1])[1]
-    rader[1] = re.sub(r"size=\s*\d+", f"size={rot // SEKTOR}", rader[1])
-    os.truncate(del_, start[1] + rot + MIB)
-    huvud = [r for r in dump if ": " in r and " : " not in r]
-    run("sfdisk", "--wipe", "never", "--wipe-partitions", "never", del_,
-        input="\n".join(huvud + [""] + rader) + "\n")
-    iso_huvud(del_, start[0])
-    ny = run("sfdisk", "-d", del_)
-    if "label: gpt" not in ny or f"uuid={partuuid}" not in ny:
-        raise SystemExit(f"partitionstabellen blev fel:\n{ny}")
-    print(run("sfdisk", "--verify", del_).strip())
+    skriv_tabell(del_, dump, rot)
     del_.rename(ut)
     print(f"Klar: {ut} ({ut.stat().st_size / GIB:.1f} GiB)")
 
