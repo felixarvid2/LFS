@@ -26,13 +26,15 @@ skip() { printf -- '-    %-4s %s\n' "$1" "$2"; }
 # prov PUNKT TEXT KOMMANDO...: ok when the command succeeds
 prov() { local b="$1" t="$2"; shift 2; if "$@" >/dev/null 2>&1; then ok "$b" "$t"; else fel "$b" "$t"; fi; }
 have() { command -v "$1" >/dev/null; }
+# har MÖNSTER KOMMANDO...: utskriften har en sådan rad. Inte en pipe till grep -q:
+# den slutar läsa vid träffen, och med pipefail räknas kommandot då som fel.
+har() { local m="$1" t; shift; t=$("$@" 2>/dev/null); grep -qi -- "$m" <<<"$t"; }
 first() { cat "$1" 2>/dev/null | head -n 1; }
 
 echo "AI-native LFS, $KIND, $(date +%F), $(first /sys/class/dmi/id/product_version)"
 
 echo; echo "== Start och filsystem"
 ok B1 "kernel $(uname -r)"
-cmdline=$(cat /proc/cmdline)
 prov B1 "kernelraden har root=PARTUUID och rootwait" grep -q 'root=PARTUUID=.*rootwait' /proc/cmdline
 opts=$(findmnt -no OPTIONS /)
 [[ $opts == *subvol=/@* ]] && ok B1 "/ är subvolymen @" || fel B1 "/ är inte subvolymen @"
@@ -46,7 +48,7 @@ if [ $KIND = installerat ]; then
     getent passwd live >/dev/null && fel B9 "användaren live finns kvar" || ok B9 "användaren live är borta"
     left=$(sudo sh -c 'ls /etc/sudoers.d/10-ai-live /etc/polkit-1/rules.d/49-ai-live.rules /etc/xdg/autostart/ai-installer.desktop' 2>/dev/null)
     [ -z "$left" ] && ok B9 "inget av live-minnet är kvar" || fel B9 "kvar från minnet: $left"
-    sudo passwd -S root | grep -q '^root L' && ok B9 "root är låst" || fel B9 "root är inte låst"
+    har '^root L' sudo passwd -S root && ok B9 "root är låst" || fel B9 "root är inte låst"
 fi
 subs=$(sudo btrfs subvolume list -o / | awk '{print $NF}')
 for s in var/log var/cache var/lib/flatpak nix; do
@@ -62,8 +64,11 @@ bad=$(systemctl --user --failed --plain --no-legend | awk '{print $1}' | tr '\n'
 ok B1 "starttid: $(systemd-analyze 2>/dev/null | head -n 1 | sed 's/.*= //')"
 
 echo; echo "== Processor och kernel"
-sudo journalctl -k -b -o cat | grep -qi 'microcode.*\(updated early\|revision\)' \
-    && ok B1 "$(sudo journalctl -k -b -o cat | grep -i microcode | tail -n 1)" || fel B1 "ingen rad om mikrokod"
+m=$(sudo journalctl -k -b -o cat | grep -i 'microcode: \(updated early\|current revision\)' | paste -sd ';')
+[ -n "$m" ] && ok B1 "$m" || fel B1 "ingen rad om mikrokod"
+f=$(printf 'microcode_amd_fam%02xh.bin' "$(awk '/^cpu family/ {print $4; exit}' /proc/cpuinfo)")
+if ! grep -q AuthenticAMD /proc/cpuinfo; then skip B1 "ingen AMD-processor"
+else prov B1 "kerneln har $f inbyggd" grep -q "^CONFIG_EXTRA_FIRMWARE=.*$f" "/boot/config-$(uname -r)"; fi
 p=$(first /sys/devices/system/cpu/amd_pstate/status)
 [ "$p" = active ] && ok B1 "amd_pstate är active" || fel B1 "amd_pstate: ${p:-finns inte}"
 x=$(cryptsetup benchmark -c aes-xts -s 512 2>/dev/null | awk '/aes-xts/ {print $3, $4}')
@@ -104,7 +109,7 @@ if [ -n "$nv" ]; then
     [ -n "$v" ] && ok B5 "nvidia-smi: $v" || fel B5 "nvidia-smi hittar inget kort"
     r=$(prime-run glxinfo -B 2>/dev/null | sed -n 's/^ *OpenGL renderer string: //p')
     [[ $r == *NVIDIA* ]] && ok B5 "prime-run: $r" || fel B5 "prime-run ger ${r:-inget}"
-    v=$(vulkaninfo --summary 2>/dev/null | sed -n 's/^ *deviceName *= //p' | sort -u | paste -sd ';')
+    v=$(vulkaninfo --summary 2>/dev/null | sed -n 's/^[[:space:]]*deviceName *= //p' | sort -u | paste -sd ';')
     [[ $v == *NVIDIA* && $v == *RADV* ]] && ok B5 "Vulkan: $v" || fel B5 "Vulkan: ${v:-inga kort}"
     n=$(switcherooctl list 2>/dev/null | grep -c '^Device:')
     [ "$n" = 2 ] && ok B5 "switcherooctl ser två kort" || fel B5 "switcherooctl ser $n kort"
@@ -120,8 +125,8 @@ d=$(for r in /dev/dri/renderD*; do ffmpeg -v verbose -init_hw_device "vaapi=va:$
 echo; echo "== Nät, ljud och kringutrustning"
 w=$(for i in /sys/class/net/*; do [ -d "$i/wireless" ] && basename "$(readlink -f "$i/device/driver")"; done | head -n 1)
 [ -n "$w" ] && ok B1 "wifi-kortet har drivrutinen $w" || fel B1 "inget wifi-kort"
-nmcli -t -f TYPE,STATE dev | grep -q '^wifi:connected$' && ok B1 "wifi är anslutet" || skip B1 "wifi är inte anslutet"
-iw reg get | grep -q 'country SE' && ok B1 "wifi följer svenska regler" || skip B1 "wifi-land: $(iw reg get | grep -m1 -o 'country ..')"
+har '^wifi:connected$' nmcli -t -f TYPE,STATE dev && ok B1 "wifi är anslutet" || skip B1 "wifi är inte anslutet"
+har 'country SE' iw reg get && ok B1 "wifi följer svenska regler" || skip B1 "wifi-land: $(iw reg get | grep -m1 -o 'country ..')"
 prov B1 "Bluetooth-adaptern finns" test -e /sys/class/bluetooth/hci0
 nodes=$(pw-cli ls Node 2>/dev/null)
 n=$(grep -c 'media.class = "Audio/Sink"' <<<"$nodes")
@@ -147,7 +152,7 @@ fi
 c=$(sudo ai-snapshot check 2>&1) && ok B4 "snapshots: layouten är rätt" || fel B4 "ai-snapshot check: $(head -n 1 <<<"$c")"
 
 echo; echo "== Program"
-flatpak remotes --columns=name | grep -qx flathub && ok B7 "Flathub är tillagt" || fel B7 "Flathub saknas"
+har '^flathub$' flatpak remotes --columns=name && ok B7 "Flathub är tillagt" || fel B7 "Flathub saknas"
 prov B10 "podman startar" podman info
 prov B10 "nix når sin tjänst" nix store info --extra-experimental-features nix-command
 for p in natlabb kladd stowfold ai-store ai-monitor ai-terminal ai-launcher; do

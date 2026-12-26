@@ -77,7 +77,9 @@ sudo dd if=ai-native-lfs.iso of=/dev/sdX bs=4M conv=fsync status=progress
 
 Popsicle i Pop!_OS och balenaEtcher går lika bra. Fortsätt sedan med [steg 3](#3-starta-från-minnet).
 
-- Provad i qemu 2026-12-26: start från minnet till COSMIC, installation med det grafiska programmet på en tom disk, start från disken utan minnet, inloggning och [prova-lfs.sh](../tools/provning/prova-lfs.sh). Inte provad på laptopen än.
+- Provad i qemu 2026-12-26: start från minnet till COSMIC, installation med det grafiska programmet på en tom disk, start från disken utan minnet, inloggning och [prova-lfs.sh](../tools/provning/prova-lfs.sh).
+- Provad på laptopen 2026-12-26, från minnet: startar till COSMIC, och `prova-lfs.sh` hittar båda grafikkorten, wifi-kortet, Bluetooth, ljud, TPM och batteri. Två rader blev `FEL` på grund av fel i skriptet, som är rättade i repot men inte i ISO-filen v0.1.0. Installation på laptopens disk är inte provad än.
+- I v0.1.0 saknar kerneln AMD:s mikrokod ([kernel.md](kernel.md#firmware)). Processorn kör då den som BIOS har med sig.
 - Bakgrundsbilderna är två egna, enkla. `lpkg upgrade` byter dem mot COSMIC:s.
 - Den lokala modellen (`llama-cpp`) och Firefox följer inte med. Firefox hämtas med Flatpak.
 - Filen innehåller samma sak som `lfs-avbild.sh usb` lägger på ett minne. Vid första starten växer roten till hela minnet (`ai-live-grow.service`), så det du ändrar och sparar ligger kvar.

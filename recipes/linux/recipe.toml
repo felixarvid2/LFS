@@ -16,10 +16,10 @@
 #                 modules listed in it (from `lsmod` on a live system)
 #   recipes/linux/hardware.config  drivers for the target laptop, merged after
 #                 ai-native.config (needed with the defconfig base)
-#   MICROCODE_FW  CPU microcode file to build into the kernel, relative to
-#                 /usr/lib/firmware. Default: the AMD file for the CPU family
-#                 of the build machine. Empty: build none in. Set it when you
-#                 build for another machine than the one you build on.
+#   MICROCODE_FW  CPU microcode files to build into the kernel, relative to
+#                 /usr/lib/firmware, with spaces between. Default: all of
+#                 AMD's (300 kB), whatever machine it is built on. Empty:
+#                 build none in.
 
 [package]
 name = "linux"
@@ -57,33 +57,26 @@ scripts/kconfig/merge_config.sh -m .config $frags
 # New microcode in linux-firmware therefore needs a kernel rebuild.
 fwdir=/usr/lib/firmware
 if [ -z "${MICROCODE_FW+set}" ]; then
-    MICROCODE_FW=
-    if grep -q '^vendor_id.*AuthenticAMD' /proc/cpuinfo; then
-        # The name the kernel looks for (amd.c, get_builtin_microcode):
-        # family 0x15 and later have a file each, e.g. fam19h for Zen 3/4.
-        fam=$(awk '/^cpu family/ {print $4; exit}' /proc/cpuinfo)
-        if [ "$fam" -ge 21 ]; then
-            MICROCODE_FW=$(printf 'amd-ucode/microcode_amd_fam%02xh.bin' "$fam")
-        else
-            MICROCODE_FW=amd-ucode/microcode_amd.bin
-        fi
-    fi
+    MICROCODE_FW=$(cd "$fwdir" && echo amd-ucode/microcode_amd*.bin) || true
 fi
-if [ -n "$MICROCODE_FW" ]; then
-    if [ -f "$fwdir/$MICROCODE_FW" ]; then
-        echo "linux: building in microcode $MICROCODE_FW"
-        scripts/config --set-str EXTRA_FIRMWARE "$MICROCODE_FW" \
-                       --set-str EXTRA_FIRMWARE_DIR "$fwdir"
-    else
-        echo "linux: $fwdir/$MICROCODE_FW is missing, no early microcode" >&2
+for f in $MICROCODE_FW; do
+    if [ ! -f "$fwdir/$f" ]; then
+        echo "linux: $fwdir/$f is missing, no early microcode" >&2
         echo "       (lpkg install linux-firmware first, then rebuild linux)" >&2
+        MICROCODE_FW=
+        break
     fi
+done
+if [ -n "$MICROCODE_FW" ]; then
+    echo "linux: building in microcode $MICROCODE_FW"
+    scripts/config --set-str EXTRA_FIRMWARE "$MICROCODE_FW" \
+                   --set-str EXTRA_FIRMWARE_DIR "$fwdir"
 fi
 make olddefconfig
 # EXTRA_FIRMWARE needs FW_LOADER=y; with a KCONFIG_BASE that has it as a
 # module, olddefconfig drops it without a word.
-if [ -n "$MICROCODE_FW" ] && [ -f "$fwdir/$MICROCODE_FW" ] &&
-   ! grep -qx "CONFIG_EXTRA_FIRMWARE=\"$MICROCODE_FW\"" .config; then
+if [ -n "$MICROCODE_FW" ] &&
+   ! grep -qxF "CONFIG_EXTRA_FIRMWARE=\"$MICROCODE_FW\"" .config; then
     echo "linux: CONFIG_EXTRA_FIRMWARE was dropped (needs CONFIG_FW_LOADER=y)" >&2
     exit 1
 fi
