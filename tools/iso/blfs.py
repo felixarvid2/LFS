@@ -190,7 +190,7 @@ FAS6 = [
     S("multimedia/v4l-utils", [0, 1, 2]), S("multimedia/fdk-aac"),
     S("multimedia/pipewire"), S("multimedia/wireplumber", [0, 1, 2, 4]),
     # 2. Typsnitt
-    *recept("desktop-fonts", "noto-emoji"),
+    *recept("desktop-fonts", "noto-emoji", "adwaita-cursors"),
     # 3. Inmatning och session
     S("general/seatd"), S("general/mtdev"),
     S("x/x7driver#libevdev"), S("x/x7driver#libinput", [0, 1]),

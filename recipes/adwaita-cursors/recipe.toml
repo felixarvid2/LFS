@@ -1,0 +1,36 @@
+# The mouse pointers: a beam over text, arrows on the edges of windows, a hand
+# on links. COSMIC has no cursor theme of its own (Pop!_OS has one in another
+# package), and without one the pointer is the same arrow everywhere.
+#
+# Only the pointers from adwaita-icon-theme. BLFS's page builds all of it, but
+# needs GTK, which nothing else here does. If you do build that page, remove
+# this package first and keep /usr/share/icons/default/index.theme.
+
+[package]
+name = "adwaita-cursors"
+version = "50.0"
+description = "Mouse pointers (Adwaita), and the default cursor theme"
+
+[[source]]
+url = "https://download.gnome.org/sources/adwaita-icon-theme/50/adwaita-icon-theme-50.0.tar.xz"
+sha256 = "fac6e0401fca714780561a081b8f7e27c3bc1db34ebda4da175081f26b24d460"
+
+[depends]
+build = ["meson"]
+
+[build]
+script = '''
+# GTK is only used to make an icon cache, after the installation.
+sed -i '/^gtk_update_icon_cache = /,$d' meson.build
+meson setup --prefix=/usr build
+DESTDIR="$PWD/all" meson install -C build
+theme="$PKG/usr/share/icons/Adwaita"
+install -d "$theme" "$PKG/usr/share/icons/default"
+cp -a all/usr/share/icons/Adwaita/cursors "$theme/"
+printf '[Icon Theme]\nName=Adwaita\nInherits=hicolor\n' > "$theme/index.theme"
+printf '[Icon Theme]\nName=Default\nInherits=Adwaita\n' > "$PKG/usr/share/icons/default/index.theme"
+install -Dm644 -t "$PKG/usr/share/licenses/adwaita-cursors" COPYING COPYING_CCBYSA3 COPYING_LGPL
+for c in default text pointer left_ptr xterm hand2 ew-resize; do
+    [ -e "$theme/cursors/$c" ]
+done
+'''
