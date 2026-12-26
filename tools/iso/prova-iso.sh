@@ -11,7 +11,9 @@ mkdir -p "$d"; cd "$d"
 [ -e minne.qcow2 ] || qemu-img create -q -f qcow2 -b "$iso" -F raw minne.qcow2 32G
 [ -e disk.img ] || truncate -s 80G disk.img
 [ -e vars.fd ] || cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
-acc=tcg,thread=multi; cpu=max
+# Utan KVM: qemu 8.2 emulerar vpgatherdd (AVX2) fel ibland, och läser 2 GB ifrån
+# adressen i registren. Mesas mjukvaruritning använder den, så skrivbordet kraschar.
+acc=tcg,thread=multi; cpu=max,-avx2
 [ -w /dev/kvm ] && { acc=kvm; cpu=host; }
 usb=(-drive if=none,id=minne,file=minne.qcow2,format=qcow2
      -device usb-storage,bus=xhci.0,drive=minne,removable=on,bootindex=1)
