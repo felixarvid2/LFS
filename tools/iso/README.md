@@ -11,6 +11,7 @@ Bygger LFS 13.1-systemd och paketen i [bygglistan](../../docs/bygglista.md) och 
 | `blfs.py` | Fas 3–6: BLFS-paketen och recepten. `lista`, `skript SIDA`, `hamta`, `bygg` |
 | `slut.sh` | Slår på tjänsterna och tar bort det som bara hör till bygget |
 | `gor_iso.py` | ISO-filen |
+| `ihop.sh` | Hos mottagaren: sätter ihop en delad ISO-fil, eller lägger delarna som en release |
 | `prova-iso.sh` | Startar filen i qemu, med en tom disk att installera på |
 
 ```bash
