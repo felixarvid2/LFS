@@ -57,6 +57,7 @@ Allt på minnet raderas. Du får frågan två gånger: skriptet vill ha `JA`, oc
 | sudo och polkit | `live` får allt utan lösenord: den som har minnet i handen äger systemet (`/etc/sudoers.d/10-ai-live`, `/etc/polkit-1/rules.d/49-ai-live.rules`) |
 | Inloggning | greetd loggar in `live` i COSMIC direkt (`[initial_session]` i `/etc/greetd/cosmic-greeter.toml`). När du loggar ut kommer inloggningsskärmen |
 | Installationsprogrammet | Startar av sig självt (`/etc/xdg/autostart/ai-installer.desktop`) och finns i programmenyn |
+| Skärmlås och vila | Av på minnet (`/usr/share/cosmic/com.system76.CosmicIdle`), så att skärmen inte låser sig och datorn inte somnar mitt i installationen. Efter installationen gäller COSMIC:s vanliga tider |
 | GRUB | LFS-systemets egen `grub-install --removable` i chroot. Den lägger GRUB i `EFI/BOOT/BOOTX64.EFI`, som varje UEFI startar utan startpost. Kernelraden är `root=PARTUUID=<minnets rot> rootwait` |
 | Manifestet | Allt som lades till står i `/usr/share/ai-live/manifest.json`, och greeterns konfiguration sparas i original. Installationen tar bort och återställer efter det |
 
@@ -74,6 +75,9 @@ sudo dd if=ai-native-lfs.iso of=/dev/sdX bs=4M conv=fsync status=progress
 
 Popsicle i Pop!_OS och balenaEtcher går lika bra. Fortsätt sedan med [steg 3](#3-starta-från-minnet).
 
+- Provad i qemu 2026-12-26: start från minnet till COSMIC, installation med det grafiska programmet på en tom disk, start från disken utan minnet, inloggning och [prova-lfs.sh](../tools/provning/prova-lfs.sh). Inte provad på laptopen än.
+- Bakgrundsbilderna är två egna, enkla. `lpkg upgrade` byter dem mot COSMIC:s.
+- Den lokala modellen (`llama-cpp`) och Firefox följer inte med. Firefox hämtas med Flatpak.
 - Filen innehåller samma sak som `lfs-avbild.sh usb` lägger på ett minne. Vid första starten växer roten till hela minnet (`ai-live-grow.service`), så det du ändrar och sparar ligger kvar.
 - Repot finns i `/usr/src/ai-native-lfs`, med provskripten i `tools/provning`.
 - Filen går inte att bränna på en skiva eller lägga i en virtuell cd-läsare: utan initramfs hittar kerneln bara roten på en disk. I en virtuell maskin kopplar du in den som disk, med UEFI.
@@ -119,6 +123,8 @@ Därefter:
 3. Datorns namn och tidszon sätts.
 4. Din användare skapas i grupperna wheel (sudo), ai-users (agenten), audio, video, input och render. Lösenordet hashas (SHA-512) och sätts med `chpasswd -e`. root förblir låst.
 5. GRUB läggs i `EFI/BOOT` med `root=PARTUUID=… resume=PARTUUID=…`, och en UEFI-startpost "AI-native LFS" läggs till med `efibootmgr`.
+
+Medan disken skrivs håller `ai-install` ett lås mot vila, avstängning och stängt lock (`systemd-inhibit --list` visar det).
 
 Allt monteras under en katalog i `/run` som bara root kan läsa. Vid fel avmonteras allt, och bara tomma kataloger tas bort, så ett misslyckat `umount` kan aldrig leda till att ett monterat system raderas.
 
