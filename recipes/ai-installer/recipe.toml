@@ -10,7 +10,7 @@
 
 [package]
 name = "ai-installer"
-version = "0.1.0"
+version = "0.1.1"
 description = "Graphical installer for AI-native LFS (runs ai-install from the live USB)"
 
 [depends]
@@ -25,4 +25,6 @@ tar -C "$RECIPE_DIR/../../agent/ai-installer" --exclude=./target -cf - . | tar -
 grep -qx "version = \"$VERSION\"" Cargo.toml
 cargo build --release --locked
 install -Dm755 target/release/ai-installer "$PKG/usr/bin/ai-installer"
+install -Dm644 data/lfs.ainative.Installer.svg \
+    "$PKG/usr/share/icons/hicolor/scalable/apps/lfs.ainative.Installer.svg"
 '''

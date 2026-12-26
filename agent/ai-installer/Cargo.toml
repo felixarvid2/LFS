@@ -1,6 +1,6 @@
 [package]
 name = "ai-installer"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Graphical installer for AI-native LFS: runs ai-install from the live USB"
 publish = false

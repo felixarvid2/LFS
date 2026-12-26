@@ -479,7 +479,8 @@ LIVE_USER = "live"
 LIVE_DIR = "usr/share/ai-live"
 LIVE_SUDOERS = "etc/sudoers.d/10-ai-live"
 LIVE_POLKIT = "etc/polkit-1/rules.d/49-ai-live.rules"
-LIVE_DESKTOP = "usr/share/applications/ai-installer.desktop"
+# Named after the window's app id, so that the dock finds the icon.
+LIVE_DESKTOP = "usr/share/applications/lfs.ainative.Installer.desktop"
 LIVE_AUTOSTART = "etc/xdg/autostart/ai-installer.desktop"
 LIVE_LINK = "usr/sbin/ai-install"
 GREETER = "etc/greetd/cosmic-greeter.toml"
@@ -527,7 +528,7 @@ Name[sv]=Installera AI-native LFS
 Comment=Install the system on this computer's disk
 Comment[sv]=Installera systemet på datorns disk
 Exec=ai-installer
-Icon=system-software-install
+Icon=lfs.ainative.Installer
 Categories=System;
 """
 

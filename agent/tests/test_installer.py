@@ -212,7 +212,7 @@ def _fake_live_system(top: Path) -> None:
     shutil.copy("/usr/share/zoneinfo/Europe/Stockholm", r / "usr/share/zoneinfo/Europe/")
     (r / installer.MANIFEST).write_text(json.dumps({
         "remove": ["etc/greetd/live-autologin.toml", "etc/polkit-1/rules.d/49-ai-live.rules",
-                   "usr/share/applications/ai-installer.desktop"],
+                   "usr/share/applications/lfs.ainative.Installer.desktop"],
         "users": ["live"]}))
     # Nested subvolumes: Flatpak programs and the Nix store are carried, logs
     # are not.

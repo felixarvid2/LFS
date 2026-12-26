@@ -73,7 +73,7 @@ DESCRIPTIONS = {
 # BUILD or the like changes what a component installs, and empty the table
 # when the epoch changes.
 RELEASE = {
-    "cosmic-applets": 3,            # Stowfold, ai-terminal and ai-store in the dock
+    "cosmic-applets": 4,            # Stowfold, ai-terminal and ai-store in the dock
     "cosmic-session": 3,            # Stowfold and ai-terminal as default programs
     "cosmic-settings-daemon": 2,    # PrintScreen, the media keys and Super+T
 }
@@ -127,10 +127,13 @@ sed -i -e 's/"playerctl \\(play-pause\\|next\\|previous\\)"/"ai-music key \\1"/'
        -e 's/"cosmic-screenshot"/"command -v ai-screenshot >\\/dev\\/null \\&\\& exec ai-screenshot; cosmic-screenshot"/' "$actions"
 [ "$(grep -c 'ai-music key\\|exec ai-screenshot' "$actions")" = 4 ]
 """,
+    # Firefox is a Flatpak here and not there from the start: without it the
+    # dock shows a grey icon that does nothing. Pin it after installing it.
     "cosmic-applets": JUST_RUST + """\
 dock="$PKG/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites"
 sed -i -e 's/com.system76.CosmicFiles/io.github.felixarvid2.Stowfold/' -e 's/com.system76.CosmicTerm/lfs.ainative.Terminal/' \\
-    -e 's/com.system76.CosmicStore/lfs.ainative.Store/' "$dock"
+    -e 's/com.system76.CosmicStore/lfs.ainative.Store/' \\
+    -e '/"firefox"/d' "$dock"
 [ "$(grep -c -e io.github.felixarvid2.Stowfold -e lfs.ainative.Terminal -e lfs.ainative.Store "$dock")" = 3 ]
 """,
     "pop-launcher": """\
