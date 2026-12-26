@@ -4,6 +4,7 @@ Skripten som användes för proven i [`docs/provbygge.md`](../../docs/provbygge.
 
 | Fil | Vad den gör |
 |---|---|
+| `prova-lfs.sh` | **På LFS-systemet**, från live-minnet eller installerat: kontrollerar det i avsnitt B i `docs/att-prova.md` som ett program kan läsa av (start, filsystem, TPM, grafik, wifi, ljud, agenten, program). Ändrar ingenting. Resultatet hamnar i hemkatalogen. `bash /usr/src/ai-native-lfs/tools/provning/prova-lfs.sh` |
 | `prova-agent.sh` | Installerar agenten med `system/install-agent.sh`, provar `ai-goose.service` som systemenhet och tar bort allt igen |
 | `fake_llm.py`, `acp_client.py` | Låtsasmodell (OpenAI-kompatibel) och ACP-klient som provet använder |
 | `prova-mcp.py` | Kör varje verktyg i MCP-servrarna `hardware`, `network` och `packages` en gång och skriver ut vad agenten skulle se. Ändrar ingenting och skickar inget. Kör som vanlig användare, se början av filen |

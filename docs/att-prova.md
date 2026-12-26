@@ -436,6 +436,21 @@ AI_FIRMWARE=/tmp/fw.json /tmp/aivenv/bin/ai-firmware fetch
 
 ## B. På LFS-systemet
 
+**Från live-minnet, innan något installeras.** Starta datorn från ISO-filen ([installation.md](installation.md#iso-filen-samma-minne-utan-eget-bygge)) och kör det här i en terminal:
+
+```bash
+bash /usr/src/ai-native-lfs/tools/provning/prova-lfs.sh
+```
+
+Skriptet ändrar ingenting. Det kontrollerar det i B1–B10 som ett program kan läsa av och skriver `ok`, `FEL` eller `-` med punkten det hör till. Kör det igen efter installationen: då kontrollerar det också att inget av live-minnet är kvar.
+
+| Går att prova från minnet | Vänta till efter installationen |
+|---|---|
+| B1: wifi, ljud, Bluetooth, USB-C, vila när locket stängs | B1: swap-partitionen, räddningskerneln |
+| B2: TPM. B3: agenten, med `sudo ai-set-key` | B2–B3: nyckeln igen, för den följer inte med |
+| B5: grafiken, NVIDIA-kortet och extern skärm | B5: grafiklägena |
+| B6: skrivbordet och programmen. B7: Flatpak. B10 | B4: snapshots. B5b: viloläge till disk. B9 |
+
 ### B1. Start och filsystem
 
 - [ ] GRUB startar från btrfs-subvolymen `@`, via symlänken `/@/boot/vmlinuz-ai`

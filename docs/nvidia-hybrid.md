@@ -36,6 +36,8 @@
 
 ## Verifiera
 
+`glxinfo` kommer med `lpkg install mesa-demos`, `vulkaninfo` och `vkcube` med `vulkan-tools`.
+
 ```bash
 lsmod | grep -E '^(nvidia|amdgpu|nouveau)'     # nvidia* och amdgpu, ingen nouveau
 nvidia-smi                                      # kortet syns

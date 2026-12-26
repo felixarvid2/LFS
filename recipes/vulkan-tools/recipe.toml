@@ -1,0 +1,30 @@
+# vulkaninfo and vkcube: which Vulkan devices there are, and a spinning cube
+# on one of them (docs/nvidia-hybrid.md, B5 in docs/att-prova.md). Not in
+# BLFS, which has the headers and the loader. Keep the version equal to
+# BLFS's Vulkan-Headers and Vulkan-Loader: the build asks for headers that
+# are at least as new.
+
+[package]
+name = "vulkan-tools"
+version = "1.4.357"
+description = "vulkaninfo and vkcube"
+
+[[source]]
+url = "https://github.com/KhronosGroup/Vulkan-Tools/archive/refs/tags/v1.4.357.tar.gz"
+filename = "vulkan-tools-1.4.357.tar.gz"
+sha256 = "7dc4dba3b834e3f23ff34feeb10a8f71f7ee2bed467f208ec21f380e1696110b"
+
+[depends]
+build = ["cmake", "python"]
+
+[build]
+script = '''
+# BUILD_ICD is a mock driver for tests.
+cmake -G Ninja -B build \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DBUILD_ICD=OFF \
+    -DBUILD_TESTS=OFF
+ninja -C build
+DESTDIR="$PKG" ninja -C build install
+'''

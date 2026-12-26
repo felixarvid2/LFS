@@ -167,7 +167,8 @@ FAS4 = [
     # efter x7app: typsnitten behöver mkfontscale och bdftopcf
     xorg("x/x7font", "font", [2, 4, 6], "xorg-fonts"),
     S("x/xwayland", [0, 3]),
-    *recept("linux-firmware", "linux", "nvidia-open", "nvidia-utils", "switcheroo-control", "gpu-mode"),
+    *recept("linux-firmware", "linux", "nvidia-open", "nvidia-utils", "switcheroo-control", "gpu-mode",
+            "mesa-demos", "vulkan-tools"),
 ]
 
 FAS5 = [

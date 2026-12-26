@@ -1,0 +1,30 @@
+# glxinfo, glxgears and eglinfo from Mesa's demo programs: which driver draws
+# (docs/nvidia-hybrid.md, B5 in docs/att-prova.md). BLFS has the first two as
+# an optional patch to Mesa; here they are a package of their own, so that
+# Mesa can be rebuilt without thinking of it. The other hundred demos need
+# GLU and freeglut and are left out, which is why meson is not used.
+
+[package]
+name = "mesa-demos"
+version = "9.0.0"
+description = "glxinfo, glxgears and eglinfo: which graphics card and driver draws"
+
+[[source]]
+url = "https://archive.mesa3d.org/demos/mesa-demos-9.0.0.tar.xz"
+sha256 = "3046a3d26a7b051af7ebdd257a5f23bfeb160cad6ed952329cdff1e9f1ed496b"
+
+[depends]
+# Mesa, libglvnd and the X libraries come from BLFS.
+run = ["libglvnd"]
+
+[build]
+script = '''
+cd src
+cc() { gcc ${CFLAGS:--O2} -Iglad/include -Iutil "$@"; }
+cc -o glxinfo  xdemos/glxinfo.c util/glinfo_common.c glad/src/glad.c -lGL -lX11 -lm -ldl
+cc -o glxgears xdemos/glxgears.c -lGL -lX11 -lm
+cc -o eglinfo  egl/opengl/eglinfo.c util/glinfo_common.c glad/src/glad.c -lEGL -lGL -lm -ldl
+for p in glxinfo glxgears eglinfo; do
+    install -Dm755 "$p" "$PKG/usr/bin/$p"
+done
+'''
