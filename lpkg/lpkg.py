@@ -480,7 +480,9 @@ def build(ctx: Context, recipe: Recipe, keep_work: bool = False,
 
     source_paths = fetch(ctx, recipe, allow_unverified)
     ctx.packages_dir.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix=f"lpkg-{recipe.full_name}-"))
+    # Not /tmp: it is in memory, and a kernel build writes several GB.
+    work = Path(tempfile.mkdtemp(prefix=f"lpkg-{recipe.full_name}-",
+                                 dir=os.environ.get("TMPDIR", "/var/tmp")))
     try:
         src_dir = work / "src"
         pkg_dir = work / "pkg"

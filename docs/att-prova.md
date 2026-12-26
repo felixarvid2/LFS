@@ -453,11 +453,11 @@ Skriptet ändrar ingenting. Det kontrollerar det i B1–B10 som ett program kan 
 
 ### B1. Start och filsystem
 
-- [ ] GRUB startar från btrfs-subvolymen `@`, via symlänken `/@/boot/vmlinuz-ai`
+- [x] GRUB startar från btrfs-subvolymen `@`, via symlänken `/@/boot/vmlinuz-ai`
 - [ ] `cat /proc/cmdline` visar `root=PARTUUID=…` och `rootwait`, och efter installationen står posten "AI-native LFS" först i `efibootmgr`
 - [ ] `swapon --show` visar LFS-swap med negativ prioritet, efter zram
 - [ ] Efter en kerneluppgradering med `lpkg upgrade` startar den nya kerneln utan att `grub.cfg` ändrats (`uname -r`)
-- [ ] `findmnt /`, `/home` och `/.snapshots` visar `@`, `@home` och `@snapshots`
+- [x] `findmnt /`, `/home` och `/.snapshots` visar `@`, `@home` och `@snapshots`
 - [ ] `sudo ai-snapshot check` säger att layouten är rätt, utan `note:`-rader om `/var/log` och `/var/cache`
 - [ ] `findmnt -no OPTIONS /` visar `noatime`, `compress=zstd:3`, `ssd` och `discard=async`
 - [ ] `sudo btrfs subvolume list -o /` visar `@/var/log` och `@/var/cache` (och `@/var/lib/flatpak` efter fas 6)
@@ -466,7 +466,7 @@ Skriptet ändrar ingenting. Det kontrollerar det i B1–B10 som ett program kan 
 - [ ] Sleep och väckning (lock stängt och öppnat)
 - [ ] `nmtui` ansluter till wifi från konsolen, utan skrivbordet
 - [ ] `systemd-cryptenroll --help` och `/usr/lib/systemd/systemd-cryptsetup` finns (systemd byggdes efter cryptsetup)
-- [ ] `cryptsetup benchmark` visar aes-xts med siffror, inte "N/A" (`CRYPTO_XTS` i kerneln)
+- [x] `cryptsetup benchmark` visar aes-xts med siffror, inte "N/A" (`CRYPTO_XTS` i kerneln)
 - [ ] `cat /sys/devices/system/cpu/amd_pstate/status` säger `active`, och `cpupower frequency-info` eller `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver` visar `amd-pstate-epp`
 - [ ] Räddningskerneln ([kernel.md](kernel.md#räddningskerneln)): logga in på skrivbordet och vänta tre minuter. `systemctl status kernel-good` är `active (exited)`, och `cmp /boot/vmlinuz-good /boot/vmlinuz-ai` säger ingenting
 - [ ] Starta om och välj *last working kernel, text console* i GRUB: en textkonsol med svenskt tangentbord, inloggning och `ai-snapshot list` fungerar
@@ -578,11 +578,11 @@ Skriptet ändrar ingenting. Det kontrollerar det i B1–B10 som ett program kan 
 
 Kommandona finns i [`nvidia-hybrid.md`](nvidia-hybrid.md#verifiera).
 
-- [ ] Skärmen drivs av AMD: `glxinfo -B` visar Radeon
-- [ ] `prime-run glxinfo -B` visar RTX 5060
+- [x] Skärmen drivs av AMD: `glxinfo -B` visar Radeon
+- [x] `prime-run glxinfo -B` visar RTX 5060
 - [ ] `vulkaninfo --summary` visar både RADV och NVIDIA
 - [ ] `prime-run vkcube` fungerar
-- [ ] `switcherooctl list` visar två GPU:er
+- [x] `switcherooctl list` visar två GPU:er
 - [ ] `prime-run` fungerar med både Wayland-program och X11-program via Xwayland
 - [ ] Extern skärm via HDMI (reverse PRIME)
 - [ ] NVIDIA-kortet sover på batteri: `cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status` (adressen från `lspci -D | grep -i nvidia`) blir `suspended` inom ett par minuter utan program på kortet. Under Pop!_OS blev det aldrig bekräftat med 620-drivrutinen (A2: Pop!_OS egna `nvidia-smi` 595 väckte kortet hela tiden), men med Pop!_OS 595-drivrutin somnade kortet inom en minut (A10). Står det `active`: `nvidia-smi` och `sudo fuser -v /dev/nvidia*` visar vem som håller det vaket

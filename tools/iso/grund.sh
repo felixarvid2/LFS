@@ -23,12 +23,21 @@ install -d -m 1777 "$LFS/sources/tmp"
 mal=$LFS/usr/src/ai-native-lfs
 if [ ! -d "$mal" ]; then
     git clone -q "$repo" "$mal"
+    # Datorn ska följa main, inte grenen som ISO-filen byggdes från.
+    git -C "$mal" checkout -q -B main
+    git -C "$mal" config branch.main.remote origin
+    git -C "$mal" config branch.main.merge refs/heads/main
     git -C "$mal" remote set-url origin "${REPO_URL:-https://github.com/felixarvid2/LFS.git}"
     chown -R 0:0 "$mal"
 fi
 ln -sfn ../src/ai-native-lfs/lpkg/lpkg.py "$LFS/usr/bin/lpkg"
 mkdir -p "$LFS/etc/profile.d"
 echo 'export LPKG_RECIPES=/usr/src/ai-native-lfs/recipes' > "$LFS/etc/profile.d/lpkg.sh"
+# Program som användaren installerar åt sig själv, till exempel Claude Code. Sist
+# i PATH, så att de aldrig tar över ett systemkommando.
+cat > "$LFS/etc/profile.d/local-bin.sh" << 'SLUT'
+[ "$(id -u)" = 0 ] || export PATH="$PATH:$HOME/.local/bin"
+SLUT
 
 echo ai-lfs > "$LFS/etc/hostname"
 cat > "$LFS/etc/hosts" <<'SLUT'

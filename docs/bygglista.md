@@ -59,6 +59,7 @@ I slutet av kapitel 8, inne i chroot:
 git clone <detta repo> /usr/src/ai-native-lfs        # eller kopiera in det
 ln -s /usr/src/ai-native-lfs/lpkg/lpkg.py /usr/bin/lpkg
 export LPKG_RECIPES=/usr/src/ai-native-lfs/recipes   # lägg i /etc/profile.d/lpkg.sh
+export PATH="$PATH:$HOME/.local/bin"                 # lägg i /etc/profile.d/local-bin.sh: program du installerar åt dig själv
 /usr/src/ai-native-lfs/lpkg/adopt-lfs.sh             # registrerar LFS-paketen
 ```
 
