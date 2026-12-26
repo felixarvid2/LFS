@@ -35,6 +35,8 @@ skicka)
     bitar=()
     lagg SHA256SUMS < "$2/SHA256SUMS"
     fore=()
+    # Till adressen, inte namnet: annars pekar origin/iso-… på objekt som tas bort.
+    url=$(git remote get-url origin)
     # En push per del: GitHub tar högst 2 GB åt gången.
     for del in "$2/$namn".zst.??; do
         for ((i = 0; i * 95 * 1048576 < $(stat -c %s "$del"); i++)); do
@@ -42,7 +44,7 @@ skicka)
             lagg "$(basename "$del").$i" < "$arb/bit"
         done
         c=$(git commit-tree "$(git write-tree --missing-ok)" "${fore[@]}" -m "$(basename "$del")")
-        git -c pack.compression=0 -c pack.window=0 push -q origin "$c:refs/heads/iso-$3"
+        git -c pack.compression=0 -c pack.window=0 push -q "$url" "$c:refs/heads/iso-$3"
         rm -f "${bitar[@]}"
         bitar=()
         fore=(-p "$c")
