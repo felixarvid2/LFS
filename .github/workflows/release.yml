@@ -22,10 +22,9 @@ jobs:
       FORE: ${{ github.event.before }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-        with:
-          fetch-depth: 0
       - name: Version
         run: |
+          git fetch -q --depth=1 origin "$FORE"
           fil=$(git diff --name-only --diff-filter=AM "$FORE" "$GITHUB_SHA" -- 'docs/releases/v*.md' | sort -V | tail -n 1)
           tagg=$(basename "$fil" .md)
           [[ $tagg =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "fel version: '$tagg'"; exit 1; }

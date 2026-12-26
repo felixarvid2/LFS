@@ -20,20 +20,31 @@ skicka)
     (cd "$2" && grep -F "$namn.zst." SHA256SUMS | sha256sum -c --quiet)
     export GIT_INDEX_FILE GIT_AUTHOR_NAME=iso GIT_AUTHOR_EMAIL=iso@localhost
     export GIT_COMMITTER_NAME=iso GIT_COMMITTER_EMAIL=iso@localhost
-    GIT_INDEX_FILE=$(mktemp -u)
-    trap 'rm -f "$GIT_INDEX_FILE"' EXIT
+    # Delarna hamnar i en egen objektkatalog och tas bort efter varje push,
+    # så att repot inte växer här.
+    arb=$(mktemp -d -p "$2")
+    trap 'rm -rf "${arb:?}"' EXIT
+    GIT_INDEX_FILE=$arb/index
+    export GIT_OBJECT_DIRECTORY=$arb/objekt
+    mkdir "$GIT_OBJECT_DIRECTORY"
     lagg() {    # NAMN < innehåll
-        git update-index --add --cacheinfo "100644,$(git -c core.compression=0 hash-object -w --stdin),$1"
+        h=$(git -c core.compression=0 hash-object -w --stdin)
+        git update-index --add --cacheinfo "100644,$h,$1"
+        bitar+=("$GIT_OBJECT_DIRECTORY/${h:0:2}/${h:2}")
     }
+    bitar=()
     lagg SHA256SUMS < "$2/SHA256SUMS"
     fore=()
     # En push per del: GitHub tar högst 2 GB åt gången.
     for del in "$2/$namn".zst.??; do
         for ((i = 0; i * 95 * 1048576 < $(stat -c %s "$del"); i++)); do
-            dd if="$del" bs=95M skip="$i" count=1 status=none | lagg "$(basename "$del").$i"
+            dd if="$del" bs=95M skip="$i" count=1 status=none > "$arb/bit"
+            lagg "$(basename "$del").$i" < "$arb/bit"
         done
-        c=$(git commit-tree "$(git write-tree)" "${fore[@]}" -m "$(basename "$del")")
+        c=$(git commit-tree "$(git write-tree --missing-ok)" "${fore[@]}" -m "$(basename "$del")")
         git -c pack.compression=0 -c pack.window=0 push -q origin "$c:refs/heads/iso-$3"
+        rm -f "${bitar[@]}"
+        bitar=()
         fore=(-p "$c")
         echo "skickad: $(basename "$del")"
     done

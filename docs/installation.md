@@ -67,6 +67,8 @@ Kerneln hittar roten på minnet utan initramfs, eftersom xHCI, USB-lagring (äve
 
 `tools/iso` bygger hela systemet utan handpåläggning, med bokens egna kommandon och bygglistans avvikelser, och gör en `.iso`-fil av det. Då slipper du bygga i en vecka innan du kan prova systemet på laptopen. Så byggs filen: [tools/iso/README.md](../tools/iso/README.md).
 
+En färdig fil finns bland [releaserna](https://github.com/felixarvid2/LFS/releases). Hämta alla delar till samma mapp och kör `bash ihop.sh`.
+
 Skriv filen till ett USB-minne på minst 32 GB. **Allt på minnet raderas.** Ta reda på namnet med `lsblk` först:
 
 ```bash
